@@ -58,7 +58,7 @@ export const TextareaContextConsumer = forwardRef<
 
   const textareaRef = useDOMRef<ComponentRef<'textarea'>>(ref);
 
-  useTextareaAutosize(textareaRef, value, expand === 'auto-size');
+  useTextareaAutosize(textareaRef, value, expand === 'auto-size', rows);
 
   const textareaProps = mergeProps<
     (FormFieldInputProps<'textarea'> | undefined)[]

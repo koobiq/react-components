@@ -871,6 +871,21 @@ function InlineEditRender<T>(
   }, [isEdit, isSelect]);
 
   useEffect(() => {
+    if (!isEdit || !isInvalid) return;
+
+    const control = controlContainerRef.current;
+
+    const input = control?.querySelector<
+      HTMLInputElement | HTMLTextAreaElement
+    >('input:not([type="file"]), textarea');
+
+    const target =
+      input ?? control?.querySelector<HTMLElement>(focusableSelector);
+
+    target?.focus();
+  }, [isEdit, isInvalid]);
+
+  useEffect(() => {
     if (!isEdit || !isSelect) return;
 
     const handleSelectEscape = (event: globalThis.KeyboardEvent) => {

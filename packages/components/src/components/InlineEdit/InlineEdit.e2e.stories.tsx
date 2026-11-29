@@ -8,6 +8,7 @@ import { DescriptionList } from '../DescriptionList';
 import { DropdownMenu } from '../DropdownMenu';
 import { IconButton } from '../IconButton';
 import { Input } from '../Input';
+import { Link } from '../Link';
 import { SelectNext } from '../SelectNext';
 import { Tag } from '../Tag';
 import { Textarea } from '../Textarea';
@@ -15,6 +16,7 @@ import { Textarea } from '../Textarea';
 import { InlineEdit, type InlineEditProps } from './index';
 import {
   Controlled as ControlledStory,
+  InteractiveView as InteractiveViewStory,
   SaveError as SaveErrorStory,
   SaveProgress as SaveProgressStory,
   Textarea as TextareaStory,
@@ -94,6 +96,10 @@ export const ControlledViewInteraction: StringStory = {
 
 export const TextareaExampleInteraction: StringStory = {
   render: TextareaStory.render,
+};
+
+export const InteractiveViewExampleInteraction: StringStory = {
+  render: InteractiveViewStory.render,
 };
 
 export const SaveProgressExampleInteraction: StringStory = {
@@ -244,7 +250,7 @@ export const WindowScrollInteraction: Story = {
 
 export const DescriptionListInteraction: Story = {
   render: () => (
-    <DescriptionList style={{ inlineSize: 480 }} alignItems="center">
+    <DescriptionList style={{ inlineSize: 480, rowGap: 4 }} alignItems="center">
       <DescriptionList.Group id="country">
         <DescriptionList.Term>Country</DescriptionList.Term>
         <DescriptionList.Description>
@@ -610,7 +616,7 @@ const InteractiveViewExample = () => {
         defaultValue="Security team"
         renderView={(value) => (
           <div style={{ display: 'flex', gap: 8 }}>
-            <a href="#team">{value}</a>
+            <Link href="#team">{value}</Link>
             {showTag && (
               <Tag
                 allowsRemoving

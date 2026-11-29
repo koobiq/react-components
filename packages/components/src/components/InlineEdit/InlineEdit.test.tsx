@@ -731,6 +731,37 @@ it('rejects an untouched invalid value and shows its validation tooltip', async 
   expect(await screen.findByRole('tooltip')).toHaveTextContent('Required');
 });
 
+it('focuses the first input when validation fails in another input', async () => {
+  renderStringEdit({
+    defaultValue: '',
+    defaultMode: 'edit',
+    validate: () => 'Required',
+    renderEdit: ({ value, onChange }) => (
+      <>
+        <input
+          aria-label="First editor"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+        />
+        <input
+          aria-label="Second editor"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+        />
+      </>
+    ),
+  });
+
+  const firstInput = screen.getByRole('textbox', { name: 'First editor' });
+  const secondInput = screen.getByRole('textbox', { name: 'Second editor' });
+  await waitFor(() => expect(firstInput).toHaveFocus());
+  secondInput.focus();
+  await userEvent.keyboard('{Enter}');
+
+  await waitFor(() => expect(firstInput).toHaveFocus());
+  expect(screen.getByTestId('root')).toHaveAttribute('data-mode', 'edit');
+});
+
 it('hides validation after correction and saves the valid value', async () => {
   const onSaved = vi.fn();
 

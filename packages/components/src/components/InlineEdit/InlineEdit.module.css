@@ -7,7 +7,7 @@
     var(--kbq-size-3xl) - 2 * var(--kbq-size-border-width)
   );
   --inline-edit-padding-horizontal: calc(
-    var(--kbq-size-s) - var(--kbq-size-border-width)
+    var(--kbq-size-m) - var(--kbq-size-border-width)
   );
   --inline-edit-padding-vertical: calc(
     var(--kbq-size-xs) - var(--kbq-size-border-width)
@@ -85,12 +85,6 @@
   box-shadow: inset 0 0 0.1px 1px var(--kbq-states-line-focus-theme);
 }
 
-.base:not(.withLabel) {
-  --inline-edit-padding-horizontal: calc(
-    var(--kbq-size-m) - var(--kbq-size-border-width)
-  );
-}
-
 .label {
   margin-block-end: var(--kbq-size-3xs);
   color: var(--kbq-inline-edit-label-color, var(--inline-edit-label-color));
@@ -99,7 +93,8 @@
 .viewContainer,
 .viewContent {
   min-inline-size: 0;
-  overflow: hidden;
+  overflow: clip;
+  overflow-clip-margin: var(--kbq-size-xxs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

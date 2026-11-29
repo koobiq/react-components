@@ -19,6 +19,23 @@ test.describe('InlineEdit', () => {
     await e2eScreenshotThemes(page, '01');
   });
 
+  test('has equal visual horizontal padding with and without a label', async ({
+    page,
+  }) => {
+    await e2eGotoStory(page, 'e2e-inlineedit--view-states');
+
+    const fields = page.locator('[data-slot="inline-edit"]');
+
+    for (const index of [0, 3]) {
+      const field = fields.nth(index);
+
+      await expect(field).toHaveCSS('padding-left', '11px');
+      await expect(field).toHaveCSS('padding-right', '11px');
+      await expect(field).toHaveCSS('border-left-width', '1px');
+      await expect(field).toHaveCSS('border-right-width', '1px');
+    }
+  });
+
   test('clips a long view value inside the trigger', async ({ page }) => {
     await e2eGotoStory(page, 'e2e-inlineedit--view-overflow');
 
@@ -34,7 +51,8 @@ test.describe('InlineEdit', () => {
       )
     ).toBe(true);
 
-    await expect(content).toHaveCSS('overflow', 'hidden');
+    await expect(content).toHaveCSS('overflow', 'clip');
+    await expect(content).toHaveCSS('overflow-clip-margin', '4px');
     await expect(content).toHaveCSS('text-overflow', 'ellipsis');
     await expect(content).toHaveCSS('white-space', 'nowrap');
   });
@@ -272,7 +290,7 @@ test.describe('InlineEdit', () => {
     expect((await panel.boundingBox())!.width).toBeCloseTo(initialWidth, 5);
   });
 
-  test('keeps the Textarea example trigger stable while typing', async ({
+  test('supports a fixed-width multiline Textarea example with actions', async ({
     page,
   }) => {
     await e2eGotoStory(page, 'e2e-inlineedit--textarea-example-interaction');
@@ -280,11 +298,29 @@ test.describe('InlineEdit', () => {
     const root = page.locator('[data-slot="inline-edit"]');
     const view = page.locator('[data-slot="inline-edit-view-container"]');
     const initialWidth = (await root.boundingBox())!.width;
+    expect(initialWidth).toBe(320);
     await view.getByRole('button').click();
 
     const textarea = page.getByRole('textbox', { name: 'Description' });
     const panel = page.locator('[data-slot="inline-edit-panel"]');
-    await textarea.fill('W'.repeat(200));
+    await expect(textarea).toHaveAttribute('rows', '3');
+    await expect(page.getByRole('button', { name: 'Save' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Cancel' })).toBeVisible();
+
+    const initialHeight = (await textarea.boundingBox())!.height;
+
+    const lineHeight = await textarea.evaluate((element) =>
+      Number.parseFloat(getComputedStyle(element).lineHeight)
+    );
+
+    expect(initialHeight).toBeGreaterThanOrEqual(3 * lineHeight);
+
+    const nextValue = `First line\nSecond line\nThird line\nFourth line\n${'W'.repeat(200)}`;
+    await textarea.fill(nextValue);
+
+    expect((await textarea.boundingBox())!.height).toBeGreaterThan(
+      initialHeight
+    );
 
     expect((await root.boundingBox())!.width).toBeCloseTo(initialWidth, 5);
 
@@ -294,6 +330,12 @@ test.describe('InlineEdit', () => {
     );
 
     await expect(view).toHaveText('Monitors incidents');
+    await page.getByRole('button', { name: 'Save' }).click();
+
+    const multilineView = page.getByTestId('textarea-view');
+    await expect(multilineView).toHaveCSS('white-space', 'pre-wrap');
+    await expect(multilineView).toContainText('First line');
+    expect((await root.boundingBox())!.width).toBeCloseTo(initialWidth, 5);
   });
 
   test('stays open and follows the trigger on parent scroll', async ({
@@ -346,6 +388,8 @@ test.describe('InlineEdit', () => {
 
   test('edits a label-less value inside DescriptionList', async ({ page }) => {
     await e2eGotoStory(page, 'e2e-inlineedit--description-list-interaction');
+
+    await expect(page.locator('dl')).toHaveCSS('row-gap', '4px');
 
     const root = page.getByTestId('description-inline-edit');
     await root.getByRole('button').click();
@@ -657,6 +701,34 @@ test.describe('InlineEdit', () => {
     await expect(root).toHaveText('Valid name');
   });
 
+  test('uses the error token for the invalid editor focus ring', async ({
+    page,
+  }) => {
+    await e2eGotoStory(page, 'e2e-inlineedit--validation-interaction');
+
+    const input = page.getByRole('textbox', { name: 'Required name editor' });
+    await input.press('Enter');
+    await expect(input).toHaveAttribute('aria-invalid', 'true');
+    await expect(input).toBeFocused();
+
+    await expect
+      .poll(async () =>
+        input.evaluate((element) => {
+          const field = element.closest('[role="group"]');
+          if (!field) throw new Error('Form field group not found');
+
+          const probe = document.createElement('div');
+          probe.style.color = 'var(--kbq-states-line-focus-error)';
+          document.body.append(probe);
+          const expected = getComputedStyle(probe).color;
+          probe.remove();
+
+          return getComputedStyle(field, '::after').outlineColor === expected;
+        })
+      )
+      .toBe(true);
+  });
+
   test('cancels an invalid editor with Escape after an outside click', async ({
     page,
   }) => {
@@ -913,6 +985,55 @@ test.describe('InlineEdit', () => {
     ).toBe(hoveredBackground);
   });
 
+  test('shows label tooltips and preserves the interactive link focus ring', async ({
+    page,
+  }) => {
+    await e2eGotoStory(
+      page,
+      'e2e-inlineedit--interactive-view-example-interaction'
+    );
+
+    const infoButton = page.getByRole('button', { name: 'Team information' });
+    await page.keyboard.press('Tab');
+    await expect(infoButton).toBeFocused();
+
+    await expect(
+      page.getByRole('tooltip', { name: 'Members of the security team' })
+    ).toBeVisible();
+
+    const helpButton = page.getByRole('button', { name: 'Editing help' });
+    await page.keyboard.press('Tab');
+    await expect(helpButton).toBeFocused();
+
+    await expect(
+      page.getByRole('tooltip', { name: 'Click the value to edit it' })
+    ).toBeVisible();
+
+    const link = page.getByRole('link', { name: 'Security team' });
+    await page.keyboard.press('Tab');
+    await expect(link).toBeFocused();
+
+    expect(
+      await link.evaluate((element) => element.matches(':focus-visible'))
+    ).toBe(true);
+
+    const viewContent = page
+      .locator('[data-slot="inline-edit-view-container"] > div')
+      .first();
+
+    await expect(viewContent).toHaveCSS('overflow', 'clip');
+    await expect(viewContent).toHaveCSS('overflow-clip-margin', '4px');
+
+    await infoButton.click();
+
+    await expect(page.locator('[data-slot="inline-edit"]')).toHaveAttribute(
+      'data-mode',
+      'view'
+    );
+
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
   test('keeps interactive view actions and dynamic content accessible', async ({
     page,
   }) => {
@@ -921,7 +1042,22 @@ test.describe('InlineEdit', () => {
     const root = page.getByTestId('interactive-root');
     await expect(root).toHaveAttribute('data-interactive', 'true');
 
-    await page.getByRole('link', { name: 'Security team' }).click();
+    const link = page.getByRole('link', { name: 'Security team' });
+    await page.keyboard.press('Tab');
+    await expect(link).toBeFocused();
+
+    expect(
+      await link.evaluate((element) => element.matches(':focus-visible'))
+    ).toBe(true);
+
+    const viewContent = root
+      .locator('[data-slot="inline-edit-view-container"] > div')
+      .first();
+
+    await expect(viewContent).toHaveCSS('overflow', 'clip');
+    await expect(viewContent).toHaveCSS('overflow-clip-margin', '4px');
+
+    await link.click();
     await expect(root).toHaveAttribute('data-mode', 'view');
     await expect(page.getByRole('textbox')).toHaveCount(0);
 

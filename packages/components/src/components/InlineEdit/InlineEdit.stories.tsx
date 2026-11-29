@@ -1,6 +1,10 @@
 import { useRef, useState } from 'react';
 
-import { IconEllipsisHorizontal16 } from '@koobiq/react-icons';
+import {
+  IconCircleInfo16,
+  IconCircleQuestion16,
+  IconEllipsisHorizontal16,
+} from '@koobiq/react-icons';
 import type { Meta, StoryObj } from '@storybook/react';
 
 import { Button } from '../Button';
@@ -15,9 +19,11 @@ import {
   type InlineEditSaveErrorContext,
 } from '../index';
 import { Input } from '../Input';
+import { Link } from '../Link';
 import { SelectNext } from '../SelectNext';
 import { Tag } from '../Tag';
 import { Textarea as TextareaComponent } from '../Textarea';
+import { Tooltip } from '../Tooltip';
 
 const meta = {
   title: 'Components/InlineEdit',
@@ -110,7 +116,7 @@ export const WithoutLabel: Story = {
 export const InDescriptionList: Story = {
   parameters: { layout: 'padded' },
   render: () => (
-    <DescriptionList style={{ inlineSize: 480 }} alignItems="center">
+    <DescriptionList style={{ inlineSize: 480, rowGap: 4 }} alignItems="center">
       {[
         ['country', 'Country', 'Spain'],
         ['capital', 'Capital', 'Madrid'],
@@ -136,6 +142,65 @@ export const InDescriptionList: Story = {
         </DescriptionList.Group>
       ))}
     </DescriptionList>
+  ),
+};
+
+export const MixedList: Story = {
+  parameters: { layout: 'padded' },
+  render: () => (
+    <FlexBox
+      direction="column"
+      alignItems="stretch"
+      gap="s"
+      style={{ inlineSize: 480 }}
+    >
+      <DescriptionList
+        alignItems="center"
+        columns="160px minmax(0, 1fr)"
+        style={{ columnGap: 'var(--kbq-size-xl)', rowGap: 0 }}
+      >
+        {[
+          ['country', 'Country', 'Spain'],
+          ['capital', 'Capital', 'Madrid'],
+        ].map(([id, name, value]) => (
+          <DescriptionList.Group id={id} key={id}>
+            <DescriptionList.Term>{name}</DescriptionList.Term>
+            <DescriptionList.Description>
+              <InlineEdit
+                aria-label={name}
+                defaultValue={value}
+                renderView={(currentValue) => currentValue}
+                renderEdit={({ value: draft, onChange }) => (
+                  <Input
+                    aria-label={name}
+                    value={draft}
+                    onChange={onChange}
+                    fullWidth
+                  />
+                )}
+              />
+            </DescriptionList.Description>
+          </DescriptionList.Group>
+        ))}
+      </DescriptionList>
+      <InlineEdit
+        aria-label="Currency"
+        label="Currency"
+        defaultValue="Euro"
+        style={{
+          marginInlineStart: 'calc(160px + var(--kbq-size-xl))',
+        }}
+        renderView={(value) => value}
+        renderEdit={({ value, onChange }) => (
+          <Input
+            aria-label="Currency"
+            value={value}
+            onChange={onChange}
+            fullWidth
+          />
+        )}
+      />
+    </FlexBox>
   ),
 };
 
@@ -168,24 +233,39 @@ export const Textarea: Story = {
     const [displayDescription, setDisplayDescription] = useState(description);
 
     return (
-      <FlexBox direction="column" gap="s" style={{ inlineSize: 320 }}>
+      <FlexBox
+        direction="column"
+        alignItems="stretch"
+        gap="s"
+        style={{ inlineSize: 320 }}
+      >
+        <span>Press Ctrl/Cmd+Enter to save.</span>
         <InlineEdit
           aria-label="Description"
           label="Description"
           value={description}
           onChange={setDescription}
           onSaved={setDisplayDescription}
-          renderView={() => displayDescription}
+          showActions
+          renderView={() => (
+            <div
+              data-testid="textarea-view"
+              style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}
+            >
+              {displayDescription}
+            </div>
+          )}
           renderEdit={({ value, onChange }) => (
             <TextareaComponent
               aria-label="Description"
               value={value}
               onChange={onChange}
+              rows={3}
+              expand="auto-size"
               fullWidth
             />
           )}
         />
-        <span>Press Ctrl/Cmd+Enter to save.</span>
       </FlexBox>
     );
   },
@@ -412,13 +492,47 @@ export const InteractiveView: Story = {
     <div style={{ inlineSize: 360 }}>
       <InlineEdit
         aria-label="Team"
-        label="Team"
+        label={
+          <FlexBox as="span" alignItems="center" gap="xs">
+            Team
+            <Tooltip
+              control={(props) => (
+                <IconButton
+                  {...props}
+                  aria-label="Team information"
+                  variant="fade-contrast"
+                  isCompact
+                  onClick={(event) => event.stopPropagation()}
+                >
+                  <IconCircleInfo16 />
+                </IconButton>
+              )}
+            >
+              Members of the security team
+            </Tooltip>
+            <Tooltip
+              control={(props) => (
+                <IconButton
+                  {...props}
+                  aria-label="Editing help"
+                  variant="fade-contrast"
+                  isCompact
+                  onClick={(event) => event.stopPropagation()}
+                >
+                  <IconCircleQuestion16 />
+                </IconButton>
+              )}
+            >
+              Click the value to edit it
+            </Tooltip>
+          </FlexBox>
+        }
         defaultValue="Security team"
         renderView={(value) => (
-          <FlexBox gap="xs" alignItems="center">
-            <a href="#team" target="_blank" rel="noreferrer">
+          <FlexBox gap="s" alignItems="center">
+            <Link href="#team" target="_blank" rel="noreferrer">
               {value}
-            </a>
+            </Link>
             <Tag allowsRemoving>On call</Tag>
           </FlexBox>
         )}
@@ -588,7 +702,12 @@ export const ProgrammaticMode: Story = {
     const [mode, setMode] = useState<'view' | 'edit'>('view');
 
     return (
-      <FlexBox direction="column" gap="m" style={{ inlineSize: 320 }}>
+      <FlexBox
+        direction="column"
+        alignItems="stretch"
+        gap="m"
+        style={{ inlineSize: 320 }}
+      >
         <FlexBox gap="s">
           <Button onPress={() => setMode('edit')}>Edit</Button>
           <Button onPress={() => setMode('view')}>Close</Button>
