@@ -727,6 +727,8 @@ test.describe('InlineEdit', () => {
         })
       )
       .toBe(true);
+
+    await e2eScreenshotThemes(page, '08');
   });
 
   test('cancels an invalid editor with Escape after an outside click', async ({
@@ -799,21 +801,48 @@ test.describe('InlineEdit', () => {
 
     await expect(root).toHaveAttribute('data-save-status', 'error');
 
+    const view = root.getByRole('button');
+    await expect(view).toBeFocused();
+
+    expect(
+      await view.evaluate((element) => element.matches(':focus-visible'))
+    ).toBe(true);
+
     expect(
       await root.evaluate((element) => {
-        const probe = document.createElement('div');
-        probe.style.backgroundColor = 'var(--kbq-background-error-less)';
-        document.body.append(probe);
-        const expected = getComputedStyle(probe).backgroundColor;
-        probe.remove();
+        const backgroundProbe = document.createElement('div');
 
-        return getComputedStyle(element).backgroundColor === expected;
+        backgroundProbe.style.backgroundColor =
+          'var(--kbq-background-error-less)';
+
+        document.body.append(backgroundProbe);
+
+        const expectedBackground =
+          getComputedStyle(backgroundProbe).backgroundColor;
+
+        backgroundProbe.remove();
+
+        const focusProbe = document.createElement('div');
+        focusProbe.style.color = 'var(--kbq-states-line-focus-error)';
+        document.body.append(focusProbe);
+        const expectedFocus = getComputedStyle(focusProbe).color;
+        focusProbe.remove();
+
+        const style = getComputedStyle(element);
+
+        return (
+          style.backgroundColor === expectedBackground &&
+          style.borderTopColor === expectedFocus &&
+          style.boxShadow.includes(expectedFocus)
+        );
       })
     ).toBe(true);
 
     await expect(
       page.locator('[data-slot="inline-edit-save-error"]')
     ).toHaveCount(0);
+
+    await e2eScreenshotThemes(page, '09');
   });
 
   test('provides response-time controls and external save-error actions', async ({
