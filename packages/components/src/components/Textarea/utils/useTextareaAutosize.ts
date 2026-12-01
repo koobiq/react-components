@@ -1,18 +1,28 @@
-import { type MutableRefObject, useEffect } from 'react';
+import { type RefObject, useEffect } from 'react';
 
 export function useTextareaAutosize(
-  ref: MutableRefObject<HTMLTextAreaElement | null>,
+  ref: RefObject<HTMLTextAreaElement | null>,
   value: string | readonly string[] | number | undefined,
-  isActive?: boolean
+  isActive?: boolean,
+  rows?: number
 ) {
   useEffect(() => {
     if (!isActive) return;
 
-    if (ref.current) {
-      const textareaEl = ref.current;
-      textareaEl.style.blockSize = '0px';
-      const { scrollHeight, offsetHeight, clientHeight } = textareaEl;
-      textareaEl.style.blockSize = `${scrollHeight + (offsetHeight - clientHeight)}px`;
+    const textareaEl = ref.current;
+    if (!textareaEl) return;
+
+    const borderHeight = textareaEl.offsetHeight - textareaEl.clientHeight;
+    textareaEl.style.blockSize = '0px';
+    const contentHeight = textareaEl.scrollHeight + borderHeight;
+
+    let rowsHeight = 0;
+
+    if (rows !== undefined) {
+      textareaEl.style.blockSize = 'auto';
+      rowsHeight = textareaEl.offsetHeight;
     }
-  }, [value]);
+
+    textareaEl.style.blockSize = `${Math.max(contentHeight, rowsHeight)}px`;
+  }, [isActive, ref, rows, value]);
 }
