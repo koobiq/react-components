@@ -129,7 +129,22 @@
       -50%,
       0
     );
+    transition:
+      transform 50ms ease-in-out,
+      background-color var(--kbq-transition-default);
   }
+}
+
+/* Angular moves this dash 2px over 50ms. The checked slide keeps the default transition. */
+.indeterminate:not(.disabled):where(.hovered) .track::before,
+.indeterminate:where(.focusVisible) .track::before {
+  transform: translate3d(
+    calc(
+      (var(--toggle-track-inline-size) - var(--toggle-thumb-size)) / 2 + 2px
+    ),
+    -50%,
+    0
+  );
 }
 
 .selected:where(.hovered),
