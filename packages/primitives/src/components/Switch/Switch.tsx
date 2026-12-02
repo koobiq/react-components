@@ -28,6 +28,7 @@ export const Switch = forwardRef<ComponentRef<'label'>, SwitchProps>(
       labelProps,
       inputProps,
       isFocusVisible,
+      isIndeterminate,
       isDisabled: isDisabledAria,
     } = useSwitch(
       {
@@ -49,6 +50,7 @@ export const Switch = forwardRef<ComponentRef<'label'>, SwitchProps>(
       isSelected,
       isReadOnly,
       isFocusVisible,
+      isIndeterminate,
     };
 
     const renderProps = useRenderProps({
@@ -70,7 +72,7 @@ export const Switch = forwardRef<ComponentRef<'label'>, SwitchProps>(
         data-disabled={isDisabled || undefined}
         data-read-only={isReadOnly || undefined}
         data-focus-visible={isFocusVisible || undefined}
-        data-indeterminate={isDisabled || undefined}
+        data-indeterminate={isIndeterminate || undefined}
         {...mergeProps(DOMProps, labelProps, renderProps)}
         ref={ref}
       >

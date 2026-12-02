@@ -100,24 +100,40 @@
   --toggle-track-border-color: var(--kbq-line-contrast-less);
 }
 
-.selected {
+.selected,
+.indeterminate {
   --toggle-track-border-color: var(--kbq-background-transparent);
   --toggle-thumb-bg-color: var(--kbq-icon-white);
   --toggle-track-bg-color: var(--kbq-background-theme);
+}
+
+.selected .track::before {
+  transform: translate3d(
+    calc(
+      var(--toggle-track-inline-size) - var(--toggle-thumb-size) -
+        calc((var(--toggle-track-block-size) - var(--toggle-thumb-size)) / 2)
+    ),
+    -50%,
+    0
+  );
+}
+
+.indeterminate {
+  --toggle-thumb-indeterminate-block-size: var(--kbq-size-3xs);
 
   .track::before {
+    block-size: var(--toggle-thumb-indeterminate-block-size);
+    border-radius: var(--kbq-size-border-width);
     transform: translate3d(
-      calc(
-        var(--toggle-track-inline-size) - var(--toggle-thumb-size) -
-          calc((var(--toggle-track-block-size) - var(--toggle-thumb-size)) / 2)
-      ),
+      calc((var(--toggle-track-inline-size) - var(--toggle-thumb-size)) / 2),
       -50%,
       0
     );
   }
 }
 
-.selected:where(.hovered) {
+.selected:where(.hovered),
+.indeterminate:where(.hovered) {
   --toggle-track-bg-color: var(--kbq-states-background-theme-hover);
 }
 
@@ -127,7 +143,7 @@
   --toggle-thumb-bg-color: var(--kbq-icon-error);
 }
 
-.invalid:where(.selected) {
+.invalid:where(.selected, .indeterminate) {
   --toggle-track-bg-color: var(--kbq-background-error);
   --toggle-track-border-color: var(--kbq-background-transparent);
   --toggle-thumb-bg-color: var(--kbq-icon-white);
@@ -139,7 +155,7 @@
   --toggle-thumb-bg-color: var(--kbq-icon-error);
 }
 
-.invalid:where(.hovered.selected) {
+.invalid:where(.hovered.selected, .hovered.indeterminate) {
   --toggle-track-bg-color: var(--kbq-states-background-error-hover);
   --toggle-track-border-color: var(--kbq-background-transparent);
   --toggle-thumb-bg-color: var(--kbq-icon-white);
@@ -161,16 +177,16 @@
   cursor: default;
 }
 
-.loading:where(:not(.selected)),
-.disabled:where(:not(.selected), .loading) {
+.loading:where(:not(.selected, .indeterminate)),
+.disabled:where(:not(.selected, .indeterminate), .loading) {
   --toggle-track-border-color: var(--kbq-states-line-disabled);
   --toggle-track-bg-color: var(--kbq-states-background-disabled);
   --toggle-thumb-bg-color: var(--kbq-states-icon-disabled);
   --toggle-color: var(--kbq-states-foreground-disabled);
 }
 
-.disabled:where(.selected:not(.loading)),
-.loading:where(.selected:not(.disabled)) {
+.disabled:where(.selected:not(.loading), .indeterminate:not(.loading)),
+.loading:where(.selected:not(.disabled), .indeterminate:not(.disabled)) {
   opacity: var(--kbq-opacity-disabled);
 }
 

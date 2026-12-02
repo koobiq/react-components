@@ -1,6 +1,6 @@
 'use client';
 
-import type { RefObject } from 'react';
+import { useEffect, type RefObject } from 'react';
 
 import { mergeProps, useFocusRing, useHover } from '@koobiq/react-core';
 import type { PressEvents } from '@koobiq/react-core';
@@ -12,13 +12,18 @@ export type UseSwitchProps = AriaSwitchProps & {
   isInvalid?: boolean;
   /** Whether this switch is loading. */
   isLoading?: boolean;
+  /**
+   * Whether the switch is in an indeterminate (mixed) state.
+   * @default false
+   */
+  isIndeterminate?: boolean;
 } & PressEvents;
 
 export function useSwitch(
   props: UseSwitchProps,
   ref: RefObject<HTMLInputElement | null>
 ) {
-  const { isInvalid, isDisabled, isLoading } = props;
+  const { isInvalid, isDisabled, isLoading, isIndeterminate } = props;
 
   const state = useToggleState({
     ...props,
@@ -56,9 +61,20 @@ export function useSwitch(
 
   const labelProps = mergeProps(hoverProps, commonLabelProps);
 
-  const inputProps = mergeProps(focusProps, commonInputProps, {
-    ref,
+  useEffect(() => {
+    if (ref.current) {
+      ref.current.indeterminate = !!isIndeterminate;
+    }
   });
+
+  const inputProps = {
+    ...mergeProps(focusProps, commonInputProps, {
+      ref,
+    }),
+    // `aria-checked="mixed"` is not valid for `role="switch"`.
+    role: isIndeterminate ? undefined : 'switch',
+    'aria-checked': isIndeterminate ? ('mixed' as const) : undefined,
+  };
 
   return {
     labelProps,
@@ -69,6 +85,7 @@ export function useSwitch(
     isReadOnly,
     isFocusVisible,
     ...other,
+    isIndeterminate,
   };
 }
 

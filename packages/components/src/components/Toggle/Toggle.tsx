@@ -1,6 +1,6 @@
 'use client';
 
-import { type ComponentRef, forwardRef } from 'react';
+import { type ComponentRef, forwardRef, useEffect, useState } from 'react';
 
 import { deprecate } from '@koobiq/logger';
 import { clsx, isNotNil, mergeProps } from '@koobiq/react-core';
@@ -29,6 +29,8 @@ export const Toggle = forwardRef<ComponentRef<'label'>, ToggleProps>(
       defaultSelected: defaultSelectedProp,
       readonly,
       isReadOnly: isReadOnlyProp,
+      isIndeterminate: isIndeterminateProp = false,
+      onChange,
       children,
       slotProps,
       className,
@@ -40,6 +42,11 @@ export const Toggle = forwardRef<ComponentRef<'label'>, ToggleProps>(
     const isInvalid = isInvalidProp ?? error;
     const defaultSelected = defaultSelectedProp ?? defaultChecked;
     const isReadOnly = isReadOnlyProp ?? readonly;
+    const [isIndeterminate, setIsIndeterminate] = useState(isIndeterminateProp);
+
+    useEffect(() => {
+      setIsIndeterminate(isIndeterminateProp);
+    }, [isIndeterminateProp]);
 
     if (process.env.NODE_ENV !== 'production' && 'disabled' in props) {
       deprecate(
@@ -77,7 +84,15 @@ export const Toggle = forwardRef<ComponentRef<'label'>, ToggleProps>(
       isSelected,
       isInvalid,
       isReadOnly,
+      isIndeterminate,
       defaultSelected,
+      onChange: (value) => {
+        if (isIndeterminate) {
+          setIsIndeterminate(false);
+        }
+
+        onChange?.(value);
+      },
       className: ({
         isInvalid,
         isHovered,
@@ -85,6 +100,7 @@ export const Toggle = forwardRef<ComponentRef<'label'>, ToggleProps>(
         isReadOnly,
         isDisabled,
         isSelected,
+        isIndeterminate,
       }) =>
         clsx(
           s.base,
@@ -97,6 +113,7 @@ export const Toggle = forwardRef<ComponentRef<'label'>, ToggleProps>(
           isDisabled && s.disabled,
           isLoading && s.loading,
           isFocusVisible && s.focusVisible,
+          isIndeterminate && s.indeterminate,
           className
         ),
       ...other,
@@ -108,6 +125,7 @@ export const Toggle = forwardRef<ComponentRef<'label'>, ToggleProps>(
     return (
       <Switch
         data-size={size}
+        data-indeterminate={isIndeterminate || undefined}
         data-label-placement={labelPlacement}
         {...commonProps}
         ref={ref}

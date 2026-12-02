@@ -15,7 +15,7 @@ const meta = {
   parameters: {
     layout: 'centered',
   },
-  tags: ['status:updated', 'date:2026-06-26'],
+  tags: ['status:updated', 'date:2026-12-02'],
 } satisfies Meta<typeof Toggle>;
 
 export default meta;
@@ -126,6 +126,14 @@ export const ReadOnly: Story = {
   render: (args) => (
     <Toggle {...args} isReadOnly defaultSelected>
       Label
+    </Toggle>
+  ),
+};
+
+export const Indeterminate: Story = {
+  render: (args) => (
+    <Toggle isIndeterminate {...args}>
+      Select all
     </Toggle>
   ),
 };
