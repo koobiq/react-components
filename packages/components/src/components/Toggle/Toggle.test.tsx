@@ -232,7 +232,7 @@ describe('Toggle', () => {
 
       expect(getRoot()).not.toHaveAttribute('data-indeterminate');
       expect(inputEl).toHaveAttribute('role', 'switch');
-      expect(inputEl).not.toHaveAttribute('aria-checked', 'mixed');
+      expect(inputEl).toHaveAttribute('aria-checked', 'false');
     });
 
     it('should set aria-checked mixed when isIndeterminate is true', () => {
@@ -252,7 +252,7 @@ describe('Toggle', () => {
 
       expect(getRoot()).not.toHaveAttribute('data-indeterminate');
       expect(inputEl).toHaveAttribute('role', 'switch');
-      expect(inputEl).not.toHaveAttribute('aria-checked', 'mixed');
+      expect(inputEl).toHaveAttribute('aria-checked', 'false');
     });
 
     it('should clear indeterminate and become checked on click', async () => {
@@ -277,7 +277,7 @@ describe('Toggle', () => {
       expect(inputEl).toBeChecked();
       expect(getRoot()).not.toHaveAttribute('data-indeterminate');
       expect(inputEl).toHaveAttribute('role', 'switch');
-      expect(inputEl).not.toHaveAttribute('aria-checked', 'mixed');
+      expect(inputEl).toHaveAttribute('aria-checked', 'true');
     });
 
     it('should not toggle when disabled and indeterminate', async () => {

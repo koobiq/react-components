@@ -65,15 +65,25 @@ export function useSwitch(
     if (ref.current) {
       ref.current.indeterminate = !!isIndeterminate;
     }
+  }, [isIndeterminate, ref]);
+
+  const mergedInputProps = mergeProps(focusProps, commonInputProps, {
+    ref,
   });
 
+  // `aria-checked="mixed"` is invalid on `role="switch"`, so the mixed state
+  // falls back to the native checkbox role. Determinate switches still need
+  // an explicit true/false: React Aria only sets the `checked` property.
+  const ariaChecked: 'true' | 'false' | 'mixed' = isIndeterminate
+    ? 'mixed'
+    : state.isSelected
+      ? 'true'
+      : 'false';
+
   const inputProps = {
-    ...mergeProps(focusProps, commonInputProps, {
-      ref,
-    }),
-    // `aria-checked="mixed"` is not valid for `role="switch"`.
+    ...mergedInputProps,
     role: isIndeterminate ? undefined : 'switch',
-    'aria-checked': isIndeterminate ? ('mixed' as const) : undefined,
+    'aria-checked': ariaChecked,
   };
 
   return {
