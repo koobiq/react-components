@@ -14,7 +14,7 @@ import type {
 
 export type FileUploadContextValue = {
   allowsMultiple: boolean;
-  accept?: string[];
+  accept?: readonly string[];
   maxFileSize?: number;
   validate?: FileUploadValidate;
   allowed: FileUploadPropAllowed;

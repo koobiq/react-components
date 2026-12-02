@@ -43,7 +43,10 @@ export const setFileRelativePath = (
 const getRootDirectory = (file: FileUploadFile): string | undefined =>
   file.relativePath.split('/').filter(Boolean)[0];
 
-export const isAcceptedFile = (file: File, accept?: string[]): boolean => {
+export const isAcceptedFile = (
+  file: File,
+  accept?: readonly string[]
+): boolean => {
   const values = accept
     ?.map((value) => value.trim().toLowerCase())
     .filter(Boolean);

@@ -3,8 +3,8 @@
 import { forwardRef } from 'react';
 
 import { clsx } from '@koobiq/react-core';
-import { FileTrigger } from '@koobiq/react-primitives';
 
+import { FileTrigger } from '../../../FileTrigger';
 import { Link } from '../../../Link';
 import { useFileUploadContext } from '../../FileUploadContext';
 import type { FileUploadTriggerProps } from '../../types';
@@ -57,7 +57,7 @@ export const FileUploadTrigger = forwardRef<
   return (
     <FileTrigger
       ref={ref}
-      acceptedFileTypes={accept}
+      accept={accept}
       allowsMultiple={allowsMultiple || isDirectory}
       acceptDirectory={isDirectory}
       onSelect={(files) => {
