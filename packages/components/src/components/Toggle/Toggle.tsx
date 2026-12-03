@@ -89,6 +89,9 @@ export const Toggle = forwardRef<ComponentRef<'label'>, ToggleProps>(
       onChange: (value) => {
         if (isIndeterminate) {
           setIsIndeterminate(false);
+          onChange?.(true);
+
+          return;
         }
 
         onChange?.(value);

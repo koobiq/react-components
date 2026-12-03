@@ -280,6 +280,31 @@ describe('Toggle', () => {
       expect(inputEl).toHaveAttribute('aria-checked', 'true');
     });
 
+    it('should select on click from indeterminate even when defaultSelected', async () => {
+      const onChange = vi.fn();
+
+      render(
+        <Toggle
+          {...baseProps}
+          aria-label="input"
+          defaultSelected
+          isIndeterminate
+          onChange={onChange}
+        />
+      );
+
+      const inputEl = screen.getByLabelText('input');
+
+      expect(inputEl).toHaveAttribute('aria-checked', 'mixed');
+
+      await userEvent.click(getRoot());
+
+      expect(onChange).toHaveBeenCalledWith(true);
+      expect(inputEl).toBeChecked();
+      expect(getRoot()).not.toHaveAttribute('data-indeterminate');
+      expect(inputEl).toHaveAttribute('aria-checked', 'true');
+    });
+
     it('should not toggle when disabled and indeterminate', async () => {
       const onChange = vi.fn();
 

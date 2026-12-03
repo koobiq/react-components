@@ -1447,7 +1447,7 @@ export function useSwitch(props: UseSwitchProps, ref: RefObject<HTMLInputElement
         className?: string | undefined;
         ref: RefObject<HTMLInputElement | null>;
         role: string | undefined;
-        'aria-checked': "mixed" | undefined;
+        'aria-checked': "false" | "mixed" | "true";
         'aria-invalid': boolean | undefined;
     };
     isInvalid: boolean | undefined;
@@ -1455,7 +1455,7 @@ export function useSwitch(props: UseSwitchProps, ref: RefObject<HTMLInputElement
     isFocused: boolean;
     isReadOnly: boolean;
     isFocusVisible: boolean;
-    isIndeterminate: boolean | undefined;
+    isIndeterminate: boolean;
 };
 
 // @public (undocumented)
