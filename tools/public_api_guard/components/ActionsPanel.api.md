@@ -13,7 +13,7 @@ import { DataAttributeProps } from '@koobiq/react-core';
 import type { ElementType } from 'react';
 import { ExtendableComponentPropsWithRef } from '@koobiq/react-core';
 import type { ExtendableProps } from '@koobiq/react-core';
-import { JSX } from 'react/jsx-runtime';
+import { JSX } from 'react';
 import { Key } from '@koobiq/react-core';
 import { PolyForwardComponent } from '@koobiq/react-core';
 import type { ReactElement } from 'react';

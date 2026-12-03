@@ -18,7 +18,7 @@ import type { ExtendableProps } from '@koobiq/react-core';
 import { FocusableElement } from '@react-types/shared';
 import { ForwardRefExoticComponent } from 'react';
 import type { HeaderProps } from '@koobiq/react-primitives';
-import { JSX } from 'react/jsx-runtime';
+import { JSX } from 'react';
 import type { MenuItemProps } from '@koobiq/react-primitives';
 import type { MenuProps } from '@koobiq/react-primitives';
 import type { MenuSectionProps } from '@koobiq/react-primitives';

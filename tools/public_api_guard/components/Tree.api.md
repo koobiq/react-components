@@ -13,7 +13,7 @@ import type { ElementType } from 'react';
 import type { ExtendableComponentPropsWithRef } from '@koobiq/react-core';
 import type { ExtendableProps } from '@koobiq/react-core';
 import { ForwardRefExoticComponent } from 'react';
-import { JSX } from 'react/jsx-runtime';
+import { JSX } from 'react';
 import { PolyForwardComponent } from '@koobiq/react-core';
 import type { ReactElement } from 'react';
 import type { ReactNode } from 'react';

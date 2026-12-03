@@ -26,7 +26,7 @@ import type { ExtendableProps } from '@koobiq/react-core';
 import { ForwardRefExoticComponent } from 'react';
 import { HTMLAttributes } from 'react';
 import type { ItemProps as ItemProps_2 } from '@koobiq/react-core';
-import { JSX } from 'react/jsx-runtime';
+import { JSX } from 'react';
 import { Merge } from '@koobiq/react-core';
 import { PolyForwardComponent } from '@koobiq/react-core';
 import { PolymorphicWithRef } from '@koobiq/react-core';

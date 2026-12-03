@@ -22,7 +22,7 @@ import { ExtendableComponentPropsWithRef } from '@koobiq/react-core';
 import type { ExtendableProps } from '@koobiq/react-core';
 import { ForwardRefExoticComponent } from 'react';
 import { HTMLAttributes } from 'react';
-import { JSX } from 'react/jsx-runtime';
+import { JSX } from 'react';
 import type { Key } from '@koobiq/react-core';
 import { Merge } from '@koobiq/react-core';
 import type { Node as Node_2 } from '@koobiq/react-core';
