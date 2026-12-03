@@ -63,6 +63,13 @@ export type ToggleProps = ExtendableProps<
      * @default 'end'
      */
     labelPlacement?: TogglePropLabelPlacement;
+    /**
+     * If `true`, the component appears indeterminate. This mixed state
+     * represents partial selection or uncertainty. A click leaves the
+     * indeterminate state and selects the toggle.
+     * @default false
+     */
+    isIndeterminate?: boolean;
     /** The props used for each slot inside. */
     slotProps?: {
       track?: ComponentPropsWithRef<'span'>;

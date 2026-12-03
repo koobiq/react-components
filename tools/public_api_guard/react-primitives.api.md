@@ -26,7 +26,6 @@ import { AriaRadioGroupProps } from 'react-aria';
 import type { AriaRadioGroupProps as AriaRadioGroupProps_2 } from '@react-aria/radio';
 import type { AriaRadioProps } from '@react-aria/radio';
 import { AriaRadioProps as AriaRadioProps_2 } from 'react-aria';
-import { AriaRole } from 'react';
 import { AriaSelectProps } from '@react-aria/select';
 import type { AriaSwitchProps } from '@react-aria/switch';
 import type { AriaTextFieldProps } from '@react-aria/textfield';
@@ -678,6 +677,7 @@ export type SwitchRenderProps = {
     isFocused?: boolean;
     isDisabled?: boolean;
     isFocusVisible?: boolean;
+    isIndeterminate?: boolean;
 };
 
 // @public (undocumented)
@@ -1316,7 +1316,6 @@ export function useSwitch(props: UseSwitchProps, ref: RefObject<HTMLInputElement
         "aria-braillelabel"?: string | undefined;
         "aria-brailleroledescription"?: string | undefined;
         "aria-busy"?: ("false" | "true" | boolean) | undefined;
-        "aria-checked"?: boolean | "false" | "mixed" | "true" | undefined;
         "aria-colcount"?: number | undefined;
         "aria-colindex"?: number | undefined;
         "aria-colindextext"?: string | undefined;
@@ -1443,11 +1442,12 @@ export function useSwitch(props: UseSwitchProps, ref: RefObject<HTMLInputElement
         value?: string | readonly string[] | number | undefined;
         width?: number | string | undefined;
         id?: string | undefined;
-        role?: AriaRole | undefined;
         tabIndex?: number | undefined;
         style?: CSSProperties | undefined;
         className?: string | undefined;
         ref: RefObject<HTMLInputElement | null>;
+        role: string | undefined;
+        'aria-checked': "false" | "mixed" | "true";
         'aria-invalid': boolean | undefined;
     };
     isInvalid: boolean | undefined;
@@ -1455,12 +1455,14 @@ export function useSwitch(props: UseSwitchProps, ref: RefObject<HTMLInputElement
     isFocused: boolean;
     isReadOnly: boolean;
     isFocusVisible: boolean;
+    isIndeterminate: boolean;
 };
 
 // @public (undocumented)
 export type UseSwitchProps = AriaSwitchProps & {
     isInvalid?: boolean;
     isLoading?: boolean;
+    isIndeterminate?: boolean;
 } & PressEvents;
 
 // @public (undocumented)

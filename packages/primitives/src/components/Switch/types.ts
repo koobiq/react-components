@@ -15,6 +15,7 @@ export type SwitchRenderProps = {
   isFocused?: boolean;
   isDisabled?: boolean;
   isFocusVisible?: boolean;
+  isIndeterminate?: boolean;
 };
 
 type SwitchBaseProps = RenderProps<SwitchRenderProps> & {

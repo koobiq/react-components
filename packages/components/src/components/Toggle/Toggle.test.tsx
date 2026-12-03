@@ -224,5 +224,110 @@ describe('Toggle', () => {
 
       expect(onPress).not.toHaveBeenCalled();
     });
+
+    it('should not be indeterminate by default', () => {
+      render(<Toggle {...baseProps} aria-label="input" />);
+
+      const inputEl = screen.getByLabelText('input');
+
+      expect(getRoot()).not.toHaveAttribute('data-indeterminate');
+      expect(inputEl).toHaveAttribute('role', 'switch');
+      expect(inputEl).toHaveAttribute('aria-checked', 'false');
+    });
+
+    it('should set aria-checked mixed when isIndeterminate is true', () => {
+      const { rerender } = render(
+        <Toggle {...baseProps} aria-label="input" isIndeterminate />
+      );
+
+      const inputEl = screen.getByLabelText('input');
+
+      expect(getRoot()).toHaveAttribute('data-indeterminate', 'true');
+      expect(inputEl).toHaveAttribute('aria-checked', 'mixed');
+      expect(inputEl).not.toHaveAttribute('role');
+
+      rerender(
+        <Toggle {...baseProps} aria-label="input" isIndeterminate={false} />
+      );
+
+      expect(getRoot()).not.toHaveAttribute('data-indeterminate');
+      expect(inputEl).toHaveAttribute('role', 'switch');
+      expect(inputEl).toHaveAttribute('aria-checked', 'false');
+    });
+
+    it('should clear indeterminate and become checked on click', async () => {
+      const onChange = vi.fn();
+
+      render(
+        <Toggle
+          {...baseProps}
+          aria-label="input"
+          isIndeterminate
+          onChange={onChange}
+        />
+      );
+
+      const inputEl = screen.getByLabelText('input');
+
+      expect(inputEl).toHaveAttribute('aria-checked', 'mixed');
+
+      await userEvent.click(getRoot());
+
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenCalledWith(true);
+      expect(inputEl).toBeChecked();
+      expect(getRoot()).not.toHaveAttribute('data-indeterminate');
+      expect(inputEl).toHaveAttribute('role', 'switch');
+      expect(inputEl).toHaveAttribute('aria-checked', 'true');
+    });
+
+    it('should select on click from indeterminate even when defaultSelected', async () => {
+      const onChange = vi.fn();
+
+      render(
+        <Toggle
+          {...baseProps}
+          aria-label="input"
+          defaultSelected
+          isIndeterminate
+          onChange={onChange}
+        />
+      );
+
+      const inputEl = screen.getByLabelText('input');
+
+      expect(inputEl).toHaveAttribute('aria-checked', 'mixed');
+
+      await userEvent.click(getRoot());
+
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenCalledWith(true);
+      expect(inputEl).toBeChecked();
+      expect(getRoot()).not.toHaveAttribute('data-indeterminate');
+      expect(inputEl).toHaveAttribute('aria-checked', 'true');
+    });
+
+    it('should not toggle when disabled and indeterminate', async () => {
+      const onChange = vi.fn();
+
+      render(
+        <Toggle
+          {...baseProps}
+          aria-label="input"
+          isIndeterminate
+          isDisabled
+          onChange={onChange}
+        />
+      );
+
+      const inputEl = screen.getByLabelText('input');
+
+      await userEvent.click(getRoot());
+
+      expect(onChange).not.toHaveBeenCalled();
+      expect(inputEl).not.toBeChecked();
+      expect(getRoot()).toHaveAttribute('data-indeterminate', 'true');
+      expect(inputEl).toHaveAttribute('aria-checked', 'mixed');
+    });
   });
 });
