@@ -15,7 +15,7 @@ import type { ReactElement } from 'react';
 import { ReactNode } from 'react';
 import { RefAttributes } from 'react';
 import { RefObject } from 'react';
-import { TooltipTriggerProps } from 'react-aria';
+import { TooltipTriggerProps } from 'react-stately/useTooltipTriggerState';
 import type { TooltipTriggerProps as TooltipTriggerProps_2 } from '@koobiq/react-primitives';
 
 // @public

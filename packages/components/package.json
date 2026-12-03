@@ -38,7 +38,7 @@
   },
   "sideEffects": false,
   "dependencies": {
-    "@internationalized/date": "^3.12.0",
+    "@internationalized/date": "^3.12.4",
     "@koobiq/design-tokens": "^4.1.0",
     "@koobiq/logger": "workspace:*",
     "@koobiq/react-core": "workspace:*",

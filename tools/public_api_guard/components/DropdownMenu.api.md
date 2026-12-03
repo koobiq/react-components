@@ -15,10 +15,11 @@ import type { DataAttributeProps } from '@koobiq/react-core';
 import type { ElementType } from 'react';
 import type { ExtendableComponentPropsWithRef } from '@koobiq/react-core';
 import type { ExtendableProps } from '@koobiq/react-core';
-import { FocusableElement } from '@react-types/shared';
+import { FocusableElement } from 'react-aria-components';
 import { ForwardRefExoticComponent } from 'react';
 import type { HeaderProps } from '@koobiq/react-primitives';
 import { JSX } from 'react/jsx-runtime';
+import type { Key } from '@koobiq/react-core';
 import type { MenuItemProps } from '@koobiq/react-primitives';
 import type { MenuProps } from '@koobiq/react-primitives';
 import type { MenuSectionProps } from '@koobiq/react-primitives';
@@ -72,7 +73,9 @@ export namespace DropdownMenuContent {
 }
 
 // @public (undocumented)
-export type DropdownMenuContentProps<T extends object = object> = Omit<MenuProps<T>, 'slot'> & DataAttributeProps;
+export type DropdownMenuContentProps<T extends object = object> = Omit<MenuProps<T>, 'slot' | 'onAction'> & DataAttributeProps & {
+    onAction?: (key: Key) => void;
+};
 
 // @public
 export function DropdownMenuFooter(props: DropdownMenuFooterProps): JSX.Element;

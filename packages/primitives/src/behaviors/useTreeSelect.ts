@@ -58,7 +58,17 @@ export function useTreeSelect<
   state: TreeSelectState<T>,
   ref: RefObject<HTMLElement | null>
 ): TreeSelectAria<T> {
-  const { displayValidation, isOpen, setOpen, open, close, toggle } = state;
+  const {
+    displayValidation,
+    isOpen,
+    setOpen,
+    open,
+    close,
+    toggle,
+    point,
+    setPoint,
+  } = state;
+
   const { collection, selectionManager } = state;
 
   const visibleItems = useMemo(
@@ -98,13 +108,7 @@ export function useTreeSelect<
 
   const { triggerProps: overlayTriggerProps, overlayProps } = useOverlayTrigger(
     { type: 'tree' },
-    {
-      isOpen,
-      setOpen,
-      open,
-      close,
-      toggle,
-    },
+    { isOpen, setOpen, open, close, toggle, point, setPoint },
     ref
   );
 

@@ -63,12 +63,12 @@ export function useSwitch(
   return {
     labelProps,
     inputProps: { ...inputProps, 'aria-invalid': isInvalid },
-    isInvalid,
     isHovered,
     isFocused,
     isReadOnly,
     isFocusVisible,
     ...other,
+    isInvalid,
   };
 }
 

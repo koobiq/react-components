@@ -302,6 +302,7 @@ export function TreeInner<T extends object>({
     isEmpty: state.collection.size === 0,
     isFocused,
     isFocusVisible,
+    isDropTarget: false,
     selectionMode: state.selectionManager.selectionMode,
     allowsDragging: false,
     state,
@@ -320,6 +321,7 @@ export function TreeInner<T extends object>({
     const content = props.renderEmptyState({
       isFocused,
       isFocusVisible,
+      isDropTarget: false,
       selectionMode: state.selectionManager.selectionMode,
       allowsDragging: false,
       state,

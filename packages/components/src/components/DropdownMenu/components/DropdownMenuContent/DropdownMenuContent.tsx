@@ -22,6 +22,7 @@ const { list } = utilClasses;
 export function DropdownMenuContent<T extends object = object>({
   className,
   renderEmptyState,
+  onAction,
   ...props
 }: DropdownMenuContentProps<T>) {
   const t = useLocalizedStringFormatter(intlMessages);
@@ -45,6 +46,7 @@ export function DropdownMenuContent<T extends object = object>({
       className={composeRenderProps(className, (className) =>
         clsx(s.base, list, className)
       )}
+      onAction={onAction ? (key) => onAction(key) : undefined}
       {...props}
     />
   );

@@ -1,7 +1,7 @@
 'use client';
 
 import type { ComponentRef } from 'react';
-import { forwardRef } from 'react';
+import { forwardRef, useCallback, useEffect, useRef } from 'react';
 
 import { deprecate } from '@koobiq/logger';
 import { useOverlayTriggerState } from '@koobiq/react-primitives';
@@ -23,6 +23,24 @@ const PopoverComponent = forwardRef<ComponentRef<'div'>, PopoverProps>(
 
     const isOpen = isOpenProp ?? open;
 
+    const onOpenChangeRef = useRef(onOpenChange);
+    onOpenChangeRef.current = onOpenChange;
+
+    const lastOpenChange = useRef<boolean | null>(null);
+
+    const handleOpenChange = useCallback((open: boolean) => {
+      if (lastOpenChange.current === open) {
+        return;
+      }
+
+      lastOpenChange.current = open;
+      onOpenChangeRef.current?.(open);
+    }, []);
+
+    useEffect(() => {
+      lastOpenChange.current = isOpen ?? null;
+    }, [isOpen]);
+
     if (process.env.NODE_ENV !== 'production' && 'open' in props) {
       deprecate(
         'Popover: the "open" prop is deprecated. Use "isOpen" prop to replace it.'
@@ -31,7 +49,7 @@ const PopoverComponent = forwardRef<ComponentRef<'div'>, PopoverProps>(
 
     const state = useOverlayTriggerState({
       isOpen,
-      onOpenChange,
+      onOpenChange: handleOpenChange,
       defaultOpen,
       ...other,
     });

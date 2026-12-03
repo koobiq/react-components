@@ -35,7 +35,14 @@ export * from '@react-aria/listbox';
 export * from '@react-stately/list';
 
 export * from '@react-aria/select';
-export * from '@react-stately/select';
+export { useSelectState } from '@react-stately/select';
+export type {
+  ChangeValueType,
+  SelectProps,
+  SelectState,
+  SelectStateOptions,
+  ValueType,
+} from '@react-stately/select';
 
 export * from '@react-aria/collections';
 
@@ -80,9 +87,20 @@ export * from '@react-stately/table';
 export * from '@react-aria/searchfield';
 export * from '@react-stately/searchfield';
 
-export * from '@react-aria/textfield';
+export { useFormattedTextField, useTextField } from '@react-aria/textfield';
+export type {
+  AriaTextFieldOptions,
+  AriaTextFieldProps,
+  TextFieldAria,
+} from '@react-aria/textfield';
 
-export * from '@react-aria/progress';
+export { useProgressBar } from '@react-aria/progress';
+export type {
+  AriaProgressBarBaseProps,
+  AriaProgressBarProps,
+  ProgressBarAria,
+  ProgressBarProps,
+} from '@react-aria/progress';
 
 export * from '@react-aria/combobox';
 export {
@@ -115,7 +133,19 @@ export {
   useCalendarCell,
   useCalendarGrid,
 } from '@react-aria/calendar';
-export * from '@react-stately/calendar';
+export {
+  useCalendarState,
+  useRangeCalendarState,
+} from '@react-stately/calendar';
+export type {
+  CalendarPropsBase,
+  CalendarState,
+  CalendarStateOptions,
+  PageBehavior,
+  RangeCalendarProps,
+  RangeCalendarState,
+  RangeCalendarStateOptions,
+} from '@react-stately/calendar';
 
 export * from '@react-stately/form';
 

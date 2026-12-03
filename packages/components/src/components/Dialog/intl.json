@@ -1,8 +1,10 @@
 {
   "ru-RU": {
-    "close": "Закрыть"
+    "close": "Закрыть",
+    "title": "Диалог"
   },
   "en-US": {
-    "close": "Close"
+    "close": "Close",
+    "title": "Dialog"
   }
 }
