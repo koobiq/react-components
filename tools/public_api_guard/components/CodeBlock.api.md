@@ -9,7 +9,7 @@ import type { CSSProperties } from 'react';
 import type { DataAttributeProps } from '@koobiq/react-core';
 import { ForwardRefExoticComponent } from 'react';
 import type { HLJSApi } from 'highlight.js';
-import { JSX } from 'react/jsx-runtime';
+import { JSX } from 'react';
 import type { LanguageFn } from 'highlight.js';
 import type { ReactNode } from 'react';
 import type { Ref } from 'react';

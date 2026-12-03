@@ -7,7 +7,7 @@
 import type { ButtonProps } from '@koobiq/react-primitives';
 import type { ComponentPropsWithRef } from 'react';
 import type { DataAttributeProps } from '@koobiq/react-core';
-import { JSX } from 'react/jsx-runtime';
+import { JSX } from 'react';
 import type { ReactNode } from 'react';
 
 // @public

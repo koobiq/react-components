@@ -12,7 +12,7 @@ import { DistributiveOmit } from '@koobiq/react-core';
 import { ElementType } from 'react';
 import type { ExtendableProps } from '@koobiq/react-core';
 import { ForwardRefExoticComponent } from 'react';
-import { JSX } from 'react/jsx-runtime';
+import { JSX } from 'react';
 import { LinkBaseProps } from '@koobiq/react-primitives';
 import { PolyForwardComponent } from '@koobiq/react-core';
 import type { ReactNode } from 'react';
