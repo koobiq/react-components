@@ -64,7 +64,7 @@
 }
 
 .base:has(input:-webkit-autofill) {
-  background-color: var(--kbq-background-theme-fade);
+  background-color: var(--kbq-background-theme-less);
 }
 
 .transparent {

@@ -23,6 +23,12 @@ test.describe('Alert', () => {
     const alert = page.getByRole('alert').filter({ hasText: 'warning' }).nth(1);
 
     await e2eExpectTokenColor(
+      page.getByRole('alert').first(),
+      'background-color',
+      '--kbq-background-contrast-less'
+    );
+
+    await e2eExpectTokenColor(
       alert,
       'background-color',
       '--kbq-background-warning-less'

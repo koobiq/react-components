@@ -5,7 +5,7 @@
   --alert-content-padding: var(--kbq-size-l) var(--kbq-size-s) var(--kbq-size-l)
     var(--kbq-size-m);
   --alert-border-radius: var(--kbq-size-m);
-  --alert-bg-color: var(--kbq-background-contrast-fade);
+  --alert-bg-color: var(--kbq-background-contrast-less);
 
   display: flex;
   overflow: auto;

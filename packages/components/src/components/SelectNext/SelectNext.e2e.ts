@@ -74,6 +74,19 @@ test.describe('SelectNext', () => {
     );
   });
 
+  test('trigger inset parity', async ({ page }) => {
+    await e2eGotoStory(page, 'e2e-selectnext--state-and-style');
+
+    const chevron = page
+      .getByTestId('field-addon-end')
+      .first()
+      .locator('span')
+      .last();
+
+    await expect(chevron).toHaveCSS('width', '28px');
+    await expect(chevron).toHaveCSS('padding-inline-end', '0px');
+  });
+
   test('open multiple', async ({ page }) => {
     await e2eGotoStory(page, 'e2e-selectnext--open-multiple');
     await e2eScreenshotThemes(page, '03');

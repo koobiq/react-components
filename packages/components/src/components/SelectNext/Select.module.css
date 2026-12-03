@@ -4,15 +4,18 @@
 .addon {
   pointer-events: none;
 
+  &[data-placement='end'] {
+    margin-inline-start: 0;
+  }
+
   & > :not(.chevron) {
     pointer-events: all;
   }
 }
 
 .chevron {
-  inline-size: var(--kbq-size-xxl);
+  inline-size: calc(var(--kbq-size-xxl) + var(--kbq-size-xxs));
   block-size: var(--kbq-size-xxl);
-  padding-inline-end: var(--kbq-size-xxs);
   margin-inline-end: calc(-1 * var(--kbq-size-s));
   display: inline-flex;
 

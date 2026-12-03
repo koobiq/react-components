@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
 import {
   e2eExpectSurface,
@@ -51,5 +51,14 @@ test.describe('Select', () => {
       'background-color',
       '--kbq-background-card'
     );
+  });
+
+  test('trigger inset parity', async ({ page }) => {
+    await e2eGotoStory(page, 'e2e-select--open');
+
+    const chevron = page.getByTestId('field-addon-end').locator('span').last();
+
+    await expect(chevron).toHaveCSS('width', '28px');
+    await expect(chevron).toHaveCSS('padding-inline-end', '0px');
   });
 });

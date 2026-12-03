@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
 import {
   e2eExpectSurface,
@@ -26,5 +26,17 @@ test.describe('Modal', () => {
       'background-color',
       '--kbq-background-card'
     );
+  });
+
+  test('header padding parity', async ({ page }) => {
+    await e2eGotoStory(page, 'e2e-modal--open');
+
+    const dialog = page.getByTestId('e2eScreenshotTarget');
+    const header = dialog.getByText('Delete the rule?');
+    const close = dialog.getByRole('button', { name: 'Close' });
+
+    await expect(header).toHaveCSS('padding-top', '16px');
+    await expect(close.locator('..')).toHaveCSS('top', '16px');
+    await expect(dialog.locator('..')).toHaveCSS('top', '48px');
   });
 });
