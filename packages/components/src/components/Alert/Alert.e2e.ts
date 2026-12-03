@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
 import {
   e2eExpectSurface,
@@ -33,5 +33,18 @@ test.describe('Alert', () => {
       'background-color',
       '--kbq-background-warning-less'
     );
+  });
+
+  test('title typography parity', async ({ page }) => {
+    await e2eGotoStory(page, 'e2e-alert--status-and-style');
+    const titled = page.getByRole('alert').filter({ hasText: 'Title' });
+    const normalTitle = titled.first().locator('span').first();
+    const compactTitle = titled.nth(8).locator('span').first();
+
+    await expect(normalTitle).toHaveCSS('font-size', '18px');
+    await expect(normalTitle).toHaveCSS('font-weight', '600');
+    await expect(normalTitle).toHaveCSS('line-height', '26px');
+    await expect(compactTitle).toHaveCSS('font-size', '16px');
+    await expect(compactTitle).toHaveCSS('line-height', '24px');
   });
 });

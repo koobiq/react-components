@@ -27,7 +27,7 @@
 }
 
 .title {
-  @mixin typography text-big-strong;
+  @mixin typography subheading;
 
   margin-block-end: var(--kbq-size-xxs);
 }
@@ -54,6 +54,10 @@
   --alert-padding: 0 var(--kbq-size-s) 0 var(--kbq-size-l);
   --alert-content-padding: var(--kbq-size-m) var(--kbq-size-s) var(--kbq-size-m)
     0;
+
+  .title {
+    @mixin typography text-big-strong;
+  }
 }
 
 .info:where(.colored) {
