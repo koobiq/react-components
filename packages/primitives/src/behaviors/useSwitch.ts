@@ -39,6 +39,8 @@ export function useSwitch(
 
       if (!isSelected) {
         state.setSelected(true);
+
+        return;
       }
 
       props.onChange?.(true);

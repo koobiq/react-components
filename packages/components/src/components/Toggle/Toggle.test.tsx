@@ -273,6 +273,7 @@ describe('Toggle', () => {
 
       await userEvent.click(getRoot());
 
+      expect(onChange).toHaveBeenCalledTimes(1);
       expect(onChange).toHaveBeenCalledWith(true);
       expect(inputEl).toBeChecked();
       expect(getRoot()).not.toHaveAttribute('data-indeterminate');
@@ -299,6 +300,7 @@ describe('Toggle', () => {
 
       await userEvent.click(getRoot());
 
+      expect(onChange).toHaveBeenCalledTimes(1);
       expect(onChange).toHaveBeenCalledWith(true);
       expect(inputEl).toBeChecked();
       expect(getRoot()).not.toHaveAttribute('data-indeterminate');
