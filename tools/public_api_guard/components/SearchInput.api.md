@@ -4,7 +4,7 @@
 
 ```ts
 
-import { AriaSearchFieldProps } from 'react-aria';
+import { AriaSearchFieldProps } from 'react-aria/useSearchField';
 import type { AriaSearchFieldProps as AriaSearchFieldProps_2 } from '@koobiq/react-primitives';
 import type { ButtonBaseProps } from '@koobiq/react-primitives';
 import type { ComponentPropsWithRef } from 'react';

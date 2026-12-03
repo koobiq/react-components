@@ -9,6 +9,7 @@ import {
   useBoolean,
   useElementSize,
   useEventListener,
+  useLocalizedStringFormatter,
 } from '@koobiq/react-core';
 import {
   Provider,
@@ -27,15 +28,23 @@ import {
   DialogBodyContext,
 } from './components';
 import s from './Dialog.module.css';
+import intlMessages from './intl.json';
 import type { DialogProps, DialogRef } from './types';
 
 const DialogComponent = forwardRef<DialogRef, DialogProps>(
   ({ onClose, children, slotProps, hideCloseButton, ...other }, ref) => {
+    const t = useLocalizedStringFormatter(intlMessages);
     const [topOverflow, { set: setTopOverflow }] = useBoolean();
     const [bottomOverflow, { set: setBottomOverflow }] = useBoolean();
     const domRef = useDOMRef<DialogRef>(ref);
 
-    const { dialogProps } = useDialog(other, domRef);
+    const needsAriaLabel =
+      other['aria-label'] == null && other['aria-labelledby'] == null;
+
+    const { dialogProps } = useDialog(
+      needsAriaLabel ? { ...other, 'aria-label': t.format('title') } : other,
+      domRef
+    );
 
     const showCloseButton = !hideCloseButton;
 

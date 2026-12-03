@@ -335,24 +335,18 @@ describe('DescriptionList', () => {
       expect(getTerms()).toEqual(['Status', 'Assignee']);
     });
 
-    it('should throw when an item has no key', () => {
-      const consoleError = vi
-        .spyOn(console, 'error')
-        .mockImplementation(() => {});
+    it('should render a dynamic group without an explicit id when React Aria supplies a key', () => {
+      render(
+        <DescriptionList items={[{ term: 'Status' }]}>
+          {(item) => (
+            <DescriptionList.Group>
+              <DescriptionList.Term>{item.term}</DescriptionList.Term>
+            </DescriptionList.Group>
+          )}
+        </DescriptionList>
+      );
 
-      expect(() =>
-        render(
-          <DescriptionList items={[{ term: 'Status' }]}>
-            {(item) => (
-              <DescriptionList.Group>
-                <DescriptionList.Term>{item.term}</DescriptionList.Term>
-              </DescriptionList.Group>
-            )}
-          </DescriptionList>
-        )
-      ).toThrow('Could not determine key for item');
-
-      consoleError.mockRestore();
+      expect(getTerms()).toEqual(['Status']);
     });
 
     it('should re-render the groups when the dependencies change', () => {

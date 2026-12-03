@@ -5,6 +5,7 @@ import { forwardRef, useContext, useRef } from 'react';
 
 import { deprecate } from '@koobiq/logger';
 import { useDOMRef, Pressable, mergeProps, clsx } from '@koobiq/react-core';
+import type { Key } from '@koobiq/react-core';
 import { useMenuTriggerState, useMenuTrigger } from '@koobiq/react-primitives';
 
 import { Divider, Item, Section, Header } from '../Collections';
@@ -75,7 +76,17 @@ function MenuRender<T>(props: Omit<MenuProps<T>, 'ref'>, ref: Ref<MenuRef>) {
     slotProps?.popover
   );
 
-  const listProps = mergeProps(menuProps, other, slotProps?.list);
+  const { onAction, ...menuOptions } = other;
+
+  // React Aria calls onAction with the item value as well. Callers still get only the key.
+  const listProps = mergeProps(
+    menuProps,
+    menuOptions,
+    onAction
+      ? { onAction: (key: Key) => (onAction as (key: Key) => void)(key) }
+      : undefined,
+    slotProps?.list
+  );
 
   const { elementType, ...menuControlProps } = menuTriggerProps;
 

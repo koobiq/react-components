@@ -16,7 +16,7 @@ import type { DataAttributeProps } from '@koobiq/react-core';
 import type { ElementType } from 'react';
 import type { ExtendableComponentPropsWithRef } from '@koobiq/react-core';
 import type { ExtendableProps } from '@koobiq/react-core';
-import { FocusableElement } from '@react-types/shared';
+import { FocusableElement } from 'react-aria-components';
 import { ForwardRefExoticComponent } from 'react';
 import type { ItemProps as ItemProps_2 } from '@koobiq/react-core';
 import { PolyForwardComponent } from '@koobiq/react-core';

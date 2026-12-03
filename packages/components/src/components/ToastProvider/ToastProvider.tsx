@@ -3,7 +3,10 @@
 import { forwardRef } from 'react';
 import type { Ref } from 'react';
 
-import { useToastQueue } from '@koobiq/react-primitives';
+import {
+  useToastQueue,
+  type ToastQueue as StatelyToastQueue,
+} from '@koobiq/react-primitives';
 
 import { ToastRegion } from './components';
 import type { ToastContentProps } from './components';
@@ -102,7 +105,9 @@ function ToastProviderRender(
   props: ToastProviderProps,
   ref: Ref<HTMLDivElement>
 ) {
-  const state = useToastQueue(getToastQueue());
+  const state = useToastQueue(
+    getToastQueue() as unknown as StatelyToastQueue<ToastContentProps>
+  );
 
   return <ToastRegion {...props} ref={ref} state={state} />;
 }

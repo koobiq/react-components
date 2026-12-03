@@ -10,7 +10,7 @@ import type { ElementType } from 'react';
 import { HTMLAttributes } from 'react';
 import { ReactElement } from 'react';
 import { RefAttributes } from 'react';
-import { SeparatorProps } from 'react-aria';
+import { SeparatorProps } from 'react-aria/useSeparator';
 import type { SeparatorProps as SeparatorProps_2 } from '@koobiq/react-primitives';
 
 // @public

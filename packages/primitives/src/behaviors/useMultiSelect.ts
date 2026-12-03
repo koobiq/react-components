@@ -66,14 +66,17 @@ export function useMultiSelect<T>(
     [state.collection, state.disabledKeys, collator]
   );
 
-  const { menuTriggerProps, menuProps } = useMenuTrigger<T>(
-    {
-      isDisabled,
-      type: 'listbox',
-    },
-    state,
-    ref
-  );
+  const { menuTriggerProps, menuProps: menuTriggerListBoxProps } =
+    useMenuTrigger<T>(
+      {
+        isDisabled,
+        type: 'listbox',
+      },
+      state,
+      ref
+    );
+
+  const { onAction: menuOnAction, ...menuProps } = menuTriggerListBoxProps;
 
   const triggerOnKeyDown = (e: KeyboardEvent) => {
     // Select items when trigger has focus - imitating default `<select>` behaviour.
@@ -216,6 +219,15 @@ export function useMultiSelect<T>(
     },
     menuProps: {
       ...menuProps,
+      onAction: menuOnAction
+        ? (key) => {
+            const item = state.collection.getItem(key);
+
+            if (item) {
+              menuOnAction(key, item.value as T);
+            }
+          }
+        : undefined,
       disallowEmptySelection,
       autoFocus: state.focusStrategy || true,
       shouldSelectOnPressUp: true,

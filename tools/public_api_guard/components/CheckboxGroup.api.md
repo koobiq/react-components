@@ -4,7 +4,7 @@
 
 ```ts
 
-import { AriaCheckboxGroupProps } from 'react-aria';
+import { AriaCheckboxGroupProps } from 'react-aria/useCheckboxGroup';
 import type { AriaCheckboxGroupProps as AriaCheckboxGroupProps_2 } from '@koobiq/react-primitives';
 import { ComponentPropsWithRef } from 'react';
 import { CSSProperties } from 'react';

@@ -10,7 +10,7 @@ import { DetailedHTMLProps } from 'react';
 import type { ExtendableProps } from '@koobiq/react-core';
 import { ForwardRefExoticComponent } from 'react';
 import { HTMLAttributes } from 'react';
-import { Key } from 'react-aria';
+import { Key } from 'react-aria-components';
 import type { Key as Key_2 } from '@koobiq/react-core';
 import { ReactElement } from 'react';
 import type { ReactNode } from 'react';
