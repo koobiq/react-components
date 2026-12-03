@@ -151,6 +151,32 @@ export const CollapsingItems: Story = {
   ),
 };
 
+export const DropdownContent: Story = {
+  render: (args) => (
+    <FlexBox style={{ maxInlineSize: 400 }}>
+      <Breadcrumbs {...args}>
+        <BreadcrumbItem href="#" startAddon={<IconHouse16 />}>
+          Home
+        </BreadcrumbItem>
+        <BreadcrumbItem
+          href="#"
+          startAddon={<IconUser16 />}
+          dropdownContent="Documentation"
+        >
+          Docs
+        </BreadcrumbItem>
+        <BreadcrumbItem href="#" dropdownContent="Components">
+          UI
+        </BreadcrumbItem>
+        <BreadcrumbItem href="#" dropdownContent="Navigation">
+          Nav
+        </BreadcrumbItem>
+        <BreadcrumbItem>Breadcrumbs</BreadcrumbItem>
+      </Breadcrumbs>
+    </FlexBox>
+  ),
+};
+
 export const CustomEllipsisItem: Story = {
   render: function Render(args) {
     return (
@@ -168,7 +194,9 @@ export const CustomEllipsisItem: Story = {
               >
                 {items.map((item, i) => (
                   <Menu.Item key={i} href={item.href}>
-                    <Menu.ItemText>{item.children}</Menu.ItemText>
+                    <Menu.ItemText>
+                      {item.props.dropdownContent ?? item.children}
+                    </Menu.ItemText>
                   </Menu.Item>
                 ))}
               </Menu>
