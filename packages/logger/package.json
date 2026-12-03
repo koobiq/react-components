@@ -1,6 +1,6 @@
 {
   "name": "@koobiq/logger",
-  "version": "0.38.0",
+  "version": "0.39.0",
   "description": "A client logger",
   "license": "MIT",
   "main": "dist/index.js",
@@ -23,7 +23,7 @@
   },
   "scripts": {
     "prebuild": "rimraf dist",
-    "build": "vite build && tsc -p tsconfig.build.json && rm -rf dist/node_modules",
+    "build": "vite build && tsc -p tsconfig.build.json && rimraf dist/node_modules",
     "clean": "rimraf dist && rimraf node_modules && rimraf .turbo",
     "lint:js": "eslint --ext .ts,.tsx src --fix",
     "lint": "pnpm lint:js",

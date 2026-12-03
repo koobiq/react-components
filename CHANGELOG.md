@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.39.0](https://github.com/koobiq/react-components/compare/0.38.0...0.39.0) (2026-12-03)
+
+
+### 🚀 Features
+
+* add InlineEdit component (DS-5250) ([#543](https://github.com/koobiq/react-components/issues/543)) ([42de626](https://github.com/koobiq/react-components/commit/42de626241ae2396c19207aabe16f818884f5490))
+* **components:** add `Splitter` component (DS-5255) ([#538](https://github.com/koobiq/react-components/issues/538)) ([4261ead](https://github.com/koobiq/react-components/commit/4261ead4fad9a38c0de67dd67c94264cd991669b))
+* **components:** add SearchExpandable component (DS-5254) ([#533](https://github.com/koobiq/react-components/issues/533)) ([4a3bb50](https://github.com/koobiq/react-components/commit/4a3bb50d8a02631060e5b617cfe408863e7502b6))
+* **components:** migrate to @koobiq/design-tokens v4 (#DS-5598) ([#510](https://github.com/koobiq/react-components/issues/510)) ([69a717a](https://github.com/koobiq/react-components/commit/69a717a9d5c2b34b02abe978fbcc28e8abf1da89)), closes [#DS-5598](https://github.com/koobiq/react-components/issues/DS-5598)
+* **FormField:** use fg-contrast for field and group labels (DS-5258) ([1ed82d2](https://github.com/koobiq/react-components/commit/1ed82d2a0a46b09ee6ac2356272ef3773f2aa26e))
+
+
+### 🐞 Bug Fixes
+
+* **Breadcrumbs:** show overflow tooltip for collapsed items (DS-5849) ([#541](https://github.com/koobiq/react-components/issues/541)) ([fcd76c6](https://github.com/koobiq/react-components/commit/fcd76c6bb47b3b4eeca43ce8538727b21fab5876))
+* **Button:** align horizontal paddings with design (DS-5844) ([#532](https://github.com/koobiq/react-components/issues/532)) ([2487f53](https://github.com/koobiq/react-components/commit/2487f53c933f7d544aa7a4274783cebbb82836da))
+* **FormField:** keep addon icons as they are in readonly (DS-5763) ([#530](https://github.com/koobiq/react-components/issues/530)) ([9c45874](https://github.com/koobiq/react-components/commit/9c458747674fe8b6d6e4ad83bb8273596ca64597))
+* **InputNumber, DatePicker, TimePicker:** tabular digits in fields with steppers (DS-5789) ([#540](https://github.com/koobiq/react-components/issues/540)) ([2da7ffa](https://github.com/koobiq/react-components/commit/2da7ffa701efd883b454c8d4923b9373606932d9))
+* **Link, Markdown:** use text color for underlines (DS-5153) ([#544](https://github.com/koobiq/react-components/issues/544)) ([35969c9](https://github.com/koobiq/react-components/commit/35969c9988abf90135849817e99af5494536a9de))
+* **Navbar:** restore SideNavbar and AppItem styles broken by CSS rule order (DS-5806) ([#531](https://github.com/koobiq/react-components/issues/531)) ([edf313b](https://github.com/koobiq/react-components/commit/edf313b1d6b1784811fb0fc02bdcaad110f4ccfa))
+* **SelectNext, TreeSelect:** drop selected-option background in multi-select (DS-5862) ([#536](https://github.com/koobiq/react-components/issues/536)) ([36af3f5](https://github.com/koobiq/react-components/commit/36af3f5fee613f60c48c2a930963ed02c13d727c))
+* **Table:** resizable columns render with zero width on the first frame (DS-5533) ([#527](https://github.com/koobiq/react-components/issues/527)) ([7046e79](https://github.com/koobiq/react-components/commit/7046e795aff663cbb9bad4b11756a217bf54b2b9))
+* **Tabs:** first underlined tab focus outline is clipped (DS-5711) ([#519](https://github.com/koobiq/react-components/issues/519)) ([56d4f70](https://github.com/koobiq/react-components/commit/56d4f703912ec6041f2a5b1062741f6989a20dce))
+* **TimeRange:** require an accessible name for `TimeRange.Field` (DS-5534) ([#528](https://github.com/koobiq/react-components/issues/528)) ([fc9f2b6](https://github.com/koobiq/react-components/commit/fc9f2b6dd57efe394c1f53abee9a7516d6569b07))
+
 ## [0.38.0](https://github.com/koobiq/react-components/compare/0.37.0...0.38.0) (2026-10-28)
 
 
