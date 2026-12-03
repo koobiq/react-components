@@ -12,6 +12,11 @@ export type BreadcrumbItemBaseProps = Omit<
   endAddon?: ReactNode;
   /** The content of the component. */
   children?: ReactNode;
+  /**
+   * Content of this item as a row of the collapsed-items dropdown.
+   * When unset, the dropdown uses `children`.
+   */
+  dropdownContent?: ReactNode;
   /** Additional CSS-classes. */
   className?: string;
   /** Inline styles. */

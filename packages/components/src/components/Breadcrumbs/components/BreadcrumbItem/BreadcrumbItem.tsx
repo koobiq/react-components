@@ -38,8 +38,11 @@ export const BreadcrumbItem = polymorphicForwardRef<
     isDisabled,
     className,
     style,
+    dropdownContent,
     ...other
   } = props;
+
+  void dropdownContent;
 
   let { itemProps } = useBreadcrumbItem(
     {
