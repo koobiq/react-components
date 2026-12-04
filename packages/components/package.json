@@ -1,12 +1,12 @@
 {
   "name": "@koobiq/react-components",
-  "version": "0.38.0",
+  "version": "0.39.0",
   "license": "MIT",
   "scripts": {
     "clean": "rimraf dist && rimraf node_modules && rimraf .turbo",
     "lint:js": "eslint --ext .ts,.tsx src --fix",
     "lint": "pnpm lint:js",
-    "build": "vite build && tsc -p tsconfig.build.json && rm -rf dist/node_modules",
+    "build": "vite build && tsc -p tsconfig.build.json && rimraf dist/node_modules",
     "type-check": "tsc --noEmit --pretty"
   },
   "main": "./dist/index.js",

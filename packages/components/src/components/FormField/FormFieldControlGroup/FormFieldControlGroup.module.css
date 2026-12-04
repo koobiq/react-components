@@ -98,7 +98,7 @@
 }
 
 .filled:where(.invalid.focused) {
-  --form-field-control-group-outline-color: var(--kbq-line-error);
+  --form-field-control-group-outline-color: var(--kbq-states-line-focus-error);
   --form-field-control-group-border-color: var(--kbq-background-transparent);
 }
 
