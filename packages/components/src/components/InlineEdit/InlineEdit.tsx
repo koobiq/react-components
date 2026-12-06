@@ -184,6 +184,7 @@ function InlineEditRender<T>(
   const controlContainerRef = useRef<HTMLDivElement>(null);
   const selectPopoverRef = useRef<HTMLDivElement>(null);
   const initialValueRef = useRef(value);
+  const displayedAtOpenRef = useRef(value);
   const previousModeRef = useRef(mode);
   const requestedModeRef = useRef<InlineEditPropMode | null>(null);
   const requestTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -543,6 +544,7 @@ function InlineEditRender<T>(
     }
 
     initialValueRef.current = value;
+    displayedAtOpenRef.current = displayedValue;
 
     // The view may still show the opened text after a controlled rollback.
     if (saveStatusRef.current !== 'error') {
@@ -655,10 +657,8 @@ function InlineEditRender<T>(
   const cancel = useCallback(() => {
     if (mode !== 'edit' || requestedModeRef.current === 'view') return;
 
-    const openedValue = initialValueRef.current;
-
-    setDisplayedValue(openedValue);
-    setValue(openedValue);
+    setDisplayedValue(displayedAtOpenRef.current);
+    setValue(initialValueRef.current);
     rollbackValueRef.current = value;
     rollbackGateRef.current = true;
     setValidationAttempted(false);
@@ -824,6 +824,7 @@ function InlineEditRender<T>(
 
     if (isEdit && !wasEdit) {
       initialValueRef.current = value;
+      displayedAtOpenRef.current = displayedValue;
 
       // Keep the failed-save baseline when reopening to correct an error.
       if (saveStatusRef.current === 'idle') {
