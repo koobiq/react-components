@@ -149,6 +149,19 @@ function InlineEditRender<T>(
   const [saveStatus, setSaveStatus] =
     useState<InlineEditPropSaveStatus>('idle');
 
+  // Set before a non-idle status update. A render can still close over `idle`
+  // and copy `value` across the value this save already published.
+  const displayedHoldRef = useRef(false);
+  const [displayedValue, setDisplayedValue] = useState(value);
+
+  useEffect(() => {
+    if (displayedHoldRef.current) return;
+
+    if (mode === 'view' && saveStatus === 'idle') {
+      setDisplayedValue(value);
+    }
+  }, [mode, saveStatus, value]);
+
   const [saveErrorContext, setSaveErrorContext] =
     useState<InlineEditSaveErrorContextType | null>(null);
 
@@ -286,6 +299,9 @@ function InlineEditRender<T>(
   );
 
   const updateSaveStatus = useCallback((status: InlineEditPropSaveStatus) => {
+    displayedHoldRef.current =
+      status === 'pending' || status === 'progress' || status === 'error';
+
     saveStatusRef.current = status;
 
     if (mountedRef.current) setSaveStatus(status);
@@ -415,6 +431,7 @@ function InlineEditRender<T>(
 
     const lastSavedValue = lastSavedValueRef.current;
     setValue(lastSavedValue);
+    setDisplayedValue(lastSavedValue);
     initialValueRef.current = lastSavedValue;
     setSaveErrorContext(null);
     updateSaveStatus('idle');
@@ -423,7 +440,7 @@ function InlineEditRender<T>(
       restoreFocusRef.current = true;
       changeMode('view');
     }
-  }, [changeMode, setValue, updateSaveStatus]);
+  }, [changeMode, setDisplayedValue, setValue, updateSaveStatus]);
 
   const toggleMode = useCallback(() => {
     if (rootRef.current?.dataset.mode === 'edit') {
@@ -588,6 +605,7 @@ function InlineEditRender<T>(
       setValidationAttempted(false);
       validationErrorRef.current = null;
       hideValidationTooltip();
+      setDisplayedValue(nextValue);
       restoreFocusRef.current = true;
       changeMode('view');
 
@@ -606,6 +624,7 @@ function InlineEditRender<T>(
       mode,
       onSave,
       onSaved,
+      setDisplayedValue,
       showValidationTooltip,
       startSave,
       validate,
@@ -1393,7 +1412,7 @@ function InlineEditRender<T>(
           onKeyDown={hasInteractiveContent ? undefined : handleViewKeyDown}
           ref={viewRef}
         >
-          {renderView(value)}
+          {renderView(displayedValue)}
         </div>
         {hasInteractiveContent && !isEdit && !isDisabled && (
           <div
