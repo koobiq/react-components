@@ -152,10 +152,20 @@ function InlineEditRender<T>(
   // Set before a non-idle status update. A render can still close over `idle`
   // and copy `value` across the value this save already published.
   const displayedHoldRef = useRef(false);
+  // Armed by rollback so the idle copy skips the `value` from that moment
+  // until the prop actually changes.
+  const rollbackGateRef = useRef(false);
+  const rollbackValueRef = useRef(value);
   const [displayedValue, setDisplayedValue] = useState(value);
 
   useEffect(() => {
     if (displayedHoldRef.current) return;
+
+    if (rollbackGateRef.current) {
+      if (Object.is(value, rollbackValueRef.current)) return;
+
+      rollbackGateRef.current = false;
+    }
 
     if (mode === 'view' && saveStatus === 'idle') {
       setDisplayedValue(value);
@@ -434,13 +444,15 @@ function InlineEditRender<T>(
     setDisplayedValue(lastSavedValue);
     initialValueRef.current = lastSavedValue;
     setSaveErrorContext(null);
+    rollbackValueRef.current = value;
+    rollbackGateRef.current = true;
     updateSaveStatus('idle');
 
     if (rootRef.current?.dataset.mode === 'edit') {
       restoreFocusRef.current = true;
       changeMode('view');
     }
-  }, [changeMode, setDisplayedValue, setValue, updateSaveStatus]);
+  }, [changeMode, setDisplayedValue, setValue, updateSaveStatus, value]);
 
   const toggleMode = useCallback(() => {
     if (rootRef.current?.dataset.mode === 'edit') {
