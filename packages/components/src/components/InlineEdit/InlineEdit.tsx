@@ -152,8 +152,8 @@ function InlineEditRender<T>(
   // Set before a non-idle status update. A render can still close over `idle`
   // and copy `value` across the value this save already published.
   const displayedHoldRef = useRef(false);
-  // Armed by rollback so the idle copy skips the `value` from that moment
-  // until the prop actually changes.
+  // Armed by rollback and cancel so the idle copy skips the `value` from
+  // that moment until the prop actually changes.
   const rollbackGateRef = useRef(false);
   const rollbackValueRef = useRef(value);
   const [displayedValue, setDisplayedValue] = useState(value);
@@ -544,8 +544,9 @@ function InlineEditRender<T>(
 
     initialValueRef.current = value;
 
+    // The view may still show the opened text after a controlled rollback.
     if (saveStatusRef.current !== 'error') {
-      lastSavedValueRef.current = value;
+      lastSavedValueRef.current = displayedValue;
     }
 
     restoreFocusRef.current = false;
@@ -556,7 +557,14 @@ function InlineEditRender<T>(
     selectOpenRef.current = true;
     setSelectOpen(true);
     changeMode('edit');
-  }, [changeMode, hideValidationTooltip, isDisabled, mode, value]);
+  }, [
+    changeMode,
+    displayedValue,
+    hideValidationTooltip,
+    isDisabled,
+    mode,
+    value,
+  ]);
 
   openRef.current = open;
 
@@ -647,14 +655,27 @@ function InlineEditRender<T>(
   const cancel = useCallback(() => {
     if (mode !== 'edit' || requestedModeRef.current === 'view') return;
 
-    setValue(initialValueRef.current);
+    const openedValue = initialValueRef.current;
+
+    setDisplayedValue(openedValue);
+    setValue(openedValue);
+    rollbackValueRef.current = value;
+    rollbackGateRef.current = true;
     setValidationAttempted(false);
     validationErrorRef.current = null;
     hideValidationTooltip();
     restoreFocusRef.current = true;
     changeMode('view');
     onCanceled?.();
-  }, [changeMode, hideValidationTooltip, mode, onCanceled, setValue]);
+  }, [
+    changeMode,
+    hideValidationTooltip,
+    mode,
+    onCanceled,
+    setDisplayedValue,
+    setValue,
+    value,
+  ]);
 
   const commit = useCallback(
     (nextValue?: T) => {
@@ -805,7 +826,9 @@ function InlineEditRender<T>(
       initialValueRef.current = value;
 
       // Keep the failed-save baseline when reopening to correct an error.
-      if (saveStatusRef.current === 'idle') lastSavedValueRef.current = value;
+      if (saveStatusRef.current === 'idle') {
+        lastSavedValueRef.current = displayedValue;
+      }
     }
 
     if (!isEdit && wasEdit && restoreFocusRef.current) {
@@ -843,7 +866,7 @@ function InlineEditRender<T>(
     }
 
     previousModeRef.current = mode;
-  }, [focusAdjacentWhenReady, isEdit, mode, value]);
+  }, [displayedValue, focusAdjacentWhenReady, isEdit, mode, value]);
 
   useEffect(() => {
     if (!isEdit || !rootRef.current) return;
