@@ -45,13 +45,10 @@ const renderEllipsisDefault: BreadcrumbsPropRenderEllipsis = ({
       {items.map((item, index) => {
         const { dropdownContent, ...menuItemProps } = item.props;
         const content = dropdownContent ?? item.children;
+        const textValue = [content, item.children].find(isString) ?? `${index}`;
 
         return (
-          <Menu.Item
-            key={item.key}
-            {...menuItemProps}
-            textValue={isString(content) ? content : `${index}`}
-          >
+          <Menu.Item key={item.key} {...menuItemProps} textValue={textValue}>
             <Menu.ItemText showOverflowTooltip>{content}</Menu.ItemText>
           </Menu.Item>
         );
