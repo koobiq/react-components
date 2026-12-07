@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
+import { Badge } from '../Badge';
 import { FlexBox } from '../FlexBox';
 import { Link } from '../Link';
 import { Toggle } from '../Toggle';
@@ -21,7 +22,7 @@ const meta = {
   parameters: {
     layout: 'padded',
   },
-  tags: ['status:updated', 'date:2026-10-27'],
+  tags: ['status:updated', 'date:2026-12-04'],
 } satisfies Meta<typeof ClampedList>;
 
 export default meta;
@@ -570,6 +571,44 @@ export const FlatListWithDotSeparators: Story = {
             ))}
           </ul>
         )}
+      </ClampedList>
+    );
+  },
+};
+
+export const Overflow: StoryObj = {
+  render: function Render() {
+    const items = Array.from({ length: 30 }, (_, index) => index + 1);
+    const [isExpanded, setExpanded] = useState(false);
+
+    return (
+      <ClampedList
+        items={items}
+        mode="overflow"
+        wrap={isExpanded ? 'wrap' : 'nowrap'}
+        isExpanded={isExpanded}
+        onExpandedChange={setExpanded}
+        slotProps={{
+          content: {
+            style: {
+              alignItems: 'center',
+              columnGap: 'var(--kbq-size-xxs)',
+              rowGap: 'var(--kbq-size-xxs)',
+              inlineSize: 360,
+              maxInlineSize: '100%',
+              minInlineSize: 150,
+              resize: 'horizontal',
+            },
+          },
+        }}
+      >
+        {() =>
+          items.map((item, index) => (
+            <ClampedList.Item key={item} id={index}>
+              <Badge size="compact">{item}</Badge>
+            </ClampedList.Item>
+          ))
+        }
       </ClampedList>
     );
   },

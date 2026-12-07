@@ -1,9 +1,18 @@
 'use client';
 
-import { useMemo, useRef, type ReactNode } from 'react';
+import {
+  useCallback,
+  useMemo,
+  useRef,
+  type ForwardRefExoticComponent,
+  type ReactElement,
+  type ReactNode,
+  type RefAttributes,
+} from 'react';
 
 import { once } from '@koobiq/logger';
 import {
+  clsx,
   mergeProps,
   useControlledState,
   useId,
@@ -14,20 +23,25 @@ import { IconChevronDown16, IconChevronUp16 } from '@koobiq/react-icons';
 import { useCollapseAnimation } from '../../hooks/useCollapseAnimation';
 
 import s from './ClampedList.module.css';
-import { ClampedListTrigger } from './components';
+import { ClampedListContext } from './ClampedListContext';
+import {
+  ClampedListItem,
+  ClampedListTrigger,
+  type ClampedListItemProps,
+} from './components';
 import intlMessages from './intl';
 import type { ClampedListProps, ClampedListState } from './types';
+import { useClampedListOverflow } from './useClampedListOverflow';
 
 const DEFAULT_COLLAPSED_VISIBLE_COUNT = 10;
 const DEFAULT_HIDDEN_THRESHOLD = 6;
 
-/**
- * ClampedList limits the visible portion of a collection and lets the user
- * expand or collapse it without prescribing the collection markup.
- */
-export function ClampedList<T>({
+function ClampedListRoot<T>({
   items,
   children,
+  mode = 'count',
+  orientation = 'horizontal',
+  wrap = 'nowrap',
   collapsedVisibleCount = DEFAULT_COLLAPSED_VISIBLE_COUNT,
   hiddenThreshold = DEFAULT_HIDDEN_THRESHOLD,
   isExpanded: isExpandedProp,
@@ -75,39 +89,99 @@ export function ClampedList<T>({
     onExpandedChange
   );
 
-  const hiddenItemCount = Math.max(
-    allItems.length - normalizedCollapsedVisibleCount,
-    0
+  const itemsMapRef = useRef(new Map<number, HTMLElement>());
+  const resultRef = useRef<HTMLButtonElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  const registerItem = useCallback(
+    (id: number, element: HTMLElement | null) => {
+      if (element) {
+        itemsMapRef.current.set(id, element);
+      } else {
+        itemsMapRef.current.delete(id);
+      }
+    },
+    []
   );
+
+  const {
+    hiddenItemIDs: measuredHiddenIDs,
+    hostStyle,
+    placeTriggerInHost,
+  } = useClampedListOverflow({
+    hostRef: contentRef,
+    resultRef,
+    itemsMapRef,
+    itemsLength: allItems.length,
+    mode,
+    orientation,
+    wrap,
+    hiddenThreshold: normalizedHiddenThreshold,
+    isExpanded: preferredExpanded,
+  });
+
+  const hiddenIDs = useMemo(() => {
+    if (measuredHiddenIDs) return measuredHiddenIDs;
+
+    const hidden = new Set<number>();
+
+    for (
+      let index = normalizedCollapsedVisibleCount;
+      index < allItems.length;
+      index++
+    ) {
+      hidden.add(index);
+    }
+
+    return hidden;
+  }, [allItems.length, measuredHiddenIDs, normalizedCollapsedVisibleCount]);
+
+  const hiddenItemCount = hiddenIDs.size;
 
   const hasToggle =
     hiddenItemCount > 0 && hiddenItemCount >= normalizedHiddenThreshold;
 
   const isExpanded = !hasToggle || preferredExpanded;
 
-  const visibleItems = useMemo(
-    () =>
-      isExpanded
-        ? allItems
-        : allItems.slice(0, normalizedCollapsedVisibleCount),
-    [allItems, isExpanded, normalizedCollapsedVisibleCount]
+  const visibleMap = useMemo(
+    () => allItems.map((_, index) => isExpanded || !hiddenIDs.has(index)),
+    [allItems, hiddenIDs, isExpanded]
   );
 
-  const contentRef = useRef<HTMLDivElement>(null);
+  const visibleItems = useMemo(
+    () => allItems.filter((_, index) => visibleMap[index]),
+    [allItems, visibleMap]
+  );
 
   useCollapseAnimation(contentRef, preferredExpanded, duration);
 
   const state = useMemo<ClampedListState<T>>(
-    () => ({ visibleItems, hiddenItemCount, isExpanded }),
-    [visibleItems, hiddenItemCount, isExpanded]
+    () => ({ visibleItems, hiddenItemCount, isExpanded, visibleMap }),
+    [visibleItems, hiddenItemCount, isExpanded, visibleMap]
+  );
+
+  const contextValue = useMemo(
+    () => ({ visibleMap, registerItem }),
+    [registerItem, visibleMap]
   );
 
   const onToggle = () => setPreferredExpanded((value) => !value);
 
   const contentProps = mergeProps(
-    { className: s.content, ref: contentRef },
+    {
+      className: clsx(s.content, placeTriggerInHost && s.overflow),
+      ref: contentRef,
+    },
     slotProps?.content,
-    { id: contentId, role: 'group' }
+    {
+      id: contentId,
+      role: 'group',
+      style: {
+        ...slotProps?.content?.style,
+        ...hostStyle,
+      },
+      'data-overflow': placeTriggerInHost || undefined,
+    }
   );
 
   const { icon: iconProp, ...toggleSlotProps } = slotProps?.toggle ?? {};
@@ -134,27 +208,60 @@ export function ClampedList<T>({
       });
   }
 
+  const showTrigger = hasToggle || placeTriggerInHost;
+
   const toggleProps = mergeProps(
     {
       onPress: onToggle,
     },
     toggleSlotProps,
     {
+      ref: resultRef,
       'aria-controls': contentId,
       'aria-expanded': isExpanded,
       children: toggleContent,
       icon: toggleIcon,
+      hidden: (placeTriggerInHost && !hasToggle) || undefined,
+      className: placeTriggerInHost ? s.overflowTrigger : undefined,
+      style: placeTriggerInHost
+        ? {
+            ...toggleSlotProps.style,
+            marginBlockStart: 0,
+            flexShrink: 0,
+          }
+        : toggleSlotProps.style,
     }
   );
 
+  const trigger = showTrigger ? <ClampedListTrigger {...toggleProps} /> : null;
+
   return (
-    <div
-      className={s.base}
-      data-expanded={isExpanded || undefined}
-      data-clamped={(hasToggle && !isExpanded) || undefined}
-    >
-      <div {...contentProps}>{children(state)}</div>
-      {hasToggle && <ClampedListTrigger {...toggleProps} />}
-    </div>
+    <ClampedListContext.Provider value={contextValue}>
+      <div
+        className={s.base}
+        data-expanded={isExpanded || undefined}
+        data-clamped={(hasToggle && !isExpanded) || undefined}
+      >
+        <div {...contentProps}>
+          {children(state)}
+          {placeTriggerInHost ? trigger : null}
+        </div>
+        {placeTriggerInHost ? null : trigger}
+      </div>
+    </ClampedListContext.Provider>
   );
 }
+
+ClampedListRoot.displayName = 'ClampedList';
+
+/**
+ * ClampedList limits the visible portion of a collection and lets the user
+ * expand or collapse it without prescribing the collection markup.
+ */
+export const ClampedList = Object.assign(ClampedListRoot, {
+  Item: ClampedListItem,
+}) as (<T>(props: ClampedListProps<T>) => ReactElement) & {
+  Item: ForwardRefExoticComponent<
+    ClampedListItemProps & RefAttributes<HTMLSpanElement>
+  >;
+};

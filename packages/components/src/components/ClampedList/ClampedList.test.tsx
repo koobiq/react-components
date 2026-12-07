@@ -2,7 +2,7 @@ import { createRef, type ReactNode } from 'react';
 
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { List } from '../List';
 import { Provider } from '../Provider';
@@ -529,5 +529,318 @@ describe('ClampedList', () => {
     await user.click(trigger);
 
     expect(within(listbox).getAllByRole('option')).toHaveLength(17);
+  });
+
+  describe('overflow-based collapse', () => {
+    const emptyRect = (): DOMRect =>
+      ({
+        x: 0,
+        y: 0,
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        width: 0,
+        height: 0,
+        toJSON: () => ({}),
+      }) as DOMRect;
+
+    const sizedRect = (width: number, height = 24): DOMRect =>
+      ({
+        x: 0,
+        y: 0,
+        top: 0,
+        left: 0,
+        right: width,
+        bottom: height,
+        width,
+        height,
+        toJSON: () => ({}),
+      }) as DOMRect;
+
+    const stubOverflowLayout = ({
+      hostWidth,
+      itemWidth,
+      triggerWidth,
+    }: {
+      hostWidth: number;
+      itemWidth: number;
+      triggerWidth: number;
+    }) => {
+      vi.spyOn(
+        HTMLElement.prototype,
+        'getBoundingClientRect'
+      ).mockImplementation(function mockRect(this: HTMLElement) {
+        if (this.hidden) return emptyRect();
+
+        if (this.getAttribute('role') === 'group') {
+          return sizedRect(hostWidth);
+        }
+
+        if (this.tagName === 'BUTTON') {
+          return sizedRect(triggerWidth);
+        }
+
+        if (this.getAttribute('data-slot') === 'item') {
+          return sizedRect(itemWidth);
+        }
+
+        return emptyRect();
+      });
+    };
+
+    const renderAllItems = (items: Item[]) => {
+      function RenderOverflowItems({
+        hiddenItemCount,
+        isExpanded,
+        visibleMap,
+      }: ClampedListState<Item>) {
+        return (
+          <>
+            {items.map((item, index) => (
+              <ClampedList.Item key={item.id} id={index}>
+                {item.name}
+              </ClampedList.Item>
+            ))}
+            <span
+              data-testid="items"
+              data-hidden-count={hiddenItemCount}
+              data-expanded={isExpanded}
+              data-visible-map={visibleMap.join(',')}
+            />
+          </>
+        );
+      }
+
+      return RenderOverflowItems;
+    };
+
+    const getOverflowItems = () =>
+      [...document.querySelectorAll('[data-slot="item"]')] as HTMLElement[];
+
+    const getVisibleOverflowItems = () =>
+      getOverflowItems().filter((element) => !element.hidden);
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('uses the count fallback before a bound size is available', () => {
+      const items = createItems(17);
+
+      render(
+        <ClampedList items={items} mode="overflow">
+          {renderAllItems(items)}
+        </ClampedList>
+      );
+
+      const content = screen.getByRole('group');
+      const trigger = screen.getByRole('button', { name: 'Show 7 more' });
+
+      expect(getVisibleOverflowItems()).toHaveLength(10);
+      expect(content).toContainElement(trigger);
+
+      expect(screen.getByTestId('items')).toHaveAttribute(
+        'data-hidden-count',
+        '7'
+      );
+
+      expect(screen.getByTestId('items')).toHaveAttribute(
+        'data-expanded',
+        'false'
+      );
+    });
+
+    it('hides items from the end until the remainder and trigger fit', () => {
+      stubOverflowLayout({ hostWidth: 360, itemWidth: 50, triggerWidth: 80 });
+
+      const items = createItems(17);
+
+      render(
+        <ClampedList items={items} mode="overflow">
+          {renderAllItems(items)}
+        </ClampedList>
+      );
+
+      expect(getVisibleOverflowItems()).toHaveLength(5);
+
+      expect(
+        screen.getByRole('button', { name: 'Show 12 more' })
+      ).toBeInTheDocument();
+
+      expect(screen.getByTestId('items')).toHaveAttribute(
+        'data-hidden-count',
+        '12'
+      );
+
+      expect(screen.getByRole('group')).toContainElement(
+        screen.getByRole('button', { name: 'Show 12 more' })
+      );
+    });
+
+    it('shows every item when the measured hidden set is below the threshold', () => {
+      stubOverflowLayout({ hostWidth: 800, itemWidth: 50, triggerWidth: 80 });
+
+      const items = createItems(17);
+
+      render(
+        <ClampedList items={items} mode="overflow">
+          {renderAllItems(items)}
+        </ClampedList>
+      );
+
+      expect(getVisibleOverflowItems()).toHaveLength(17);
+      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+
+      expect(screen.getByTestId('items')).toHaveAttribute(
+        'data-hidden-count',
+        '0'
+      );
+
+      expect(screen.getByTestId('items')).toHaveAttribute(
+        'data-expanded',
+        'true'
+      );
+    });
+
+    it('falls back to count and warns once when Item ids are missing', () => {
+      const consoleWarn = vi
+        .spyOn(console, 'warn')
+        .mockImplementation(() => {});
+
+      const items = createItems(17);
+
+      const { rerender } = render(
+        <ClampedList items={items} mode="overflow">
+          {renderItems}
+        </ClampedList>
+      );
+
+      expect(getRenderedItems()).toHaveLength(10);
+
+      expect(
+        screen.getByRole('button', { name: 'Show 7 more' })
+      ).toBeInTheDocument();
+
+      expect(consoleWarn).toHaveBeenCalledTimes(1);
+
+      expect(consoleWarn).toHaveBeenCalledWith(
+        '[koobiq] ClampedList: overflow mode requires one ClampedList.Item per item, with unique indices from 0 to items.length - 1. Count-based collapse is used instead.'
+      );
+
+      rerender(
+        <ClampedList items={items} mode="overflow">
+          {renderItems}
+        </ClampedList>
+      );
+
+      expect(consoleWarn).toHaveBeenCalledTimes(1);
+
+      consoleWarn.mockRestore();
+    });
+
+    it('falls back to count and warns once when Item ids are duplicated', () => {
+      const consoleWarn = vi
+        .spyOn(console, 'warn')
+        .mockImplementation(() => {});
+
+      const items = createItems(17);
+
+      render(
+        <ClampedList items={items} mode="overflow">
+          {({ hiddenItemCount, isExpanded, visibleMap }) => (
+            <>
+              {items.map((item) => (
+                <ClampedList.Item key={item.id} id={0}>
+                  {item.name}
+                </ClampedList.Item>
+              ))}
+              <span
+                data-testid="items"
+                data-hidden-count={hiddenItemCount}
+                data-expanded={isExpanded}
+                data-visible-map={visibleMap.join(',')}
+              />
+            </>
+          )}
+        </ClampedList>
+      );
+
+      expect(screen.getByTestId('items')).toHaveAttribute(
+        'data-hidden-count',
+        '7'
+      );
+
+      expect(
+        screen.getByRole('button', { name: 'Show 7 more' })
+      ).toBeInTheDocument();
+
+      expect(consoleWarn).toHaveBeenCalledTimes(1);
+
+      consoleWarn.mockRestore();
+    });
+
+    it('restores count visibility when mode switches back to count', () => {
+      stubOverflowLayout({ hostWidth: 360, itemWidth: 50, triggerWidth: 80 });
+
+      const items = createItems(17);
+
+      const { rerender } = render(
+        <ClampedList items={items} mode="overflow">
+          {renderAllItems(items)}
+        </ClampedList>
+      );
+
+      expect(getVisibleOverflowItems()).toHaveLength(5);
+
+      rerender(
+        <ClampedList items={items} mode="count">
+          {renderItems}
+        </ClampedList>
+      );
+
+      expect(getRenderedItems()).toHaveLength(10);
+
+      expect(
+        screen.getByRole('button', { name: 'Show 7 more' })
+      ).toBeInTheDocument();
+
+      expect(screen.getByRole('group')).not.toContainElement(
+        screen.getByRole('button', { name: 'Show 7 more' })
+      );
+    });
+
+    it('keeps the last collapsed measurement so the toggle survives expansion', async () => {
+      stubOverflowLayout({ hostWidth: 360, itemWidth: 50, triggerWidth: 80 });
+
+      const items = createItems(17);
+      const user = userEvent.setup();
+
+      render(
+        <ClampedList items={items} mode="overflow">
+          {renderAllItems(items)}
+        </ClampedList>
+      );
+
+      expect(getVisibleOverflowItems()).toHaveLength(5);
+
+      await user.click(screen.getByRole('button', { name: 'Show 12 more' }));
+
+      expect(getVisibleOverflowItems()).toHaveLength(17);
+
+      expect(
+        screen.getByRole('button', { name: 'Collapse' })
+      ).toBeInTheDocument();
+
+      expect(screen.getByTestId('items')).toHaveAttribute(
+        'data-hidden-count',
+        '12'
+      );
+
+      expect(screen.getByTestId('items')).toHaveAttribute(
+        'data-expanded',
+        'true'
+      );
+    });
   });
 });
