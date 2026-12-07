@@ -10,6 +10,9 @@
   pointer-events: auto;
   flex-direction: column;
   box-sizing: border-box;
+  border-radius: inherit;
+  corner-shape: inherit;
+  background-color: inherit;
 }
 
 /* container */
@@ -19,6 +22,7 @@
   overflow: auto;
   max-block-size: 100%;
   border-radius: inherit;
+  corner-shape: inherit;
   flex-direction: column;
   background-color: inherit;
 }
@@ -27,7 +31,7 @@
 .header {
   display: flex;
   box-sizing: border-box;
-  padding: var(--kbq-size-xl) var(--dialog-padding-inline-size);
+  padding: var(--kbq-size-l) var(--dialog-padding-inline-size);
   transition: box-shadow var(--kbq-transition-default);
 }
 
@@ -45,16 +49,15 @@
 
 .base[data-close-button='true'] {
   .header {
-    padding-inline-end: var(--kbq-size-5xl);
+    padding-inline-end: var(--kbq-size-6xl);
   }
 }
 
 /* close button */
 .closeButton {
   position: absolute;
-  inset-inline-end: 0;
-  inset-block-start: 0;
-  margin: var(--kbq-size-s);
+  inset-inline-end: var(--kbq-size-l);
+  inset-block-start: var(--kbq-size-l);
   background-color: var(--kbq-background-overlay-inverse);
   border-radius: var(--kbq-size-s);
 }
