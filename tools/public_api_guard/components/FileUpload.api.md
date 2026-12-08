@@ -53,7 +53,7 @@ export type FileUploadComponent = <T extends object = object>(props: FileUploadP
 // @public (undocumented)
 export type FileUploadContextValue = {
     allowsMultiple: boolean;
-    accept?: string[];
+    accept?: readonly string[];
     maxFileSize?: number;
     validate?: FileUploadValidate;
     allowed: FileUploadPropAllowed;
@@ -177,7 +177,7 @@ export type FileUploadProps<T extends object = object> = ExtendableComponentProp
     labelPlacement?: FileUploadPropLabelPlacement;
     labelAlign?: FileUploadPropLabelAlign;
     allowsMultiple?: boolean;
-    accept?: string[];
+    accept?: readonly string[];
     maxFileSize?: number;
     allowed?: FileUploadPropAllowed;
     size?: FileUploadPropSize;

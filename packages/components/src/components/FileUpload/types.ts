@@ -127,7 +127,7 @@ export type FileUploadProps<T extends object = object> =
        */
       allowsMultiple?: boolean;
       /** File type specifiers used by the picker and item validation. */
-      accept?: string[];
+      accept?: readonly string[];
       /** Maximum allowed size of an individual file, in bytes. */
       maxFileSize?: number;
       /**
