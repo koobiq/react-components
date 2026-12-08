@@ -84,6 +84,14 @@ The `size` prop sets the width of the side panel.
 
 <Story of={Stories.Size} />
 
+## Resizing
+
+`isResizable` shows a handle on the inner edge. The width starts at `size` and stays between `minWidth` and `maxWidth`, which default to 400 and 960, and within the viewport. Double-click returns it to `size`, or to `width` / `defaultWidth` when one of those was passed.
+
+The component does not store the width. Read it from `onResize` and pass it back through `width` on the next visit.
+
+<Story of={Stories.Resizable} />
+
 ## Placement
 
 Use the `placement` prop to specify which side of the screen the side panel should appear from.

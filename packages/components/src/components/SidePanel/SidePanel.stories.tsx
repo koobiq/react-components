@@ -124,6 +124,22 @@ export const Size: Story = {
   },
 };
 
+export const Resizable: Story = {
+  render: function Render(args) {
+    return (
+      <SidePanel
+        isResizable
+        defaultOpen
+        control={(props) => <Button {...props}>Open</Button>}
+        {...args}
+      >
+        <SidePanel.Header>Details</SidePanel.Header>
+        <SidePanel.Body>Drag the inner edge.</SidePanel.Body>
+      </SidePanel>
+    );
+  },
+};
+
 export const Placement: Story = {
   render: function Render(args) {
     return (
