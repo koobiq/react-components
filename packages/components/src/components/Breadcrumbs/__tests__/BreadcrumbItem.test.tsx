@@ -117,6 +117,17 @@ describe('BreadcrumbItem', () => {
     expect(el).toHaveAttribute('data-pressed', 'true');
   });
 
+  it('should not render dropdownContent in the trail', () => {
+    render(
+      <BreadcrumbItem dropdownContent="Docs" {...baseProps}>
+        Documentation
+      </BreadcrumbItem>
+    );
+
+    expect(getItem()).toHaveTextContent('Documentation');
+    expect(getItem()).not.toHaveTextContent('Docs');
+  });
+
   it('should read size from BreadcrumbsContext', () => {
     render(
       <BreadcrumbsContext.Provider value={{ size: 'big' }}>

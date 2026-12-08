@@ -26,6 +26,7 @@ export type BreadcrumbItemBaseProps = Omit<AriaBreadcrumbItemProps, 'children' |
     startAddon?: ReactNode;
     endAddon?: ReactNode;
     children?: ReactNode;
+    dropdownContent?: ReactNode;
     className?: string;
     style?: CSSProperties;
 };

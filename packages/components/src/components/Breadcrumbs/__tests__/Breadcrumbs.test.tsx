@@ -293,6 +293,71 @@ describe('Breadcrumbs', () => {
       expect(item).toHaveAttribute('href', '/b');
     });
 
+    it('should typeahead by string children when dropdownContent is an element', async () => {
+      useHideOverflowItemsMock.mockReturnValueOnce({
+        parentRef: { current: null },
+        itemsRefs: Array.from({ length: 5 }, () => ({ current: null })),
+        visibleMap: [true, true, false, false, true],
+        parentSize: 0,
+      });
+
+      render(
+        <Breadcrumbs overflowMode="collapse" ellipsisIndex={1}>
+          <BreadcrumbItem key="a">A</BreadcrumbItem>
+          <BreadcrumbItem key="b" dropdownContent={<span>Custom Alpha</span>}>
+            Alpha
+          </BreadcrumbItem>
+          <BreadcrumbItem key="c" dropdownContent={<span>Custom Docs</span>}>
+            Docs
+          </BreadcrumbItem>
+          <BreadcrumbItem key="d">D</BreadcrumbItem>
+        </Breadcrumbs>
+      );
+
+      await user.click(screen.getByRole('button'));
+
+      const menu = await screen.findByRole('menu');
+      const items = within(menu).getAllByRole('menuitem');
+
+      await user.keyboard('d');
+
+      expect(items[1]).toHaveFocus();
+    });
+
+    it('should prefer dropdownContent over children in the default ellipsis menu item', async () => {
+      useHideOverflowItemsMock.mockReturnValueOnce({
+        parentRef: { current: null },
+        itemsRefs: Array.from({ length: 4 }, () => ({ current: null })),
+        visibleMap: [true, true, false, true],
+        parentSize: 0,
+      });
+
+      render(
+        <Breadcrumbs overflowMode="collapse" ellipsisIndex={1}>
+          <BreadcrumbItem key="a" href="/a">
+            A
+          </BreadcrumbItem>
+          <BreadcrumbItem key="b" href="/b" dropdownContent="Docs">
+            Documentation
+          </BreadcrumbItem>
+          <BreadcrumbItem key="c" href="/c">
+            C
+          </BreadcrumbItem>
+        </Breadcrumbs>
+      );
+
+      expect(screen.getByText('Documentation')).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button'));
+
+      const menu = await screen.findByRole('menu');
+      const item = within(menu).getByRole('menuitem', { name: /^Docs$/ });
+
+      expect(item).toHaveTextContent('Docs');
+      expect(item).toHaveAttribute('href', '/b');
+      expect(within(menu).queryByText('Documentation')).not.toBeInTheDocument();
+    });
+
     it('should show a tooltip for a truncated hidden breadcrumb item on hover', async () => {
       vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(50);
 
