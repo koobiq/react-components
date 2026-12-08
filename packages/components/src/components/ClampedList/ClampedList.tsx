@@ -2,7 +2,6 @@
 
 import {
   useCallback,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -99,20 +98,24 @@ function ClampedListRoot<T>({
   const resultRef = useRef<HTMLButtonElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
 
-  useLayoutEffect(() => {
-    itemMountSeqRef.current = 0;
-  });
-
   const registerItem = useCallback(
     (id: number, element: HTMLElement | null) => {
       if (element) {
-        const mountIndex = itemMountSeqRef.current;
+        let mountIndex = itemMountIndexRef.current.get(element);
 
-        itemMountSeqRef.current = mountIndex + 1;
-        itemMountIndexRef.current.set(element, mountIndex);
+        if (mountIndex === undefined) {
+          mountIndex = itemMountSeqRef.current;
+          itemMountSeqRef.current = mountIndex + 1;
+          itemMountIndexRef.current.set(element, mountIndex);
+        }
+
         itemsMapRef.current.set(id, element);
       } else {
         itemsMapRef.current.delete(id);
+
+        if (itemsMapRef.current.size === 0) {
+          itemMountSeqRef.current = 0;
+        }
       }
 
       setItemRegistrationRevision((value) => value + 1);
@@ -145,6 +148,7 @@ function ClampedListRoot<T>({
       wrap,
       hiddenThreshold: normalizedHiddenThreshold,
       isExpanded: preferredExpanded,
+      itemRegistrationRevision,
     });
 
   const hiddenIDs = useMemo(() => {

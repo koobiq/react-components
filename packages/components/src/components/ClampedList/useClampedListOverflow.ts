@@ -29,6 +29,7 @@ export type UseClampedListOverflowOptions<T> = {
   wrap: ClampedListPropWrap;
   hiddenThreshold: number;
   isExpanded: boolean;
+  itemRegistrationRevision: number;
 };
 
 const setsEqual = (left: Set<number> | null, right: Set<number> | null) => {
@@ -72,6 +73,7 @@ export function useClampedListOverflow<T>({
   wrap,
   hiddenThreshold,
   isExpanded,
+  itemRegistrationRevision,
 }: UseClampedListOverflowOptions<T>) {
   const itemsLength = items.length;
   const [hiddenItemIDs, setHiddenItemIDs] = useState<Set<number> | null>(null);
@@ -112,10 +114,6 @@ export function useClampedListOverflow<T>({
       for (const item of itemsForFit) {
         setElementHidden(item.element, false);
       }
-
-      const result = resultRef.current;
-
-      if (result) setElementHidden(result, false);
 
       return;
     }
@@ -182,7 +180,7 @@ export function useClampedListOverflow<T>({
 
   useIsomorphicEffect(() => {
     recalculate();
-  }, [recalculate, isExpanded, items]);
+  }, [recalculate, isExpanded, items, itemRegistrationRevision]);
 
   useIsomorphicEffect(() => {
     if (mode !== 'overflow' || typeof ResizeObserver === 'undefined') {
@@ -216,6 +214,7 @@ export function useClampedListOverflow<T>({
     itemsLength,
     items,
     hiddenItemIDs,
+    itemRegistrationRevision,
   ]);
 
   return {
