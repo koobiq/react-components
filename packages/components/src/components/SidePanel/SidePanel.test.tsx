@@ -403,6 +403,29 @@ describe('SidePanel', () => {
       expect(screen.getByTestId('panel').style.width).toBe('');
     });
 
+    it('does not write inline min or max width until the width is managed', () => {
+      render(
+        <SidePanel
+          {...baseProps}
+          isOpen
+          isResizable
+          slotProps={{ panel: { 'data-testid': 'panel' } }}
+        />
+      );
+
+      const panel = screen.getByTestId('panel');
+
+      expect(panel).not.toHaveAttribute('data-managed-width');
+      expect(panel.style.width).toBe('');
+      expect(panel.style.minWidth).toBe('');
+      expect(panel.style.maxWidth).toBe('');
+
+      const separator = screen.getByRole('separator');
+
+      expect(separator).toHaveAttribute('aria-valuemin', '400');
+      expect(separator).toHaveAttribute('aria-valuemax', '960');
+    });
+
     it('moves a controlled panel by one pixel and by ten with Shift', () => {
       const onResize = vi.fn();
 

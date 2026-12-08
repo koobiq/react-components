@@ -172,6 +172,18 @@ const SidePanelComponent = forwardRef<SidePanelRef, SidePanelProps>(
       slotProps?.panel
     );
 
+    const panelStyle = slotProps?.panel?.style;
+
+    const resizablePanelStyle =
+      isResizable && !managed
+        ? {
+            ...panelStyle,
+            width: undefined,
+            minWidth: undefined,
+            maxWidth: undefined,
+          }
+        : panelStyle;
+
     return (
       <>
         {control?.(triggerProps)}
@@ -194,6 +206,7 @@ const SidePanelComponent = forwardRef<SidePanelRef, SidePanelProps>(
                 <Resizable
                   {...panelProps}
                   {...resizableProps}
+                  style={resizablePanelStyle}
                   data-managed-width={isResizable && managed ? true : undefined}
                 >
                   <Dialog {...dialogProps} />
