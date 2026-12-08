@@ -25,11 +25,32 @@ updates:
       # Ignores any major updates
       - dependency-name: '*'
         update-types: ['version-update:semver-major']
+      # React Aria ships every package in one release train, roughly monthly. Minor releases change
+      # behaviour and types (see #521) and fixes are not backported, so minor upgrades are done by
+      # hand, one train at a time. Dependabot only proposes hotfixes within the current minor.
+      - dependency-name: 'react-aria-components'
+        update-types: ['version-update:semver-minor']
+      - dependency-name: 'react-aria'
+        update-types: ['version-update:semver-minor']
+      - dependency-name: 'react-stately'
+        update-types: ['version-update:semver-minor']
+      - dependency-name: '@react-aria/*'
+        update-types: ['version-update:semver-minor']
+      - dependency-name: '@react-stately/*'
+        update-types: ['version-update:semver-minor']
+      - dependency-name: '@react-types/*'
+        update-types: ['version-update:semver-minor']
+      # Prerelease packages are pinned by react-aria-components itself and only move with its train:
+      # bumped alone, they pull a second copy of React Aria into the lockfile.
+      - dependency-name: '@react-aria/autocomplete'
+      - dependency-name: '@react-aria/toolbar'
+      - dependency-name: '@react-stately/autocomplete'
     groups:
       react-aria:
         patterns:
           - 'react-aria'
           - 'react-aria-components'
+          - 'react-stately'
           - '@react-aria/*'
           - '@react-stately/*'
           - '@react-types/*'
