@@ -3,7 +3,13 @@
 import { forwardRef } from 'react';
 
 import { deprecate } from '@koobiq/logger';
-import { clsx, mergeProps, useBoolean, useDOMRef } from '@koobiq/react-core';
+import {
+  clsx,
+  mergeProps,
+  useBoolean,
+  useDOMRef,
+  useLocale,
+} from '@koobiq/react-core';
 import {
   Overlay,
   useModalOverlay,
@@ -20,9 +26,11 @@ import {
   DialogHeader,
   type DialogProps,
 } from '../Dialog';
+import { Resizable } from '../Resizable';
 
 import s from './SidePanel.module.css';
 import type { SidePanelProps, SidePanelRef } from './types';
+import { useSidePanelResize } from './useSidePanelResize';
 
 const SidePanelComponent = forwardRef<SidePanelRef, SidePanelProps>(
   (props, ref) => {
@@ -44,8 +52,41 @@ const SidePanelComponent = forwardRef<SidePanelRef, SidePanelProps>(
       disableExitOnClickOutside,
       disableExitOnEscapeKeyDown,
       shouldCloseOnInteractOutside,
+      isResizable = false,
+      width,
+      defaultWidth,
+      minWidth = 400,
+      maxWidth = 960,
+      onResize,
+      onResizeStart,
+      onResizeEnd,
+      onResetResize,
       ...other
     } = props;
+
+    const edge =
+      'placement' in props ? placement : position === 'right' ? 'end' : 'start';
+
+    const { direction } = useLocale();
+    const isRtl = direction === 'rtl';
+
+    const { managed, resizableProps, handleProps } = useSidePanelResize({
+      isResizable,
+      size,
+      edge,
+      isRtl,
+      width,
+      defaultWidth,
+      minWidth,
+      maxWidth,
+      viewportWidth: window.innerWidth,
+      onResize,
+      onResizeStart,
+      onResizeEnd,
+      onResetResize,
+    });
+
+    const resizerProps = mergeProps(handleProps, slotProps?.resizer);
 
     const isOpen = isOpenProp ?? open;
 
@@ -149,9 +190,14 @@ const SidePanelComponent = forwardRef<SidePanelRef, SidePanelProps>(
             >
               <div {...containerProps} data-transition={transition}>
                 <Backdrop {...backdropProps} />
-                <div {...panelProps}>
+                <Resizable
+                  {...panelProps}
+                  {...resizableProps}
+                  data-managed-width={managed || undefined}
+                >
                   <Dialog {...dialogProps} />
-                </div>
+                  {isResizable && <Resizable.Handle {...resizerProps} />}
+                </Resizable>
               </div>
             </Overlay>
           )}

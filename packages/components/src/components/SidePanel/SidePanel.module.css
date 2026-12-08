@@ -60,6 +60,15 @@
   transform: translate(var(--side-panel-start-position), 0);
 }
 
+.base .panel {
+  position: absolute;
+}
+
+.panel[data-managed-width] {
+  max-inline-size: none;
+  inline-size: auto;
+}
+
 /* panel */
 .panel {
   --dialog-padding-inline-size: var(--kbq-size-3xl);
