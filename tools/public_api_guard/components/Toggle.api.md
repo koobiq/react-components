@@ -13,7 +13,7 @@ import { RefAttributes } from 'react';
 import { SwitchProps } from '@koobiq/react-primitives';
 
 // @public
-export const Toggle: ForwardRefExoticComponent<Omit<Omit<SwitchProps, "inputRef">, "children" | "className" | "labelPlacement" | "size" | "slotProps" | "style" | keyof {
+export const Toggle: ForwardRefExoticComponent<Omit<Omit<SwitchProps, "inputRef">, "children" | "className" | "isIndeterminate" | "labelPlacement" | "size" | "slotProps" | "style" | keyof {
 disabled?: boolean;
 error?: boolean;
 checked?: boolean;
@@ -25,6 +25,7 @@ className?: string;
 style?: CSSProperties;
 size?: TogglePropSize;
 labelPlacement?: TogglePropLabelPlacement;
+isIndeterminate?: boolean;
 slotProps?: {
 track?: ComponentPropsWithRef<"span">;
 label?: ComponentPropsWithRef<"span">;
@@ -52,6 +53,7 @@ export type ToggleProps = ExtendableProps<{
     style?: CSSProperties;
     size?: TogglePropSize;
     labelPlacement?: TogglePropLabelPlacement;
+    isIndeterminate?: boolean;
     slotProps?: {
         track?: ComponentPropsWithRef<'span'>;
         label?: ComponentPropsWithRef<'span'>;
