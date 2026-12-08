@@ -79,7 +79,8 @@ const SidePanelComponent = forwardRef<SidePanelRef, SidePanelProps>(
       defaultWidth,
       minWidth,
       maxWidth,
-      viewportWidth: window.innerWidth,
+      viewportWidth:
+        typeof window === 'undefined' ? undefined : window.innerWidth,
       onResize,
       onResizeStart,
       onResizeEnd,
@@ -193,7 +194,7 @@ const SidePanelComponent = forwardRef<SidePanelRef, SidePanelProps>(
                 <Resizable
                   {...panelProps}
                   {...resizableProps}
-                  data-managed-width={managed || undefined}
+                  data-managed-width={isResizable && managed ? true : undefined}
                 >
                   <Dialog {...dialogProps} />
                   {isResizable && <Resizable.Handle {...resizerProps} />}

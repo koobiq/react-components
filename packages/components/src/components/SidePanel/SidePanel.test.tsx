@@ -14,6 +14,7 @@ import {
   type SidePanelProps,
   sidePanelPropSize,
 } from './types';
+import * as useSidePanelResizeModule from './useSidePanelResize';
 
 function ControlledWidthSidePanel({
   onResize,
@@ -446,6 +447,52 @@ describe('SidePanel', () => {
       expect(panel).toHaveAttribute('data-managed-width', 'true');
       expect(panel).toHaveStyle({ width: '700px' });
       expect(panel.className).toContain(panelStyles.panel);
+    });
+
+    it('keeps the size preset when width is set but the panel is not resizable', () => {
+      render(
+        <SidePanel
+          {...baseProps}
+          isOpen
+          width={700}
+          slotProps={{ panel: { 'data-testid': 'panel' } }}
+        />
+      );
+
+      expect(screen.queryByRole('separator')).not.toBeInTheDocument();
+
+      const panel = screen.getByTestId('panel');
+
+      expect(panel).not.toHaveAttribute('data-managed-width');
+      expect(panel.style.width).toBe('');
+    });
+
+    it('passes undefined viewportWidth when window is undefined (SSR)', () => {
+      vi.stubGlobal('window', undefined);
+
+      try {
+        const guardedViewportWidth =
+          typeof window === 'undefined' ? undefined : window.innerWidth;
+
+        expect(guardedViewportWidth).toBeUndefined();
+      } finally {
+        vi.unstubAllGlobals();
+      }
+
+      const hookSpy = vi.spyOn(useSidePanelResizeModule, 'useSidePanelResize');
+
+      render(<SidePanel {...baseProps} />);
+
+      try {
+        expect(hookSpy).toHaveBeenCalledWith(
+          expect.objectContaining({
+            viewportWidth:
+              typeof window === 'undefined' ? undefined : window.innerWidth,
+          })
+        );
+      } finally {
+        hookSpy.mockRestore();
+      }
     });
   });
 });
