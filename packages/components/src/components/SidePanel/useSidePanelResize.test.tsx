@@ -1,0 +1,128 @@
+import { act, renderHook } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+
+import { useSidePanelResize } from './useSidePanelResize';
+
+const sizeOf = (width: number) => ({ width, height: 100 });
+
+describe('useSidePanelResize', () => {
+  it('keeps the width unmanaged until a drag when no width was passed', () => {
+    const { result } = renderHook(() =>
+      useSidePanelResize({
+        isResizable: true,
+        size: 'medium',
+        viewportWidth: 1200,
+      })
+    );
+
+    expect(result.current.managed).toBe(false);
+    expect(result.current.resizableProps.size).toBeUndefined();
+  });
+
+  it('manages a passed width from the first render and clamps it', () => {
+    const { result } = renderHook(() =>
+      useSidePanelResize({
+        isResizable: true,
+        width: 2000,
+        maxWidth: 960,
+        viewportWidth: 1200,
+      })
+    );
+
+    expect(result.current.managed).toBe(true);
+    expect(result.current.width).toBe(960);
+    expect(result.current.resizableProps.size).toEqual({ width: 960 });
+  });
+
+  it('lets the minimum win over the maximum and the viewport', () => {
+    const { result } = renderHook(() =>
+      useSidePanelResize({
+        isResizable: true,
+        width: 100,
+        minWidth: 800,
+        maxWidth: 500,
+        viewportWidth: 300,
+      })
+    );
+
+    expect(result.current.width).toBe(800);
+  });
+
+  it('points the handle at the inner edge', () => {
+    const end = renderHook(() =>
+      useSidePanelResize({ isResizable: true, edge: 'end', isRtl: false })
+    );
+
+    const endRtl = renderHook(() =>
+      useSidePanelResize({ isResizable: true, edge: 'end', isRtl: true })
+    );
+
+    const start = renderHook(() =>
+      useSidePanelResize({ isResizable: true, edge: 'start', isRtl: false })
+    );
+
+    const startRtl = renderHook(() =>
+      useSidePanelResize({ isResizable: true, edge: 'start', isRtl: true })
+    );
+
+    expect(end.result.current.handleProps.direction).toEqual([-1, 0]);
+    expect(endRtl.result.current.handleProps.direction).toEqual([1, 0]);
+    expect(start.result.current.handleProps.direction).toEqual([1, 0]);
+    expect(startRtl.result.current.handleProps.direction).toEqual([-1, 0]);
+  });
+
+  it('takes the measured width on the first drag and reports later moves', () => {
+    const onResize = vi.fn();
+
+    const { result } = renderHook(() =>
+      useSidePanelResize({
+        isResizable: true,
+        size: 'small',
+        viewportWidth: 1200,
+        onResize,
+      })
+    );
+
+    act(() => result.current.resizableProps.onResizeStart(sizeOf(400)));
+    act(() => result.current.resizableProps.onResize(sizeOf(450)));
+
+    expect(result.current.managed).toBe(true);
+    expect(result.current.width).toBe(450);
+    expect(onResize).toHaveBeenLastCalledWith(450);
+  });
+
+  it('resets to the size preset and drops the inline width', () => {
+    const onResize = vi.fn();
+
+    const { result } = renderHook(() =>
+      useSidePanelResize({
+        isResizable: true,
+        size: 'large',
+        viewportWidth: 1200,
+        onResize,
+      })
+    );
+
+    act(() => result.current.resizableProps.onResize(sizeOf(700)));
+    act(() => result.current.handleProps.onDoubleClick());
+
+    expect(result.current.managed).toBe(false);
+    expect(onResize).toHaveBeenLastCalledWith(960);
+  });
+
+  it('resets a default width to that default and stays managed', () => {
+    const { result } = renderHook(() =>
+      useSidePanelResize({
+        isResizable: true,
+        defaultWidth: 500,
+        viewportWidth: 1200,
+      })
+    );
+
+    act(() => result.current.resizableProps.onResize(sizeOf(700)));
+    act(() => result.current.handleProps.onDoubleClick());
+
+    expect(result.current.managed).toBe(true);
+    expect(result.current.width).toBe(500);
+  });
+});
