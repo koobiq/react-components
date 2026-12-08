@@ -2,8 +2,10 @@
 
 import {
   useCallback,
+  useLayoutEffect,
   useMemo,
   useRef,
+  useState,
   type ForwardRefExoticComponent,
   type ReactElement,
   type ReactNode,
@@ -30,6 +32,7 @@ import {
   type ClampedListItemProps,
 } from './components';
 import intlMessages from './intl';
+import { overflowHostStyle } from './overflowFit';
 import type { ClampedListProps, ClampedListState } from './types';
 import { useClampedListOverflow } from './useClampedListOverflow';
 
@@ -90,35 +93,59 @@ function ClampedListRoot<T>({
   );
 
   const itemsMapRef = useRef(new Map<number, HTMLElement>());
+  const itemMountIndexRef = useRef(new WeakMap<HTMLElement, number>());
+  const itemMountSeqRef = useRef(0);
+  const [itemRegistrationRevision, setItemRegistrationRevision] = useState(0);
   const resultRef = useRef<HTMLButtonElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    itemMountSeqRef.current = 0;
+  });
 
   const registerItem = useCallback(
     (id: number, element: HTMLElement | null) => {
       if (element) {
+        const mountIndex = itemMountSeqRef.current;
+
+        itemMountSeqRef.current = mountIndex + 1;
+        itemMountIndexRef.current.set(element, mountIndex);
         itemsMapRef.current.set(id, element);
       } else {
         itemsMapRef.current.delete(id);
       }
+
+      setItemRegistrationRevision((value) => value + 1);
     },
     []
   );
 
-  const {
-    hiddenItemIDs: measuredHiddenIDs,
-    hostStyle,
-    placeTriggerInHost,
-  } = useClampedListOverflow({
-    hostRef: contentRef,
-    resultRef,
-    itemsMapRef,
-    itemsLength: allItems.length,
-    mode,
-    orientation,
-    wrap,
-    hiddenThreshold: normalizedHiddenThreshold,
-    isExpanded: preferredExpanded,
-  });
+  const overflowUsesPositionalVisibility = useMemo(() => {
+    if (mode !== 'overflow') return false;
+
+    const map = itemsMapRef.current;
+
+    if (map.size !== allItems.length) return true;
+
+    for (let index = 0; index < allItems.length; index++) {
+      if (!map.has(index)) return true;
+    }
+
+    return false;
+  }, [allItems.length, itemRegistrationRevision, mode]);
+
+  const { hiddenItemIDs: measuredHiddenIDs, placeTriggerInHost } =
+    useClampedListOverflow({
+      hostRef: contentRef,
+      resultRef,
+      itemsMapRef,
+      items: allItems,
+      mode,
+      orientation,
+      wrap,
+      hiddenThreshold: normalizedHiddenThreshold,
+      isExpanded: preferredExpanded,
+    });
 
   const hiddenIDs = useMemo(() => {
     if (measuredHiddenIDs) return measuredHiddenIDs;
@@ -143,6 +170,11 @@ function ClampedListRoot<T>({
 
   const isExpanded = !hasToggle || preferredExpanded;
 
+  const hostStyle =
+    placeTriggerInHost && mode === 'overflow'
+      ? overflowHostStyle(orientation, wrap, hasToggle && !isExpanded)
+      : undefined;
+
   const visibleMap = useMemo(
     () => allItems.map((_, index) => isExpanded || !hiddenIDs.has(index)),
     [allItems, hiddenIDs, isExpanded]
@@ -161,8 +193,18 @@ function ClampedListRoot<T>({
   );
 
   const contextValue = useMemo(
-    () => ({ visibleMap, registerItem }),
-    [registerItem, visibleMap]
+    () => ({
+      visibleMap,
+      registerItem,
+      itemMountIndexRef,
+      overflowUsesPositionalVisibility,
+    }),
+    [
+      itemMountIndexRef,
+      overflowUsesPositionalVisibility,
+      registerItem,
+      visibleMap,
+    ]
   );
 
   const onToggle = () => setPreferredExpanded((value) => !value);

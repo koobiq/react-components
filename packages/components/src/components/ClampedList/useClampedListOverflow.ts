@@ -1,19 +1,12 @@
 'use client';
 
-import {
-  useCallback,
-  useRef,
-  useState,
-  type CSSProperties,
-  type RefObject,
-} from 'react';
+import { useCallback, useRef, useState, type RefObject } from 'react';
 
 import { once } from '@koobiq/logger';
 import { useIsomorphicEffect } from '@koobiq/react-core';
 
 import {
   hideOverflownItems,
-  overflowHostStyle,
   setElementHidden,
   type OverflowFitItem,
 } from './overflowFit';
@@ -26,11 +19,11 @@ import type {
 const INVALID_OVERFLOW_ITEMS_MESSAGE =
   'ClampedList: overflow mode requires one ClampedList.Item per item, with unique indices from 0 to items.length - 1. Count-based collapse is used instead.';
 
-export type UseClampedListOverflowOptions = {
+export type UseClampedListOverflowOptions<T> = {
   hostRef: RefObject<HTMLElement | null>;
   resultRef: RefObject<HTMLElement | null>;
   itemsMapRef: RefObject<Map<number, HTMLElement>>;
-  itemsLength: number;
+  items: readonly T[];
   mode: ClampedListPropMode;
   orientation: ClampedListPropOrientation;
   wrap: ClampedListPropWrap;
@@ -69,23 +62,21 @@ const registeredItems = (
   return items;
 };
 
-export function useClampedListOverflow({
+export function useClampedListOverflow<T>({
   hostRef,
   resultRef,
   itemsMapRef,
-  itemsLength,
+  items,
   mode,
   orientation,
   wrap,
   hiddenThreshold,
   isExpanded,
-}: UseClampedListOverflowOptions) {
+}: UseClampedListOverflowOptions<T>) {
+  const itemsLength = items.length;
   const [hiddenItemIDs, setHiddenItemIDs] = useState<Set<number> | null>(null);
   const hiddenItemIDsRef = useRef(hiddenItemIDs);
   const isExpandedRef = useRef(isExpanded);
-
-  hiddenItemIDsRef.current = hiddenItemIDs;
-  isExpandedRef.current = isExpanded;
 
   const commitHiddenItemIDs = useCallback((next: Set<number> | null) => {
     if (setsEqual(hiddenItemIDsRef.current, next)) return;
@@ -103,9 +94,9 @@ export function useClampedListOverflow({
       return;
     }
 
-    const items = registeredItems(itemsMapRef.current, itemsLength);
+    const itemsForFit = registeredItems(itemsMapRef.current, itemsLength);
 
-    if (!items) {
+    if (!itemsForFit) {
       if (process.env.NODE_ENV !== 'production') {
         once.warn(INVALID_OVERFLOW_ITEMS_MESSAGE);
       }
@@ -118,7 +109,7 @@ export function useClampedListOverflow({
     if (!host) return;
 
     if (isExpandedRef.current) {
-      for (const item of items) {
+      for (const item of itemsForFit) {
         setElementHidden(item.element, false);
       }
 
@@ -142,14 +133,14 @@ export function useClampedListOverflow({
 
     const result = resultRef.current;
 
-    for (const item of items) {
+    for (const item of itemsForFit) {
       setElementHidden(item.element, false);
     }
 
     if (result) setElementHidden(result, true);
 
     const hidden = hideOverflownItems(
-      [...items].reverse(),
+      [...itemsForFit].reverse(),
       host,
       result,
       orientation,
@@ -159,9 +150,19 @@ export function useClampedListOverflow({
 
     const hiddenIDs = new Set(hidden.map((item) => item.id));
 
-    commitHiddenItemIDs(
-      hiddenIDs.size >= hiddenThreshold ? hiddenIDs : new Set()
-    );
+    if (hiddenIDs.size >= hiddenThreshold) {
+      commitHiddenItemIDs(hiddenIDs);
+
+      return;
+    }
+
+    for (const item of itemsForFit) {
+      setElementHidden(item.element, false);
+    }
+
+    if (result) setElementHidden(result, true);
+
+    commitHiddenItemIDs(new Set());
   }, [
     commitHiddenItemIDs,
     hiddenThreshold,
@@ -175,8 +176,13 @@ export function useClampedListOverflow({
   ]);
 
   useIsomorphicEffect(() => {
+    hiddenItemIDsRef.current = hiddenItemIDs;
+    isExpandedRef.current = isExpanded;
+  }, [hiddenItemIDs, isExpanded]);
+
+  useIsomorphicEffect(() => {
     recalculate();
-  }, [recalculate, isExpanded]);
+  }, [recalculate, isExpanded, items]);
 
   useIsomorphicEffect(() => {
     if (mode !== 'overflow' || typeof ResizeObserver === 'undefined') {
@@ -197,15 +203,23 @@ export function useClampedListOverflow({
 
     if (result) observer.observe(result);
 
-    return () => observer.disconnect();
-  }, [hostRef, mode, recalculate, resultRef, itemsLength, hiddenItemIDs]);
+    for (const element of itemsMapRef.current.values()) {
+      observer.observe(element);
+    }
 
-  const hostStyle: CSSProperties | undefined =
-    mode === 'overflow' ? overflowHostStyle(orientation, wrap) : undefined;
+    return () => observer.disconnect();
+  }, [
+    hostRef,
+    mode,
+    recalculate,
+    resultRef,
+    itemsLength,
+    items,
+    hiddenItemIDs,
+  ]);
 
   return {
     hiddenItemIDs,
-    hostStyle,
     placeTriggerInHost: mode === 'overflow',
   };
 }

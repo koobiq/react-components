@@ -135,7 +135,7 @@ export function hasWrappedOverflow(
   const containerStyle = win.getComputedStyle(host);
   const containerRect = host.getBoundingClientRect();
 
-  const contentEnd = horizontal
+  const contentCrossEnd = horizontal
     ? containerRect.bottom -
       px(containerStyle.borderBottomWidth) -
       px(containerStyle.paddingBottom)
@@ -143,16 +143,31 @@ export function hasWrappedOverflow(
       px(containerStyle.borderRightWidth) -
       px(containerStyle.paddingRight);
 
+  const contentMainEnd = horizontal
+    ? containerRect.right -
+      px(containerStyle.borderRightWidth) -
+      px(containerStyle.paddingRight)
+    : containerRect.bottom -
+      px(containerStyle.borderBottomWidth) -
+      px(containerStyle.paddingBottom);
+
   const threshold = deviceThreshold(win);
 
   return laidOutChildren(host, win).some(({ element, style }) => {
     const rect = element.getBoundingClientRect();
 
-    const itemEnd = horizontal
+    const itemCrossEnd = horizontal
       ? rect.bottom + px(style.marginBottom)
       : rect.right + px(style.marginRight);
 
-    return itemEnd > contentEnd + threshold;
+    const itemMainEnd = horizontal
+      ? rect.right + px(style.marginRight)
+      : rect.bottom + px(style.marginBottom);
+
+    return (
+      itemCrossEnd > contentCrossEnd + threshold ||
+      itemMainEnd > contentMainEnd + threshold
+    );
   });
 }
 
@@ -227,10 +242,11 @@ export function hideOverflownItems(
 
 export function overflowHostStyle(
   orientation: OverflowOrientation,
-  wrap: OverflowWrap
+  wrap: OverflowWrap,
+  isCollapsed: boolean
 ): {
   position: 'relative';
-  overflow: 'hidden';
+  overflow: 'hidden' | 'visible';
   display: 'flex';
   flexGrow: number;
   flexDirection: 'row' | 'column';
@@ -238,7 +254,7 @@ export function overflowHostStyle(
 } {
   return {
     position: 'relative',
-    overflow: 'hidden',
+    overflow: isCollapsed ? 'hidden' : 'visible',
     display: 'flex',
     flexGrow: 1,
     flexDirection: orientationConfig[orientation].flexDirection,

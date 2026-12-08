@@ -40,3 +40,7 @@
     outline-color: var(--kbq-states-line-focus-theme);
   }
 }
+
+.base[hidden] {
+  display: none;
+}

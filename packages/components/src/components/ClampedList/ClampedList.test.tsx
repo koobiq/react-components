@@ -775,6 +775,8 @@ describe('ClampedList', () => {
         screen.getByRole('button', { name: 'Show 7 more' })
       ).toBeInTheDocument();
 
+      expect(getVisibleOverflowItems()).toHaveLength(10);
+
       expect(consoleWarn).toHaveBeenCalledTimes(1);
 
       consoleWarn.mockRestore();
