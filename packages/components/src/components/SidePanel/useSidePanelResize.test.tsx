@@ -111,11 +111,14 @@ describe('useSidePanelResize', () => {
   });
 
   it('resets a default width to that default and stays managed', () => {
+    const onResize = vi.fn();
+
     const { result } = renderHook(() =>
       useSidePanelResize({
         isResizable: true,
         defaultWidth: 500,
         viewportWidth: 1200,
+        onResize,
       })
     );
 
@@ -123,6 +126,113 @@ describe('useSidePanelResize', () => {
     act(() => result.current.handleProps.onDoubleClick());
 
     expect(result.current.managed).toBe(true);
+    expect(result.current.width).toBe(500);
+    expect(onResize).toHaveBeenLastCalledWith(500);
+  });
+
+  it('reports onResize when onResetResize returns a number', () => {
+    const onResize = vi.fn();
+    const onResetResize = vi.fn(() => 520);
+
+    const { result } = renderHook(() =>
+      useSidePanelResize({
+        isResizable: true,
+        size: 'medium',
+        viewportWidth: 1200,
+        onResize,
+        onResetResize,
+      })
+    );
+
+    act(() => result.current.resizableProps.onResize(sizeOf(700)));
+    act(() => result.current.handleProps.onDoubleClick());
+
+    expect(onResize).toHaveBeenLastCalledWith(520);
+    expect(result.current.width).toBe(520);
+    expect(result.current.managed).toBe(true);
+  });
+
+  it('follows controlled width when the prop updates after mount', () => {
+    const { result, rerender } = renderHook(
+      (props: { width?: number }) =>
+        useSidePanelResize({
+          isResizable: true,
+          viewportWidth: 1200,
+          ...props,
+        }),
+      { initialProps: { width: undefined as number | undefined } }
+    );
+
+    act(() => result.current.resizableProps.onResize(sizeOf(450)));
+    expect(result.current.width).toBe(450);
+
+    rerender({ width: 600 });
+
+    expect(result.current.managed).toBe(true);
+    expect(result.current.width).toBe(600);
+    expect(result.current.resizableProps.size).toEqual({ width: 600 });
+  });
+
+  it('re-clamps managed width when bounds shrink', () => {
+    const { result, rerender } = renderHook(
+      (props: { viewportWidth: number }) =>
+        useSidePanelResize({
+          isResizable: true,
+          size: 'medium',
+          maxWidth: 960,
+          ...props,
+        }),
+      { initialProps: { viewportWidth: 1200 } }
+    );
+
+    act(() => result.current.resizableProps.onResize(sizeOf(900)));
+    expect(result.current.width).toBe(900);
+
+    rerender({ viewportWidth: 500 });
+
+    expect(result.current.maxWidth).toBe(500);
+    expect(result.current.width).toBe(500);
+    expect(result.current.resizableProps.size).toEqual({ width: 500 });
+  });
+
+  it('resets to the current size preset after size changes', () => {
+    const onResize = vi.fn();
+
+    const { result, rerender } = renderHook(
+      (props: { size: 'small' | 'large' }) =>
+        useSidePanelResize({
+          isResizable: true,
+          viewportWidth: 1200,
+          onResize,
+          ...props,
+        }),
+      { initialProps: { size: 'large' as 'small' | 'large' } }
+    );
+
+    act(() => result.current.resizableProps.onResize(sizeOf(700)));
+    rerender({ size: 'small' });
+    act(() => result.current.handleProps.onDoubleClick());
+
+    expect(result.current.managed).toBe(false);
+    expect(onResize).toHaveBeenLastCalledWith(400);
+    expect(result.current.width).toBe(400);
+  });
+
+  it('does not follow defaultWidth changes after mount', () => {
+    const { result, rerender } = renderHook(
+      (props: { defaultWidth: number }) =>
+        useSidePanelResize({
+          isResizable: true,
+          viewportWidth: 1200,
+          ...props,
+        }),
+      { initialProps: { defaultWidth: 500 } }
+    );
+
+    act(() => result.current.resizableProps.onResize(sizeOf(700)));
+    rerender({ defaultWidth: 800 });
+    act(() => result.current.handleProps.onDoubleClick());
+
     expect(result.current.width).toBe(500);
   });
 });

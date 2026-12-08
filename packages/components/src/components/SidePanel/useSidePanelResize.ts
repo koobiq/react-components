@@ -47,27 +47,6 @@ export type UseSidePanelResizeResult = {
   };
 };
 
-export function clampSidePanelWidth(
-  width: number,
-  minWidth: number,
-  maxWidth: number,
-  viewport: number
-): number {
-  const min = Number.isFinite(minWidth) ? minWidth : 400;
-  const maxBound = Number.isFinite(maxWidth) ? maxWidth : 960;
-
-  const viewportBound =
-    Number.isFinite(viewport) && viewport > 0
-      ? viewport
-      : Number.POSITIVE_INFINITY;
-
-  const max = Math.max(min, Math.min(maxBound, viewportBound));
-
-  if (!Number.isFinite(width)) return min;
-
-  return Math.min(max, Math.max(min, width));
-}
-
 function resolveBounds(
   minWidth: number | undefined,
   maxWidth: number | undefined,
@@ -84,6 +63,17 @@ function resolveBounds(
   const max = Math.max(min, Math.min(maxBound, viewportBound));
 
   return { min, max };
+}
+
+function clampToBounds(
+  width: number,
+  bounds: { min: number; max: number }
+): number {
+  const { min, max } = bounds;
+
+  if (!Number.isFinite(width)) return min;
+
+  return Math.min(max, Math.max(min, width));
 }
 
 function presetWidth(size: SidePanelSize | undefined): number {
@@ -123,64 +113,85 @@ export function useSidePanelResize(
     onResetResize,
   } = props;
 
-  const resetTargetRef = useRef(widthProp ?? defaultWidth ?? presetWidth(size));
+  const bounds = resolveBounds(minWidthProp, maxWidthProp, viewportWidth);
 
-  const hasPassedWidthRef = useRef(
-    typeof widthProp === 'number' || typeof defaultWidth === 'number'
+  const frozenDefaultWidthRef = useRef(
+    typeof defaultWidth === 'number' ? defaultWidth : undefined
   );
 
-  const { min: resolvedMin, max: resolvedMax } = resolveBounds(
-    minWidthProp,
-    maxWidthProp,
-    viewportWidth
+  const frozenPassedWidthRef = useRef(
+    typeof widthProp === 'number' ? widthProp : undefined
   );
 
-  const clamp = useCallback(
-    (value: number) =>
-      clampSidePanelWidth(
-        value,
-        minWidthProp ?? 400,
-        maxWidthProp ?? 960,
-        viewportWidth ?? Number.NaN
-      ),
-    [maxWidthProp, minWidthProp, viewportWidth]
-  );
+  if (
+    typeof widthProp === 'number' &&
+    frozenPassedWidthRef.current === undefined
+  ) {
+    frozenPassedWidthRef.current = widthProp;
+  }
+
+  const hasPassedWidth =
+    typeof widthProp === 'number' ||
+    typeof frozenDefaultWidthRef.current === 'number';
+
+  const isControlled = typeof widthProp === 'number';
 
   const [managed, setManaged] = useState(
-    () => typeof widthProp === 'number' || typeof defaultWidth === 'number'
+    () => isControlled || typeof frozenDefaultWidthRef.current === 'number'
   );
 
   const [panelWidth, setPanelWidth] = useState(() => {
-    if (typeof widthProp === 'number') return clamp(widthProp);
-    if (typeof defaultWidth === 'number') return clamp(defaultWidth);
+    if (isControlled) return clampToBounds(widthProp, bounds);
+
+    if (typeof frozenDefaultWidthRef.current === 'number') {
+      return clampToBounds(frozenDefaultWidthRef.current, bounds);
+    }
 
     return presetWidth(size);
   });
 
-  const currentWidth = managed ? panelWidth : presetWidth(size);
+  const clamp = useCallback(
+    (value: number) => clampToBounds(value, bounds),
+    [bounds.min, bounds.max]
+  );
+
+  const resetTargetForCallback =
+    frozenPassedWidthRef.current ??
+    frozenDefaultWidthRef.current ??
+    presetWidth(size);
+
+  const publishedWidth = (() => {
+    if (isControlled) return clamp(widthProp);
+    if (managed) return clamp(panelWidth);
+
+    return clamp(presetWidth(size));
+  })();
 
   const handleResizeStart = useCallback(
     (resizeSize: ResizableSize) => {
       const clamped = clamp(resizeSize.width);
 
-      if (!managed) {
+      if (!managed && !isControlled) {
         setPanelWidth(clamped);
       }
 
       onResizeStart?.(clamped);
     },
-    [clamp, managed, onResizeStart]
+    [clamp, isControlled, managed, onResizeStart]
   );
 
   const handleResize = useCallback(
     (resizeSize: ResizableSize) => {
       const clamped = clamp(resizeSize.width);
 
-      setManaged(true);
-      setPanelWidth(clamped);
+      if (!isControlled) {
+        setManaged(true);
+        setPanelWidth(clamped);
+      }
+
       onResize?.(clamped);
     },
-    [clamp, onResize]
+    [clamp, isControlled, onResize]
   );
 
   const handleResizeEnd = useCallback(
@@ -191,7 +202,7 @@ export function useSidePanelResize(
   );
 
   const handleDoubleClick = useCallback(() => {
-    const resetTarget = resetTargetRef.current;
+    const resetTarget = resetTargetForCallback;
     const customWidth = onResetResize?.(resetTarget);
 
     if (typeof customWidth === 'number') {
@@ -199,34 +210,50 @@ export function useSidePanelResize(
 
       setManaged(true);
       setPanelWidth(clamped);
+      onResize?.(clamped);
 
       return;
     }
 
-    if (hasPassedWidthRef.current) {
-      const restored = clamp(resetTarget);
+    if (hasPassedWidth) {
+      const restored = clamp(
+        frozenPassedWidthRef.current ?? frozenDefaultWidthRef.current!
+      );
 
       setManaged(true);
       setPanelWidth(restored);
+      onResize?.(restored);
 
       return;
     }
 
     setManaged(false);
-    onResize?.(clamp(resetTarget));
-  }, [clamp, onResetResize, onResize]);
+    const preset = clamp(presetWidth(size));
+
+    onResize?.(preset);
+  }, [
+    clamp,
+    hasPassedWidth,
+    onResetResize,
+    onResize,
+    resetTargetForCallback,
+    size,
+  ]);
 
   const direction = resizeHandleDirection(edge, isRtl);
 
+  const effectiveManaged = isControlled || managed;
+
   return {
-    managed,
-    width: managed ? panelWidth : clamp(currentWidth),
-    minWidth: resolvedMin,
-    maxWidth: resolvedMax,
+    managed: effectiveManaged,
+    width: publishedWidth,
+    minWidth: bounds.min,
+    maxWidth: bounds.max,
     resizableProps: {
-      size: isResizable && managed ? { width: panelWidth } : undefined,
-      minSize: isResizable ? { width: resolvedMin } : undefined,
-      maxSize: isResizable ? { width: resolvedMax } : undefined,
+      size:
+        isResizable && effectiveManaged ? { width: publishedWidth } : undefined,
+      minSize: isResizable ? { width: bounds.min } : undefined,
+      maxSize: isResizable ? { width: bounds.max } : undefined,
       onResize: handleResize,
       onResizeStart: handleResizeStart,
       onResizeEnd: handleResizeEnd,
