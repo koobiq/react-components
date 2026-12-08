@@ -1,5 +1,6 @@
 import { createRef, useState } from 'react';
 
+import type * as ReactCore from '@koobiq/react-core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
@@ -15,6 +16,24 @@ import {
   sidePanelPropSize,
 } from './types';
 import * as useSidePanelResizeModule from './useSidePanelResize';
+
+const resizeMocks = vi.hoisted(() => ({
+  observedSize: { width: 640, height: 400 },
+}));
+
+vi.mock('@koobiq/react-core', async () => {
+  const React = await import('react');
+  const actual = await vi.importActual<typeof ReactCore>('@koobiq/react-core');
+
+  return {
+    ...actual,
+    useElementSize: () => ({
+      ref: React.useRef<HTMLDivElement>(null),
+      width: resizeMocks.observedSize.width,
+      height: resizeMocks.observedSize.height,
+    }),
+  };
+});
 
 function ControlledWidthSidePanel({
   onResize,
@@ -96,6 +115,25 @@ describe('SidePanel', () => {
         expect(getRoot()).toHaveAttribute('data-placement', placement);
       }
     );
+
+    it('honors deprecated position="right" when placement is omitted', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      render(<SidePanel {...baseProps} isOpen isResizable position="right" />);
+
+      warn.mockRestore();
+
+      const root = getRoot();
+
+      expect(root).toHaveAttribute('data-placement', 'end');
+      expect(root.className).toContain(panelStyles.right);
+      expect(root.className).not.toContain(panelStyles.start);
+
+      expect(screen.getByRole('separator')).toHaveAttribute(
+        'data-direction-x',
+        '-1'
+      );
+    });
   });
 
   describe('check slots', () => {
@@ -424,6 +462,40 @@ describe('SidePanel', () => {
 
       expect(separator).toHaveAttribute('aria-valuemin', '400');
       expect(separator).toHaveAttribute('aria-valuemax', '960');
+    });
+
+    it('resumes keyboard resize from the preset after double-click reset', () => {
+      const onResize = vi.fn();
+
+      render(
+        <SidePanel
+          {...baseProps}
+          isOpen
+          isResizable
+          placement="end"
+          onResize={onResize}
+        />
+      );
+
+      const separator = screen.getByRole('separator');
+
+      act(() => {
+        fireEvent.keyDown(separator, { key: 'ArrowLeft' });
+      });
+
+      expect(onResize).toHaveBeenLastCalledWith(641);
+
+      act(() => {
+        fireEvent.doubleClick(separator);
+      });
+
+      expect(onResize).toHaveBeenLastCalledWith(640);
+
+      act(() => {
+        fireEvent.keyDown(separator, { key: 'ArrowLeft' });
+      });
+
+      expect(onResize).toHaveBeenLastCalledWith(641);
     });
 
     it('moves a controlled panel by one pixel and by ten with Shift', () => {

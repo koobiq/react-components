@@ -16,7 +16,7 @@ describe('useSidePanelResize', () => {
     );
 
     expect(result.current.managed).toBe(false);
-    expect(result.current.resizableProps.size).toBeUndefined();
+    expect(result.current.resizableProps.size).toEqual({});
   });
 
   it('manages a passed width from the first render and clamps it', () => {
@@ -107,6 +107,7 @@ describe('useSidePanelResize', () => {
     act(() => result.current.handleProps.onDoubleClick());
 
     expect(result.current.managed).toBe(false);
+    expect(result.current.resizableProps.size).toEqual({});
     expect(onResize).toHaveBeenLastCalledWith(960);
   });
 

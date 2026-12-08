@@ -2,13 +2,19 @@
 
 import { useCallback, useRef, useState } from 'react';
 
-import type { ResizableHandleDirection, ResizableSize } from '../Resizable';
+import type {
+  ResizableHandleDirection,
+  ResizableSize,
+  ResizableSizeConstraints,
+} from '../Resizable';
 
 const PRESET_WIDTH = {
   small: 400,
   medium: 640,
   large: 960,
 } as const;
+
+const UNMANAGED_SIZE: ResizableSizeConstraints = {};
 
 type SidePanelSize = keyof typeof PRESET_WIDTH;
 
@@ -34,7 +40,7 @@ export type UseSidePanelResizeResult = {
   minWidth: number;
   maxWidth: number;
   resizableProps: {
-    size?: { width: number };
+    size: ResizableSizeConstraints;
     minSize?: { width: number };
     maxSize?: { width: number };
     onResize: (size: ResizableSize) => void;
@@ -251,7 +257,9 @@ export function useSidePanelResize(
     maxWidth: bounds.max,
     resizableProps: {
       size:
-        isResizable && effectiveManaged ? { width: publishedWidth } : undefined,
+        isResizable && effectiveManaged
+          ? { width: publishedWidth }
+          : UNMANAGED_SIZE,
       minSize: isResizable ? { width: bounds.min } : undefined,
       maxSize: isResizable ? { width: bounds.max } : undefined,
       onResize: handleResize,

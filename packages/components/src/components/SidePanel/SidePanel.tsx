@@ -64,8 +64,21 @@ const SidePanelComponent = forwardRef<SidePanelRef, SidePanelProps>(
       ...other
     } = props;
 
-    const edge =
-      'placement' in props ? placement : position === 'right' ? 'end' : 'start';
+    const hasPlacementProp = 'placement' in props;
+
+    const edge = hasPlacementProp
+      ? placement
+      : position === 'right'
+        ? 'end'
+        : 'start';
+
+    const resolvedDataPlacement = hasPlacementProp
+      ? placement
+      : position === 'right'
+        ? 'end'
+        : 'start';
+
+    const containerLayoutClass = hasPlacementProp ? s[placement] : s[position];
 
     const { direction } = useLocale();
     const isRtl = direction === 'rtl';
@@ -137,8 +150,8 @@ const SidePanelComponent = forwardRef<SidePanelRef, SidePanelProps>(
       {
         ref: containerRef,
         'data-size': size,
-        'data-placement': placement,
-        className: clsx(s.base, s[size], s[position], s[placement]),
+        'data-placement': resolvedDataPlacement,
+        className: clsx(s.base, s[size], containerLayoutClass),
       },
       other
     );
