@@ -53,7 +53,9 @@ bound, or a width bound for a vertical list.
 
 Render every entry of `items`, not `visibleItems`: the component measures all
 of them and hides the ones that do not fit. Wrap each one in `ClampedList.Item`
-with its index in `items` as `id`. Without that, the list collapses by count.
+with its index in `items` as `id`. If an id is missing or wrong, the Items
+collapse by count instead, in their order on the page. The component hides only
+`ClampedList.Item` elements: render `visibleItems` for anything else.
 
 The first paint has no container size, so it uses the count-based fallback.
 

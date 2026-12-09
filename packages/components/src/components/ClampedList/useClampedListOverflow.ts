@@ -17,7 +17,7 @@ import type {
 } from './types';
 
 const INVALID_OVERFLOW_ITEMS_MESSAGE =
-  'ClampedList: overflow mode requires one ClampedList.Item per item, with unique indices from 0 to items.length - 1. Count-based collapse is used instead.';
+  'ClampedList: overflow mode requires one ClampedList.Item per item, with unique indices from 0 to items.length - 1. Count-based collapse is used instead: it hides only ClampedList.Item elements, so render visibleItems for anything else.';
 
 export type UseClampedListOverflowOptions<T> = {
   hostRef: RefObject<HTMLElement | null>;

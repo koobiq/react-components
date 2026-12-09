@@ -725,7 +725,7 @@ describe('ClampedList', () => {
       expect(consoleWarn).toHaveBeenCalledTimes(1);
 
       expect(consoleWarn).toHaveBeenCalledWith(
-        '[koobiq] ClampedList: overflow mode requires one ClampedList.Item per item, with unique indices from 0 to items.length - 1. Count-based collapse is used instead.'
+        '[koobiq] ClampedList: overflow mode requires one ClampedList.Item per item, with unique indices from 0 to items.length - 1. Count-based collapse is used instead: it hides only ClampedList.Item elements, so render visibleItems for anything else.'
       );
 
       rerender(
