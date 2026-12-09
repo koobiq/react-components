@@ -9,7 +9,7 @@ import {
   mergeSettings,
   planInit,
   renderBlock,
-} from '../init-agents.mjs';
+} from '../../plugins/koobiq/scripts/init-agents.mjs';
 
 const BLOCK = [
   '<!-- koobiq:begin v1 -->',

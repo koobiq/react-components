@@ -50,6 +50,7 @@ Selected paths. The root also holds the lint, format, commit, and deploy configs
 ├── tools/
 │   ├── api-extractor/                 # Public API guard runner + config.json (guarded components/packages)
 │   ├── e2e/                           # Docker image, Compose files and runner of the Playwright e2e suite
+│   ├── plugin-tests/                  # Tests and fixtures of the Claude Code plugin (`pnpm test:plugin`)
 │   └── public_api_guard/              # Generated *.api.md reports — never edit by hand
 ├── scripts/                           # Release helpers, llms.txt generation
 ├── templates/                         # Next.js and Vite starter apps (excluded from lint and type-check)
@@ -124,7 +125,7 @@ pnpm e2e:docker                  # Playwright screenshot tests in Docker, where 
 pnpm e2e:docker -g Button        # filter by test title; arguments go to `pnpm e2e:components`
 pnpm e2e:docker:update-snapshots # rewrite changed and missing baselines
 
-pnpm test:plugin # node --test for the Claude Code plugin in plugins/koobiq
+pnpm test:plugin # node --test for the Claude Code plugin (tests in tools/plugin-tests)
 ```
 
 CI (`.github/workflows`) runs `type-check`, `format:check`, `lint:css --max-warnings=0`, `lint:js --max-warnings=0`, `vitest --run`, `build && check-api`, the e2e screenshot tests in Docker on an arm64 runner, and, in `plugin.yml`, the Claude Code plugin checks (`test:plugin`, the version check on pull requests, the contract test against a build). Because of `--max-warnings=0`, Stylelint/ESLint **warnings fail CI**.

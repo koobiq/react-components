@@ -4,13 +4,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { clearKnowledgeCache } from '../../lint/koobiq-core.mjs';
-import { runCheck } from '../lib/engine.mjs';
+import { clearKnowledgeCache } from '../../plugins/koobiq/lint/koobiq-core.mjs';
+import { runCheck } from '../../plugins/koobiq/scripts/lib/engine.mjs';
 
 export const TESTS_DIR = path.dirname(fileURLToPath(import.meta.url));
 export const FIXTURES = path.join(TESTS_DIR, 'fixtures');
-export const PLUGIN_ROOT = path.resolve(TESTS_DIR, '..', '..');
-export const REPO_ROOT = path.resolve(PLUGIN_ROOT, '..', '..');
+export const REPO_ROOT = path.resolve(TESTS_DIR, '..', '..');
+export const PLUGIN_ROOT = path.join(REPO_ROOT, 'plugins', 'koobiq');
 export const CLI = path.join(PLUGIN_ROOT, 'scripts', 'koobiq-check.mjs');
 
 const require = createRequire(import.meta.url);

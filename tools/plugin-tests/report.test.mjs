@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { collectSuppressions, finalizeFindings } from '../lib/report.mjs';
-import { lineStarts } from '../lib/util.mjs';
+import {
+  collectSuppressions,
+  finalizeFindings,
+} from '../../plugins/koobiq/scripts/lib/report.mjs';
+import { lineStarts } from '../../plugins/koobiq/scripts/lib/util.mjs';
 
 const source = (text) => ({ text, starts: lineStarts(text) });
 

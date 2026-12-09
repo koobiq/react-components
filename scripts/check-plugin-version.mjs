@@ -15,7 +15,6 @@ const SEMVER_RE = /^(\d+)\.(\d+)\.(\d+)$/;
 
 // Files whose changes don't reach users: no release needed.
 const UNRELEASED = [
-  /^plugins\/koobiq\/scripts\/tests\//,
   /^plugins\/koobiq\/evals\//,
   /^plugins\/koobiq\/README\.md$/,
   /^plugins\/koobiq\/CHANGELOG\.md$/,

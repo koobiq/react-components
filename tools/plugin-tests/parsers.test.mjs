@@ -5,9 +5,15 @@ import { describe, test } from 'node:test';
 import {
   parseScriptWithRegex,
   parseScriptWithTs,
-} from '../lib/parse-script.mjs';
-import { maskComments, parseStyle } from '../lib/parse-style.mjs';
-import { lineStarts, positionAt } from '../lib/util.mjs';
+} from '../../plugins/koobiq/scripts/lib/parse-script.mjs';
+import {
+  maskComments,
+  parseStyle,
+} from '../../plugins/koobiq/scripts/lib/parse-style.mjs';
+import {
+  lineStarts,
+  positionAt,
+} from '../../plugins/koobiq/scripts/lib/util.mjs';
 
 import { REPO_TYPESCRIPT } from './helpers.mjs';
 

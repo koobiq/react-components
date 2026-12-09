@@ -3,9 +3,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 
-import { RULES } from '../../lint/koobiq-core.mjs';
+import { RULES } from '../../plugins/koobiq/lint/koobiq-core.mjs';
 
-import { PLUGIN_ROOT } from './helpers.mjs';
+import { PLUGIN_ROOT, REPO_ROOT } from './helpers.mjs';
 
 const ID_RE =
   /\b(?:setup|import|deprecated|token|style|component|props|typescript|a11y|i18n)\/[a-z0-9]+(?:-[a-z0-9]+)*\b/g;
@@ -40,13 +40,7 @@ test('every rule id used by skills and agents exists', () => {
 });
 
 test('the docs page lists every rule in the right column', (t) => {
-  const page = path.join(
-    PLUGIN_ROOT,
-    '..',
-    '..',
-    'docs',
-    '13-claude-code-plugin.mdx'
-  );
+  const page = path.join(REPO_ROOT, 'docs', '13-claude-code-plugin.mdx');
 
   if (!fs.existsSync(page)) {
     t.skip('not running inside the Koobiq React repository');

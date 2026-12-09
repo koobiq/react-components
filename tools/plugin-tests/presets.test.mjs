@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { clearKnowledgeCache } from '../../lint/koobiq-core.mjs';
+import { clearKnowledgeCache } from '../../plugins/koobiq/lint/koobiq-core.mjs';
 
 import { makeApp } from './helpers.mjs';
 
@@ -28,7 +28,9 @@ describe('lint presets', () => {
       return;
     }
 
-    const { default: koobiq } = await import('../../lint/eslint.koobiq.mjs');
+    const { default: koobiq } =
+      await import('../../plugins/koobiq/lint/eslint.koobiq.mjs');
+
     const app = makeApp('bad-app');
 
     try {
@@ -93,7 +95,9 @@ describe('lint presets', () => {
       return;
     }
 
-    const { default: config } = await import('../../lint/stylelint.koobiq.mjs');
+    const { default: config } =
+      await import('../../plugins/koobiq/lint/stylelint.koobiq.mjs');
+
     const app = makeApp('bad-app');
 
     try {

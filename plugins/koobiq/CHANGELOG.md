@@ -8,6 +8,11 @@ A pull request that changes what users get (skills, the agent, scripts, the lint
 - **Minor**: new checks, options or references.
 - **Major**: removed or renamed commands, options or rule ids, and incompatible changes to the report schema or the lint preset.
 
+## 1.0.1
+
+- The plugin has a listing icon, `.claude-plugin/icon.png`.
+- Tests and fixtures moved out of the plugin to `tools/plugin-tests/` in the repository, so installs no longer download them.
+
 ## 1.0.0
 
 First release.

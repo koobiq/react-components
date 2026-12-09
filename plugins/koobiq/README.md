@@ -6,14 +6,15 @@ The plugin reviews **product code** that uses `@koobiq/react-components`; it is 
 
 ## Layout
 
-| Path                         | What it holds                                                                                                                                                                 |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `.claude-plugin/plugin.json` | The manifest. It has no `version`, so users track commits                                                                                                                     |
-| `agents/reviewer.md`         | `koobiq:reviewer`, the read-only agent that `/koobiq:review` delegates batches to                                                                                             |
-| `skills/`                    | `review`, `upgrade`, `setup-lint`, `init` (slash commands) and `guidelines` (model-invoked only) with its `references/`                                                       |
-| `lint/koobiq-core.mjs`       | Knowledge extraction from the installed `@koobiq/*` packages and every rule decision. The checker and both lint presets use it, and products get a copy                       |
-| `lint/*.koobiq.mjs`          | The ESLint and Stylelint presets that `/koobiq:setup-lint` copies into a product's `.koobiq/`                                                                                 |
-| `scripts/`                   | `koobiq-check` (the deterministic checker) with the JSON Schema of its report, `koobiq-review-prep`, `koobiq-upgrade`, `setup-lint`, `init-agents`, their `lib/` and `tests/` |
+| Path                         | What it holds                                                                                                                                                       |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.claude-plugin/plugin.json` | The manifest, with the plugin's own `version` (see [Releases](#releases))                                                                                           |
+| `.claude-plugin/icon.png`    | The listing icon: square PNG, 512–2048 px, rendered from the Koobiq mark in `.storybook/public/favicon.svg`                                                         |
+| `agents/reviewer.md`         | `koobiq:reviewer`, the read-only agent that `/koobiq:review` delegates batches to                                                                                   |
+| `skills/`                    | `review`, `upgrade`, `setup-lint`, `init` (slash commands) and `guidelines` (model-invoked only) with its `references/`                                             |
+| `lint/koobiq-core.mjs`       | Knowledge extraction from the installed `@koobiq/*` packages and every rule decision. The checker and both lint presets use it, and products get a copy             |
+| `lint/*.koobiq.mjs`          | The ESLint and Stylelint presets that `/koobiq:setup-lint` copies into a product's `.koobiq/`                                                                       |
+| `scripts/`                   | `koobiq-check` (the deterministic checker) with the JSON Schema of its report, `koobiq-review-prep`, `koobiq-upgrade`, `setup-lint`, `init-agents` and their `lib/` |
 
 ## Conventions
 
@@ -37,7 +38,7 @@ When the setup guidance in `docs/0-welcome.mdx` changes, update `skills/guidelin
 
 ## Releases
 
-The plugin is released by merging to `main`: the marketplace is this repository. Users receive a change only when `version` in `.claude-plugin/plugin.json` changes, so a pull request that changes what users get bumps it (semver) and adds a section to [CHANGELOG.md](CHANGELOG.md). Changes to `scripts/tests/`, `evals/`, this README and the changelog need no bump.
+The plugin is released by merging to `main`: the marketplace is this repository. Users receive a change only when `version` in `.claude-plugin/plugin.json` changes, so a pull request that changes what users get bumps it (semver) and adds a section to [CHANGELOG.md](CHANGELOG.md). Changes to the tests in `tools/plugin-tests/`, to `evals/`, this README and the changelog need no bump.
 
 - `scripts/check-plugin-version.mjs` checks the bump and the changelog section in CI (`.github/workflows/plugin.yml`, which also runs the tests and the contract test against a build); run `node scripts/check-plugin-version.mjs origin/main` from the repository root before pushing.
 - `koobiq-check --version` and the report's `tool.version` read the same `version`.
@@ -66,7 +67,7 @@ pnpm build
 KOOBIQ_DS_DIR=packages/components pnpm test:plugin
 ```
 
-Fixtures in `scripts/tests/fixtures/` are excluded from ESLint, Stylelint and Prettier: their `expect:` annotations pin line numbers.
+The tests and their fixtures live outside the plugin, in [tools/plugin-tests/](../../tools/plugin-tests/), so installs don't download them. Fixtures in `tools/plugin-tests/fixtures/` are excluded from ESLint, Stylelint and Prettier: their `expect:` annotations pin line numbers.
 
 Try the plugin from a product folder without installing it:
 

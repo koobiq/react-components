@@ -5,8 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, test } from 'node:test';
 
-import { checkPluginVersion } from '../../../../scripts/check-plugin-version.mjs';
-import { TOOL_VERSION } from '../lib/engine.mjs';
+import { TOOL_VERSION } from '../../plugins/koobiq/scripts/lib/engine.mjs';
+import { checkPluginVersion } from '../../scripts/check-plugin-version.mjs';
 
 import { PLUGIN_ROOT } from './helpers.mjs';
 
@@ -42,7 +42,7 @@ describe('plugin version', () => {
       check(
         [
           'packages/components/src/index.ts',
-          'plugins/koobiq/scripts/tests/core.test.mjs',
+          'tools/plugin-tests/core.test.mjs',
           'plugins/koobiq/README.md',
         ],
         '1.0.0',

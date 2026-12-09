@@ -37,6 +37,6 @@ jobs:
       - name: Build packages
         run: pnpm run build
       - name: Check the plugin against the build
-        run: node --test plugins/koobiq/scripts/tests/real.test.mjs
+        run: node --test tools/plugin-tests/real.test.mjs
         env:
           KOOBIQ_DS_DIR: packages/components
