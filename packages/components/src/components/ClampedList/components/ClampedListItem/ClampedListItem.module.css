@@ -1,3 +1,8 @@
 .base {
   flex-shrink: 0;
 }
+
+/* A caller's display rule must not reveal an item hidden by the overflow fit. */
+.base[hidden] {
+  display: none;
+}

@@ -126,48 +126,43 @@ export function measureContainer(
   return { overflow: used - (size - edges * scale), sizes };
 }
 
-export function hasWrappedOverflow(
-  host: HTMLElement,
-  orientation: OverflowOrientation,
-  win: Window
-): boolean {
-  const horizontal = orientation === 'horizontal';
+/**
+ * Whether a laid-out child of a wrapping host crosses the inline end or the
+ * block end of the host's content box. Both axes are checked for either
+ * orientation: one is the main axis, the other the cross axis. The inline end
+ * is the left edge in a right-to-left host.
+ */
+export function hasWrappedOverflow(host: HTMLElement, win: Window): boolean {
   const containerStyle = win.getComputedStyle(host);
   const containerRect = host.getBoundingClientRect();
+  const isRtl = containerStyle.direction === 'rtl';
 
-  const contentCrossEnd = horizontal
-    ? containerRect.bottom -
-      px(containerStyle.borderBottomWidth) -
-      px(containerStyle.paddingBottom)
+  const contentBlockEnd =
+    containerRect.bottom -
+    px(containerStyle.borderBottomWidth) -
+    px(containerStyle.paddingBottom);
+
+  const contentInlineEnd = isRtl
+    ? containerRect.left +
+      px(containerStyle.borderLeftWidth) +
+      px(containerStyle.paddingLeft)
     : containerRect.right -
       px(containerStyle.borderRightWidth) -
       px(containerStyle.paddingRight);
-
-  const contentMainEnd = horizontal
-    ? containerRect.right -
-      px(containerStyle.borderRightWidth) -
-      px(containerStyle.paddingRight)
-    : containerRect.bottom -
-      px(containerStyle.borderBottomWidth) -
-      px(containerStyle.paddingBottom);
 
   const threshold = deviceThreshold(win);
 
   return laidOutChildren(host, win).some(({ element, style }) => {
     const rect = element.getBoundingClientRect();
 
-    const itemCrossEnd = horizontal
-      ? rect.bottom + px(style.marginBottom)
-      : rect.right + px(style.marginRight);
+    const blockOverflow =
+      rect.bottom + px(style.marginBottom) - contentBlockEnd;
 
-    const itemMainEnd = horizontal
-      ? rect.right + px(style.marginRight)
-      : rect.bottom + px(style.marginBottom);
+    const inlineOverflow = isRtl
+      ? contentInlineEnd - (rect.left - px(style.marginLeft))
+      : rect.right + px(style.marginRight) - contentInlineEnd;
 
-    return (
-      itemCrossEnd > contentCrossEnd + threshold ||
-      itemMainEnd > contentMainEnd + threshold
-    );
+    return blockOverflow > threshold || inlineOverflow > threshold;
   });
 }
 
@@ -204,7 +199,7 @@ export function hideOverflownItems(
 
   const hasOverflown = () =>
     wrap === 'wrap'
-      ? hasWrappedOverflow(host, orientation, win)
+      ? hasWrappedOverflow(host, win)
       : hasContainerOverflown(host, orientation, wrap, win);
 
   if (wrap !== 'wrap') {
@@ -213,11 +208,14 @@ export function hideOverflownItems(
 
     while (hiddenCount < items.length && excess >= threshold) {
       const item = items[hiddenCount];
+      // An item nested in a wrapper has no measured size of its own: leave it
+      // to the loop below, which measures after every hidden item.
+      const itemSize = item && sizes.get(item.element);
 
-      if (!item) break;
+      if (!item || itemSize === undefined) break;
 
       hiddenCount += 1;
-      excess -= sizes.get(item.element) ?? 0;
+      excess -= itemSize;
       setElementHidden(item.element, true);
     }
 
@@ -254,10 +252,38 @@ export function overflowHostStyle(
 } {
   return {
     position: 'relative',
-    overflow: isCollapsed ? 'hidden' : 'visible',
+    // Only a wrapping list needs clipping: in a single line the fit already
+    // hides what does not fit, and clipping there cuts off focus rings.
+    overflow: isCollapsed && wrap === 'wrap' ? 'hidden' : 'visible',
     display: 'flex',
     flexGrow: 1,
     flexDirection: orientationConfig[orientation].flexDirection,
     flexWrap: wrap,
   };
+}
+
+/** The position of each element in document order. */
+export function itemPositionsInPageOrder(
+  elements: Iterable<HTMLElement>
+): Map<HTMLElement, number> {
+  const ordered = [...elements].sort((left, right) =>
+    left.compareDocumentPosition(right) & Node.DOCUMENT_POSITION_FOLLOWING
+      ? -1
+      : 1
+  );
+
+  return new Map(ordered.map((element, index) => [element, index]));
+}
+
+export function mapsEqual<K, V>(
+  left: ReadonlyMap<K, V>,
+  right: ReadonlyMap<K, V>
+): boolean {
+  if (left.size !== right.size) return false;
+
+  for (const [key, value] of left) {
+    if (right.get(key) !== value) return false;
+  }
+
+  return true;
 }

@@ -40,7 +40,8 @@ export type ClampedListProps<T> = {
   /**
    * Algorithm used to choose the visible part of a collapsed list. Count keeps
    * the first `collapsedVisibleCount` items. Overflow measures the container
-   * and hides what does not fit.
+   * and hides what does not fit: render every entry of `items`, each wrapped
+   * in `ClampedList.Item`, instead of `visibleItems`.
    * @default 'count'
    */
   mode?: ClampedListPropMode;

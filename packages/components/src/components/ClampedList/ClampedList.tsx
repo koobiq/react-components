@@ -17,9 +17,11 @@ import {
   mergeProps,
   useControlledState,
   useId,
+  useIsomorphicEffect,
   useLocalizedStringFormatter,
 } from '@koobiq/react-core';
 import { IconChevronDown16, IconChevronUp16 } from '@koobiq/react-icons';
+import { composeRenderProps } from '@koobiq/react-primitives';
 
 import { useCollapseAnimation } from '../../hooks/useCollapseAnimation';
 
@@ -31,9 +33,16 @@ import {
   type ClampedListItemProps,
 } from './components';
 import intlMessages from './intl';
-import { overflowHostStyle } from './overflowFit';
+import {
+  itemPositionsInPageOrder,
+  mapsEqual,
+  overflowHostStyle,
+} from './overflowFit';
 import type { ClampedListProps, ClampedListState } from './types';
-import { useClampedListOverflow } from './useClampedListOverflow';
+import {
+  registeredItems,
+  useClampedListOverflow,
+} from './useClampedListOverflow';
 
 const DEFAULT_COLLAPSED_VISIBLE_COUNT = 10;
 const DEFAULT_HIDDEN_THRESHOLD = 6;
@@ -91,57 +100,50 @@ function ClampedListRoot<T>({
     onExpandedChange
   );
 
-  const itemsMapRef = useRef(new Map<number, HTMLElement>());
-  const itemMountIndexRef = useRef(new WeakMap<HTMLElement, number>());
-  const itemMountSeqRef = useRef(0);
+  // Keyed by element, not id: duplicate or missing ids must not lose an Item.
+  const registeredItemsRef = useRef(new Map<HTMLElement, number>());
   const [itemRegistrationRevision, setItemRegistrationRevision] = useState(0);
   const resultRef = useRef<HTMLButtonElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
 
-  const registerItem = useCallback(
-    (id: number, element: HTMLElement | null) => {
-      if (element) {
-        let mountIndex = itemMountIndexRef.current.get(element);
+  const registerItem = useCallback((element: HTMLElement, id: number) => {
+    registeredItemsRef.current.set(element, id);
+    setItemRegistrationRevision((value) => value + 1);
 
-        if (mountIndex === undefined) {
-          mountIndex = itemMountSeqRef.current;
-          itemMountSeqRef.current = mountIndex + 1;
-          itemMountIndexRef.current.set(element, mountIndex);
-        }
-
-        itemsMapRef.current.set(id, element);
-      } else {
-        itemsMapRef.current.delete(id);
-
-        if (itemsMapRef.current.size === 0) {
-          itemMountSeqRef.current = 0;
-        }
-      }
-
+    return () => {
+      registeredItemsRef.current.delete(element);
       setItemRegistrationRevision((value) => value + 1);
-    },
-    []
+    };
+  }, []);
+
+  const overflowUsesPositionalVisibility = useMemo(
+    () =>
+      mode === 'overflow' &&
+      registeredItems(registeredItemsRef.current, allItems.length) === null,
+    [allItems.length, itemRegistrationRevision, mode]
   );
 
-  const overflowUsesPositionalVisibility = useMemo(() => {
-    if (mode !== 'overflow') return false;
+  const [itemPositions, setItemPositions] = useState<ReadonlyMap<
+    HTMLElement,
+    number
+  > | null>(null);
 
-    const map = itemsMapRef.current;
+  // After commit, so that inserted and moved Items are already in place.
+  useIsomorphicEffect(() => {
+    setItemPositions((current) => {
+      if (!overflowUsesPositionalVisibility) return null;
 
-    if (map.size !== allItems.length) return true;
+      const next = itemPositionsInPageOrder(registeredItemsRef.current.keys());
 
-    for (let index = 0; index < allItems.length; index++) {
-      if (!map.has(index)) return true;
-    }
-
-    return false;
-  }, [allItems.length, itemRegistrationRevision, mode]);
+      return current && mapsEqual(current, next) ? current : next;
+    });
+  }, [allItems, itemRegistrationRevision, overflowUsesPositionalVisibility]);
 
   const { hiddenItemIDs: measuredHiddenIDs, placeTriggerInHost } =
     useClampedListOverflow({
       hostRef: contentRef,
       resultRef,
-      itemsMapRef,
+      registeredItemsRef,
       items: allItems,
       mode,
       orientation,
@@ -200,15 +202,9 @@ function ClampedListRoot<T>({
     () => ({
       visibleMap,
       registerItem,
-      itemMountIndexRef,
-      overflowUsesPositionalVisibility,
+      itemPositions,
     }),
-    [
-      itemMountIndexRef,
-      overflowUsesPositionalVisibility,
-      registerItem,
-      visibleMap,
-    ]
+    [itemPositions, registerItem, visibleMap]
   );
 
   const onToggle = () => setPreferredExpanded((value) => !value);
@@ -268,13 +264,18 @@ function ClampedListRoot<T>({
       children: toggleContent,
       icon: toggleIcon,
       hidden: (placeTriggerInHost && !hasToggle) || undefined,
-      className: placeTriggerInHost ? s.overflowTrigger : undefined,
+      // Composed, not spread: the toggle accepts render-prop className and style.
+      className: placeTriggerInHost
+        ? composeRenderProps(toggleSlotProps.className, (value) =>
+            clsx(value, s.overflowTrigger)
+          )
+        : toggleSlotProps.className,
       style: placeTriggerInHost
-        ? {
-            ...toggleSlotProps.style,
+        ? composeRenderProps(toggleSlotProps.style, (value) => ({
+            ...value,
             marginBlockStart: 0,
             flexShrink: 0,
-          }
+          }))
         : toggleSlotProps.style,
     }
   );

@@ -22,7 +22,7 @@ const INVALID_OVERFLOW_ITEMS_MESSAGE =
 export type UseClampedListOverflowOptions<T> = {
   hostRef: RefObject<HTMLElement | null>;
   resultRef: RefObject<HTMLElement | null>;
-  itemsMapRef: RefObject<Map<number, HTMLElement>>;
+  registeredItemsRef: RefObject<Map<HTMLElement, number>>;
   items: readonly T[];
   mode: ClampedListPropMode;
   orientation: ClampedListPropOrientation;
@@ -44,20 +44,24 @@ const setsEqual = (left: Set<number> | null, right: Set<number> | null) => {
   return true;
 };
 
-const registeredItems = (
-  itemsMap: Map<number, HTMLElement>,
+/**
+ * The registered items ordered by id, or `null` unless every index from 0 to
+ * `itemsLength - 1` is registered exactly once.
+ */
+export const registeredItems = (
+  registered: ReadonlyMap<HTMLElement, number>,
   itemsLength: number
 ): OverflowFitItem[] | null => {
-  if (itemsMap.size !== itemsLength) return null;
+  if (registered.size !== itemsLength) return null;
 
   const items: OverflowFitItem[] = [];
 
-  for (let id = 0; id < itemsLength; id++) {
-    const element = itemsMap.get(id);
+  for (const [element, id] of registered) {
+    if (!Number.isInteger(id) || id < 0 || id >= itemsLength || items[id]) {
+      return null;
+    }
 
-    if (!element) return null;
-
-    items.push({ id, element });
+    items[id] = { id, element };
   }
 
   return items;
@@ -66,7 +70,7 @@ const registeredItems = (
 export function useClampedListOverflow<T>({
   hostRef,
   resultRef,
-  itemsMapRef,
+  registeredItemsRef,
   items,
   mode,
   orientation,
@@ -79,13 +83,47 @@ export function useClampedListOverflow<T>({
   const [hiddenItemIDs, setHiddenItemIDs] = useState<Set<number> | null>(null);
   const hiddenItemIDsRef = useRef(hiddenItemIDs);
   const isExpandedRef = useRef(isExpanded);
+  // The items the current measurement was taken for.
+  const measuredItemsRef = useRef<readonly T[] | null>(null);
 
-  const commitHiddenItemIDs = useCallback((next: Set<number> | null) => {
-    if (setsEqual(hiddenItemIDsRef.current, next)) return;
+  const commitHiddenItemIDs = useCallback(
+    (next: Set<number> | null) => {
+      measuredItemsRef.current = next ? items : null;
 
-    hiddenItemIDsRef.current = next;
-    setHiddenItemIDs(next);
-  }, []);
+      if (setsEqual(hiddenItemIDsRef.current, next)) return;
+
+      hiddenItemIDsRef.current = next;
+      setHiddenItemIDs(next);
+    },
+    [items]
+  );
+
+  /** Shows every item, then hides them from the end until the rest fit. */
+  const fitItems = useCallback(
+    (
+      itemsForFit: readonly OverflowFitItem[],
+      host: HTMLElement,
+      result: HTMLElement | null
+    ) => {
+      for (const item of itemsForFit) {
+        setElementHidden(item.element, false);
+      }
+
+      if (result) setElementHidden(result, true);
+
+      const hidden = hideOverflownItems(
+        [...itemsForFit].reverse(),
+        host,
+        result,
+        orientation,
+        wrap,
+        window
+      );
+
+      return new Set(hidden.map((item) => item.id));
+    },
+    [orientation, wrap]
+  );
 
   const recalculate = useCallback(() => {
     const host = hostRef.current;
@@ -96,7 +134,10 @@ export function useClampedListOverflow<T>({
       return;
     }
 
-    const itemsForFit = registeredItems(itemsMapRef.current, itemsLength);
+    const itemsForFit = registeredItems(
+      registeredItemsRef.current,
+      itemsLength
+    );
 
     if (!itemsForFit) {
       if (process.env.NODE_ENV !== 'production') {
@@ -110,7 +151,27 @@ export function useClampedListOverflow<T>({
 
     if (!host) return;
 
+    const size =
+      orientation === 'vertical'
+        ? host.getBoundingClientRect().height
+        : host.getBoundingClientRect().width;
+
+    const result = resultRef.current;
+
     if (isExpandedRef.current) {
+      // Keep the collapsed measurement while it matches the items.
+      if (size > 0 && measuredItemsRef.current !== items) {
+        const isResultHidden = result?.hidden === true;
+        const hiddenIDs = fitItems(itemsForFit, host, result);
+
+        // React owns the trigger's `hidden` attribute while expanded.
+        if (result) setElementHidden(result, isResultHidden);
+
+        // The expanded layout can differ from the collapsed one (a list that
+        // wraps only when expanded), so it only adds what does not fit.
+        commitHiddenItemIDs(hiddenIDs.size > 0 ? hiddenIDs : null);
+      }
+
       for (const item of itemsForFit) {
         setElementHidden(item.element, false);
       }
@@ -118,35 +179,13 @@ export function useClampedListOverflow<T>({
       return;
     }
 
-    const size =
-      orientation === 'vertical'
-        ? host.getBoundingClientRect().height
-        : host.getBoundingClientRect().width;
-
     if (size <= 0) {
       commitHiddenItemIDs(null);
 
       return;
     }
 
-    const result = resultRef.current;
-
-    for (const item of itemsForFit) {
-      setElementHidden(item.element, false);
-    }
-
-    if (result) setElementHidden(result, true);
-
-    const hidden = hideOverflownItems(
-      [...itemsForFit].reverse(),
-      host,
-      result,
-      orientation,
-      wrap,
-      window
-    );
-
-    const hiddenIDs = new Set(hidden.map((item) => item.id));
+    const hiddenIDs = fitItems(itemsForFit, host, result);
 
     if (hiddenIDs.size >= hiddenThreshold) {
       commitHiddenItemIDs(hiddenIDs);
@@ -165,8 +204,10 @@ export function useClampedListOverflow<T>({
     commitHiddenItemIDs,
     hiddenThreshold,
     hostRef,
+    items,
     itemsLength,
-    itemsMapRef,
+    fitItems,
+    registeredItemsRef,
     mode,
     orientation,
     resultRef,
@@ -201,7 +242,7 @@ export function useClampedListOverflow<T>({
 
     if (result) observer.observe(result);
 
-    for (const element of itemsMapRef.current.values()) {
+    for (const element of registeredItemsRef.current.keys()) {
       observer.observe(element);
     }
 
