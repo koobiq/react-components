@@ -67,6 +67,7 @@ export * from './Resizable';
 export * from './Splitter';
 export * from './FileUpload';
 export * from './Username';
+export * from './Visual';
 export * from './TopBar';
 export * from './DropdownMenu';
 export * from './Highlight';
