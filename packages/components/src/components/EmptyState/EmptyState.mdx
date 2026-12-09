@@ -71,10 +71,10 @@ of the available block space.
 
 ## With illustration
 
-Put any visual into `EmptyState.Media` — an icon, an `IconItem` or a raster
-illustration. The example below uses the illustrations from the
-[`@koobiq/visuals`](https://www.npmjs.com/package/@koobiq/visuals) package and
-switches the `light` / `dark` asset to match the active theme.
+Put any visual into `EmptyState.Media` — an icon, an `IconItem` or a `Visual`.
+`Visual` picks the `light` / `dark` file from
+[`@koobiq/visuals`](https://www.npmjs.com/package/@koobiq/visuals) for the
+current color scheme.
 
 <Story of={Stories.WithIllustration} />
 

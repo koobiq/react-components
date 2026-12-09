@@ -44,12 +44,14 @@
     "@koobiq/react-core": "workspace:*",
     "@koobiq/react-icons": "^12.1.1",
     "@koobiq/react-primitives": "workspace:*",
+    "@koobiq/visuals": "^12.7.0",
     "@types/react-transition-group": "^4.4.12",
     "react-transition-group": "^4.4.5"
   },
   "peerDependencies": {
     "@koobiq/design-tokens": "^4.1.0",
     "@koobiq/react-icons": "^12.1.1",
+    "@koobiq/visuals": "^12.7.0",
     "highlight.js": "^11.0.0",
     "react": "18.x || 19.x",
     "react-dom": "18.x || 19.x",

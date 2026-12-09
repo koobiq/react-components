@@ -26,7 +26,10 @@ const stories = isTestBuild
     ];
 
 const config: StorybookConfig = {
-  staticDirs: [toPath('.storybook/public')],
+  staticDirs: [
+    toPath('.storybook/public'),
+    { from: toPath('node_modules/@koobiq/visuals'), to: '/assets/images' },
+  ],
   stories,
   addons: [
     {
