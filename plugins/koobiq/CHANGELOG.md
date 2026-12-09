@@ -11,7 +11,7 @@ A pull request that changes what users get (skills, the agent, scripts, the lint
 ## 1.0.1
 
 - The plugin has a listing icon, `.claude-plugin/icon.png`.
-- Tests and fixtures moved out of the plugin to `tools/plugin-tests/` in the repository, so installs no longer download them.
+- Tests and fixtures moved out of the plugin to `tools/plugin-tests/` in the repository. The installed plugin no longer carries them, and a marketplace added with `--sparse .claude-plugin plugins` no longer downloads them; the default marketplace clone still has the whole repository.
 
 ## 1.0.0
 

@@ -67,7 +67,7 @@ pnpm build
 KOOBIQ_DS_DIR=packages/components pnpm test:plugin
 ```
 
-The tests and their fixtures live outside the plugin, in [tools/plugin-tests/](../../tools/plugin-tests/), so installs don't download them. Fixtures in `tools/plugin-tests/fixtures/` are excluded from ESLint, Stylelint and Prettier: their `expect:` annotations pin line numbers.
+The tests and their fixtures live outside the plugin, in [tools/plugin-tests/](../../tools/plugin-tests/), so the installed plugin doesn't carry them and a `--sparse .claude-plugin plugins` marketplace doesn't download them. The default marketplace clone still has the whole repository. Fixtures in `tools/plugin-tests/fixtures/` are excluded from ESLint, Stylelint and Prettier: their `expect:` annotations pin line numbers.
 
 Try the plugin from a product folder without installing it:
 
