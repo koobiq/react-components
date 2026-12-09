@@ -46,7 +46,7 @@ Selected paths. The root also holds the lint, format, commit, and deploy configs
 ├── docs/                              # Guide MDX pages rendered in Storybook (numeric prefix sets the order)
 ├── .storybook/                        # Storybook config, MDX doc blocks (Meta, Story, Props, Status, Alert), decorators
 ├── .claude-plugin/                    # Claude Code plugin marketplace `koobiq-react` (for product teams)
-├── plugins/koobiq/                    # The `koobiq` Claude Code plugin: reviewer agent, skills, checker, lint preset
+├── plugins/koobiq-react/              # The `koobiq-react` Claude Code plugin: reviewer agent, skills, checker, lint preset
 ├── tools/
 │   ├── api-extractor/                 # Public API guard runner + config.json (guarded components/packages)
 │   ├── e2e/                           # Docker image, Compose files and runner of the Playwright e2e suite
@@ -349,11 +349,11 @@ chore(deps): bump `typescript` from 5.7.3 to 6.0.3
 
 ## Claude Code Plugin
 
-`plugins/koobiq/` is a Claude Code plugin for **product teams**, published through `.claude-plugin/marketplace.json`. It reviews apps that use the library, not this repository. Maintainer notes are in `plugins/koobiq/README.md`.
+`plugins/koobiq-react/` is a Claude Code plugin for **product teams**, published through `.claude-plugin/marketplace.json`. It reviews apps that use the library, not this repository. Maintainer notes are in `plugins/koobiq-react/README.md`.
 
 - The plugin parses the built package. Keep the `deprecate()` message format above, the `kbq-<file>-<class>-<hash>` class names, the `<component>Prop<Name>` value arrays and the entry points stable, or update the plugin in the same PR. After `pnpm build`, `KOOBIQ_DS_DIR=packages/components pnpm test:plugin` checks the contract.
-- When the setup steps in `docs/0-welcome.mdx` change, update `plugins/koobiq/skills/guidelines/references/setup.md` and `plugins/koobiq/skills/init/agents-block.md`.
-- The plugin has its own semver in `plugins/koobiq/.claude-plugin/plugin.json`, and users receive a change only when it changes. A PR that changes the plugin bumps it and adds a section to `plugins/koobiq/CHANGELOG.md` (CI runs `node scripts/check-plugin-version.mjs`). `feat(plugin)` / `fix(plugin)` commits are hidden from the design system's `CHANGELOG.md`, so don't mark them breaking with `!`.
+- When the setup steps in `docs/0-welcome.mdx` change, update `plugins/koobiq-react/skills/guidelines/references/setup.md` and `plugins/koobiq-react/skills/init/agents-block.md`.
+- The plugin has its own semver in `plugins/koobiq-react/.claude-plugin/plugin.json`, and users receive a change only when it changes. A PR that changes the plugin bumps it and adds a section to `plugins/koobiq-react/CHANGELOG.md` (CI runs `node scripts/check-plugin-version.mjs`). `feat(plugin)` / `fix(plugin)` commits are hidden from the design system's `CHANGELOG.md`, so don't mark them breaking with `!`.
 - After editing `marketplace.json` or `plugin.json`, run `claude plugin validate .`.
 - Plugin scripts are dependency-free ESM (`.mjs`, Node.js 18.17+) and are excluded from `tsconfig.json`; test them with `pnpm test:plugin`.
 

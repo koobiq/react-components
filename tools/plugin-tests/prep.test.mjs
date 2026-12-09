@@ -3,12 +3,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, test } from 'node:test';
 
-import { clearKnowledgeCache } from '../../plugins/koobiq/lint/koobiq-core.mjs';
+import { clearKnowledgeCache } from '../../plugins/koobiq-react/lint/koobiq-core.mjs';
 import {
   buildBatches,
   prepare,
   readExceptions,
-} from '../../plugins/koobiq/scripts/koobiq-review-prep.mjs';
+} from '../../plugins/koobiq-react/scripts/koobiq-review-prep.mjs';
 
 import { REPO_TYPESCRIPT, makeApp } from './helpers.mjs';
 

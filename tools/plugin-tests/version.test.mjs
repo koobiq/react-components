@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, test } from 'node:test';
 
-import { TOOL_VERSION } from '../../plugins/koobiq/scripts/lib/engine.mjs';
+import { TOOL_VERSION } from '../../plugins/koobiq-react/scripts/lib/engine.mjs';
 import { checkPluginVersion } from '../../scripts/check-plugin-version.mjs';
 
 import { PLUGIN_ROOT } from './helpers.mjs';
@@ -43,7 +43,7 @@ describe('plugin version', () => {
         [
           'packages/components/src/index.ts',
           'tools/plugin-tests/core.test.mjs',
-          'plugins/koobiq/README.md',
+          'plugins/koobiq-react/README.md',
         ],
         '1.0.0',
         '1.0.0'
@@ -54,7 +54,7 @@ describe('plugin version', () => {
 
   test('a released change without a bump fails', () => {
     const problems = check(
-      ['plugins/koobiq/skills/review/SKILL.md'],
+      ['plugins/koobiq-react/skills/review/SKILL.md'],
       '1.0.0',
       '1.0.0'
     );
@@ -64,7 +64,7 @@ describe('plugin version', () => {
   });
 
   test('a bump needs its changelog section', () => {
-    const changed = ['plugins/koobiq/lint/koobiq-core.mjs'];
+    const changed = ['plugins/koobiq-react/lint/koobiq-core.mjs'];
 
     assert.deepEqual(
       check(changed, '1.0.0', '1.1.0', '# Changelog\n\n## 1.1.0\n\n- New.\n'),
@@ -79,12 +79,12 @@ describe('plugin version', () => {
 
   test('the first release only needs a version and its section', () => {
     assert.deepEqual(
-      check(['plugins/koobiq/.claude-plugin/plugin.json'], null, '1.0.0'),
+      check(['plugins/koobiq-react/.claude-plugin/plugin.json'], null, '1.0.0'),
       []
     );
 
     assert.match(
-      check(['plugins/koobiq/agents/reviewer.md'], null, undefined)[0],
+      check(['plugins/koobiq-react/agents/reviewer.md'], null, undefined)[0],
       /needs a "version"/
     );
   });

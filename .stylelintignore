@@ -10,4 +10,4 @@ test-results/
 templates/nextjs/template
 templates/vite/template
 tools/plugin-tests/fixtures/
-plugins/koobiq/evals/
+plugins/koobiq-react/evals/

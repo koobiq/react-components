@@ -10,7 +10,7 @@ import {
   componentDocsId,
   isHashedClassName,
   loadDsKnowledge,
-} from '../../plugins/koobiq/lint/koobiq-core.mjs';
+} from '../../plugins/koobiq-react/lint/koobiq-core.mjs';
 
 import { REPO_ROOT, check } from './helpers.mjs';
 

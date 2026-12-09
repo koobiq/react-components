@@ -4,4 +4,4 @@ tools/public_api_guard/
 .husky/_/
 next-env.d.ts
 tools/plugin-tests/fixtures/
-plugins/koobiq/evals/
+plugins/koobiq-react/evals/

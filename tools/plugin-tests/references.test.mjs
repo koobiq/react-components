@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 
-import { RULES } from '../../plugins/koobiq/lint/koobiq-core.mjs';
+import { RULES } from '../../plugins/koobiq-react/lint/koobiq-core.mjs';
 
 import { PLUGIN_ROOT, REPO_ROOT } from './helpers.mjs';
 

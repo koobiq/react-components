@@ -8,7 +8,7 @@ import {
   applySetup,
   installCommand,
   planSetup,
-} from '../../plugins/koobiq/scripts/setup-lint.mjs';
+} from '../../plugins/koobiq-react/scripts/setup-lint.mjs';
 
 const project = (files) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'koobiq-lint-'));

@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, test } from 'node:test';
 
-import { TOOL_VERSION } from '../../plugins/koobiq/scripts/lib/engine.mjs';
+import { TOOL_VERSION } from '../../plugins/koobiq-react/scripts/lib/engine.mjs';
 
 import { CLI, REPO_TYPESCRIPT, makeApp } from './helpers.mjs';
 

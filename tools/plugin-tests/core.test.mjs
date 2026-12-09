@@ -15,7 +15,7 @@ import {
   loadKnowledge,
   parseColor,
   scanDeprecatedMembers,
-} from '../../plugins/koobiq/lint/koobiq-core.mjs';
+} from '../../plugins/koobiq-react/lint/koobiq-core.mjs';
 
 import { makeApp } from './helpers.mjs';
 

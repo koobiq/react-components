@@ -9,8 +9,8 @@ import {
   diffApi,
   gatherUpgrade,
   parseChangelog,
-} from '../../plugins/koobiq/scripts/koobiq-upgrade.mjs';
-import { sha1 } from '../../plugins/koobiq/scripts/lib/util.mjs';
+} from '../../plugins/koobiq-react/scripts/koobiq-upgrade.mjs';
+import { sha1 } from '../../plugins/koobiq-react/scripts/lib/util.mjs';
 
 import { makeApp } from './helpers.mjs';
 

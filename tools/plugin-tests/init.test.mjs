@@ -9,7 +9,7 @@ import {
   mergeSettings,
   planInit,
   renderBlock,
-} from '../../plugins/koobiq/scripts/init-agents.mjs';
+} from '../../plugins/koobiq-react/scripts/init-agents.mjs';
 
 const BLOCK = [
   '<!-- koobiq:begin v1 -->',
@@ -76,6 +76,30 @@ describe('init-agents', () => {
     }
   });
 
+  test('--share drops the plugin id from before the rename', () => {
+    const root = tempRoot();
+
+    try {
+      fs.mkdirSync(path.join(root, '.claude'));
+
+      fs.writeFileSync(
+        path.join(root, '.claude', 'settings.json'),
+        JSON.stringify({
+          enabledPlugins: { 'koobiq@koobiq-react': true, other: true },
+        })
+      );
+
+      const { plan } = planInit({ root, share: true });
+
+      assert.deepEqual(plan.settings.content.enabledPlugins, {
+        other: true,
+        'koobiq-react@koobiq-react': true,
+      });
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   test('--share merges the marketplace without overwriting settings', () => {
     const merged = mergeSettings(
       {
@@ -83,14 +107,14 @@ describe('init-agents', () => {
         enabledPlugins: { other: true },
       },
       {
-        enabledPlugins: { 'koobiq@koobiq-react': true },
+        enabledPlugins: { 'koobiq-react@koobiq-react': true },
         extraKnownMarketplaces: { 'koobiq-react': { source: {} } },
       }
     );
 
     assert.deepEqual(merged.enabledPlugins, {
       other: true,
-      'koobiq@koobiq-react': true,
+      'koobiq-react@koobiq-react': true,
     });
 
     assert.deepEqual(merged.permissions, { allow: ['Bash(npm test)'] });
@@ -104,7 +128,7 @@ describe('init-agents', () => {
       assert.equal(plan.settings.action, 'create');
 
       assert.equal(
-        plan.settings.content.enabledPlugins['koobiq@koobiq-react'],
+        plan.settings.content.enabledPlugins['koobiq-react@koobiq-react'],
         true
       );
 

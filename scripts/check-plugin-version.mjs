@@ -1,5 +1,5 @@
 // Checks that a change to the Claude Code plugin bumps its version and adds
-// a section to plugins/koobiq/CHANGELOG.md: users receive a plugin change
+// a section to plugins/koobiq-react/CHANGELOG.md: users receive a plugin change
 // only when the version in plugin.json changes.
 //
 // Usage: node scripts/check-plugin-version.mjs [base ref, default origin/main]
@@ -8,16 +8,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const PLUGIN_DIR = 'plugins/koobiq';
+const PLUGIN_DIR = 'plugins/koobiq-react';
 const MANIFEST = `${PLUGIN_DIR}/.claude-plugin/plugin.json`;
 const CHANGELOG = `${PLUGIN_DIR}/CHANGELOG.md`;
 const SEMVER_RE = /^(\d+)\.(\d+)\.(\d+)$/;
 
 // Files whose changes don't reach users: no release needed.
 const UNRELEASED = [
-  /^plugins\/koobiq\/evals\//,
-  /^plugins\/koobiq\/README\.md$/,
-  /^plugins\/koobiq\/CHANGELOG\.md$/,
+  /^plugins\/koobiq-react\/evals\//,
+  /^plugins\/koobiq-react\/README\.md$/,
+  /^plugins\/koobiq-react\/CHANGELOG\.md$/,
 ];
 
 export function compareVersions(a, b) {
