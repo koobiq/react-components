@@ -1,19 +1,13 @@
 import type { Ref } from 'react';
 
 import type { DataAttributeProps } from '@koobiq/react-core';
-import type { VisualName, VisualSizeOf } from '@koobiq/visuals/types';
+import type { KbqVisualName } from '@koobiq/visuals/types';
 
-export type VisualProps<Name extends VisualName = VisualName> = {
+export type VisualProps = {
   /**
-   * Visual name from `@koobiq/visuals/types`.
+   * Visual Name from `@koobiq/visuals/types`, such as `empty_192`.
    */
-  name: Name;
-  /**
-   * Visual size from `@koobiq/visuals/types`. The file exists only when
-   * `visualCatalog` lists this size for `name`.
-   * @default 192
-   */
-  size?: VisualSizeOf<Name>;
+  name: KbqVisualName;
   /** Text alternative of the picture. */
   alt: string;
   /**
@@ -23,7 +17,7 @@ export type VisualProps<Name extends VisualName = VisualName> = {
   colorScheme?: 'light' | 'dark';
   /**
    * URL prefix of the served visual files. Without it, `VisualProvider` is
-   * used, which defaults to `assets/images`.
+   * used. There is no default path.
    */
   basePath?: string;
   /** Additional CSS classes. */

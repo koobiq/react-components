@@ -1,63 +1,56 @@
 'use client';
 
-import { forwardRef, type ForwardedRef, type ReactElement } from 'react';
+import { forwardRef, type ForwardedRef } from 'react';
 
 import { once } from '@koobiq/logger';
 import { clsx } from '@koobiq/react-core';
-import { isVisualPair } from '@koobiq/visuals/types';
-import type { VisualName, VisualSize } from '@koobiq/visuals/types';
+import {
+  kbqIsVisualName,
+  kbqVisualSizeByName,
+  type KbqVisualName,
+} from '@koobiq/visuals/types';
 
 import type { VisualProps } from './types';
 import { useColorScheme } from './useColorScheme';
 import s from './Visual.module.css';
 import { useVisualBasePath } from './VisualProvider';
 
-const DEFAULT_SIZE = 192;
-
 const visualFile = (
-  name: VisualName,
-  size: VisualSize,
+  name: KbqVisualName,
   colorScheme: 'light' | 'dark',
   basePath: string
-): { src: string; srcset: string } => {
-  const prefix = `${basePath.replace(/\/+$/, '')}/${colorScheme}/${name}_${size}`;
+): { src: string; srcset: string; size: number } => {
+  const prefix = `${basePath.replace(/\/+$/, '')}/${colorScheme}/${name}`;
   const src = `${prefix}.webp`;
 
-  return { src, srcset: `${src} 1x, ${prefix}@2x.webp 2x` };
+  return {
+    src,
+    srcset: `${src} 1x, ${prefix}@2x.webp 2x`,
+    size: kbqVisualSizeByName[name],
+  };
 };
 
-type VisualComponent = <Name extends VisualName>(
-  props: VisualProps<Name>
-) => ReactElement | null;
-
-const VisualRender = <Name extends VisualName>(
-  {
-    name,
-    size,
-    alt,
-    colorScheme,
-    basePath,
-    className,
-    ...other
-  }: VisualProps<Name>,
+const VisualRender = (
+  { name, alt, colorScheme, basePath, className, ...other }: VisualProps,
   ref: ForwardedRef<HTMLImageElement>
 ) => {
   const scheme = useColorScheme(colorScheme);
   const configuredBasePath = useVisualBasePath();
-  const resolvedSize = (size ?? DEFAULT_SIZE) as number;
+  const resolvedBasePath = basePath ?? configuredBasePath;
 
-  if (!isVisualPair(name, resolvedSize)) {
-    once.warn(`Visual: "${name}" has no file at size ${resolvedSize}.`);
+  if (!resolvedBasePath) {
+    once.warn('Visual: provide VisualProvider or set basePath.');
 
     return null;
   }
 
-  const picture = visualFile(
-    name,
-    resolvedSize as VisualSize,
-    scheme,
-    basePath ?? configuredBasePath
-  );
+  if (!kbqIsVisualName(name)) {
+    once.warn(`Visual: "${name}" is not in the catalog.`);
+
+    return null;
+  }
+
+  const picture = visualFile(name, scheme, resolvedBasePath);
 
   return (
     <img
@@ -65,10 +58,10 @@ const VisualRender = <Name extends VisualName>(
       ref={ref}
       alt={alt}
       className={clsx(s.base, className)}
-      height={resolvedSize}
+      height={picture.size}
       src={picture.src}
       srcSet={picture.srcset}
-      width={resolvedSize}
+      width={picture.size}
     />
   );
 };
@@ -76,11 +69,9 @@ const VisualRender = <Name extends VisualName>(
 /**
  * A library picture from `@koobiq/visuals` for the current color scheme.
  *
- * `name` and `size` select a file from `@koobiq/visuals/types`. A pair the
- * catalog does not list renders nothing.
+ * `name` is a Visual Name from `@koobiq/visuals/types`, such as `empty_192`.
+ * A name the catalog does not list renders nothing.
  */
-export const Visual = forwardRef(VisualRender) as VisualComponent & {
-  displayName?: string;
-};
+export const Visual = forwardRef(VisualRender);
 
 Visual.displayName = 'Visual';

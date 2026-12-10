@@ -2,7 +2,7 @@
 
 import { createContext, useContext, type ReactNode } from 'react';
 
-const VisualBasePathContext = createContext('assets/images');
+const VisualBasePathContext = createContext<string | null>(null);
 
 /**
  * Sets the URL prefix `Visual` uses when a picture does not pass its own
@@ -23,5 +23,5 @@ export const VisualProvider = ({
 
 VisualProvider.displayName = 'VisualProvider';
 
-export const useVisualBasePath = (): string =>
+export const useVisualBasePath = (): string | null =>
   useContext(VisualBasePathContext);
