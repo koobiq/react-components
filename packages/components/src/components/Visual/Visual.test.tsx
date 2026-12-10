@@ -1,6 +1,6 @@
 import { createRef } from 'react';
 
-import type { VisualSize } from '@koobiq/visuals/types';
+import type { KbqVisualName } from '@koobiq/visuals/types';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -16,8 +16,12 @@ describe('Visual', () => {
     });
   });
 
-  it('points the image at the light file by default', () => {
-    render(<Visual alt="No groups" name="empty" />);
+  it('points the image at the light file of the current color scheme', () => {
+    render(
+      <VisualProvider basePath="assets/images">
+        <Visual alt="No groups" name="empty_192" />
+      </VisualProvider>
+    );
 
     const img = screen.getByRole('img');
 
@@ -38,7 +42,11 @@ describe('Visual', () => {
       await Promise.resolve();
     });
 
-    render(<Visual alt="No groups" name="empty" />);
+    render(
+      <VisualProvider basePath="assets/images">
+        <Visual alt="No groups" name="empty_192" />
+      </VisualProvider>
+    );
 
     expect(screen.getByRole('img')).toHaveAttribute(
       'src',
@@ -46,31 +54,45 @@ describe('Visual', () => {
     );
   });
 
-  it('uses a pinned color scheme, size and base path', () => {
+  it('uses a pinned color scheme and base path', () => {
     const ref = createRef<HTMLImageElement>();
 
     render(
-      <VisualProvider basePath="https://koobiq.io/assets/images">
-        <Visual
-          ref={ref}
-          alt="Missing"
-          colorScheme="dark"
-          name="404"
-          size={256}
-        />
-      </VisualProvider>
+      <Visual
+        ref={ref}
+        alt="Missing"
+        basePath="https://koobiq.io/assets/images"
+        colorScheme="dark"
+        name="404_256"
+      />
     );
 
     expect(ref.current).toHaveAttribute(
       'src',
       'https://koobiq.io/assets/images/dark/404_256.webp'
     );
+
+    expect(ref.current).toHaveAttribute('width', '256');
   });
 
-  it('renders nothing and warns when the pair is not in the catalog', () => {
+  it('renders nothing and warns when the name is not in the catalog', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
-    render(<Visual alt="Empty" name="empty" size={128 as VisualSize} />);
+    render(
+      <VisualProvider basePath="assets/images">
+        <Visual alt="Empty" name={'empty_128' as KbqVisualName} />
+      </VisualProvider>
+    );
+
+    expect(screen.queryByRole('img')).toBeNull();
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it('renders nothing and warns when the base path is missing', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    render(<Visual alt="No groups" name="empty_192" />);
 
     expect(screen.queryByRole('img')).toBeNull();
     expect(warn).toHaveBeenCalled();

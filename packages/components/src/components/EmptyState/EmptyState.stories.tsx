@@ -6,7 +6,7 @@ import { FlexBox } from '../FlexBox';
 import { IconItem } from '../IconItem';
 import { Link } from '../Link';
 import { Typography } from '../Typography';
-import { Visual } from '../Visual';
+import { Visual, VisualProvider } from '../Visual';
 
 import { EmptyState } from './index';
 
@@ -118,7 +118,9 @@ export const WithIllustration: Story = {
   render: (args) => (
     <EmptyState size="big" {...args}>
       <EmptyState.Media>
-        <Visual name="empty" size={256} alt="No documents" />
+        <VisualProvider basePath="/assets/images">
+          <Visual name="empty_256" alt="No documents" />
+        </VisualProvider>
       </EmptyState.Media>
       <EmptyState.Title>No documents yet</EmptyState.Title>
       <EmptyState.Content style={{ whiteSpace: 'pre-line' }}>
