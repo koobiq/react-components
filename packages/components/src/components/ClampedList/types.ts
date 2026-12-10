@@ -4,6 +4,19 @@ import type { DataAttributeProps } from '@koobiq/react-core';
 
 import type { ClampedListTriggerProps } from './components';
 
+export const clampedListPropMode = ['count', 'overflow'] as const;
+
+export type ClampedListPropMode = (typeof clampedListPropMode)[number];
+
+export const clampedListPropOrientation = ['horizontal', 'vertical'] as const;
+
+export type ClampedListPropOrientation =
+  (typeof clampedListPropOrientation)[number];
+
+export const clampedListPropWrap = ['nowrap', 'wrap'] as const;
+
+export type ClampedListPropWrap = (typeof clampedListPropWrap)[number];
+
 export type ClampedListState<T> = {
   /** Items currently exposed to the render function. */
   visibleItems: T[];
@@ -11,6 +24,12 @@ export type ClampedListState<T> = {
   hiddenItemCount: number;
   /** Whether all items are currently visible. */
   isExpanded: boolean;
+  /**
+   * Whether each item of `items` is visible: all `true` when the list is
+   * expanded or the toggle threshold is not met. Otherwise the inverse of
+   * the hidden index set.
+   */
+  visibleMap: readonly boolean[];
 };
 
 export type ClampedListProps<T> = {
@@ -18,6 +37,24 @@ export type ClampedListProps<T> = {
   items: Iterable<T>;
   /** Renders the visible portion of the collection. */
   children: (state: ClampedListState<T>) => ReactNode;
+  /**
+   * Algorithm used to choose the visible part of a collapsed list. Count keeps
+   * the first `collapsedVisibleCount` items. Overflow measures the container
+   * and hides what does not fit: render every entry of `items`, each wrapped
+   * in `ClampedList.Item`, instead of `visibleItems`.
+   * @default 'count'
+   */
+  mode?: ClampedListPropMode;
+  /**
+   * Orientation of the list layout. Used by overflow measurement.
+   * @default 'horizontal'
+   */
+  orientation?: ClampedListPropOrientation;
+  /**
+   * Whether the list wraps onto multiple lines. Used by overflow measurement.
+   * @default 'nowrap'
+   */
+  wrap?: ClampedListPropWrap;
   /**
    * Maximum number of visible items in the collapsed state.
    * @default 10

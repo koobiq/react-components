@@ -5,3 +5,12 @@
 .content {
   min-inline-size: 0;
 }
+
+.overflow > * {
+  flex-shrink: 0;
+}
+
+.overflowTrigger {
+  flex-shrink: 0;
+  margin-block-start: 0;
+}

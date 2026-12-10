@@ -42,6 +42,25 @@ expansion.
 
 <Story of={Stories.CustomVisibility} />
 
+## Overflow-based collapse
+
+Unlike count-based collapse, the list hides items that do not fit the container.
+Use this when the list area can change width or height.
+
+Give the container a width, or a height for a vertical list: without a bound the
+component cannot detect overflow. A wrapping list (`wrap="wrap"`) needs a height
+bound, or a width bound for a vertical list.
+
+Render every entry of `items`, not `visibleItems`: the component measures all
+of them and hides the ones that do not fit. Wrap each one in `ClampedList.Item`
+with its index in `items` as `id`. If an id is missing or wrong, the Items
+collapse by count instead, in their order on the page. The component hides only
+`ClampedList.Item` elements: render `visibleItems` for anything else.
+
+The first paint has no container size, so it uses the count-based fallback.
+
+<Story of={Stories.Overflow} />
+
 ## Controlled expansion
 
 Use `isExpanded` with `onExpandedChange` when expansion state is owned by the

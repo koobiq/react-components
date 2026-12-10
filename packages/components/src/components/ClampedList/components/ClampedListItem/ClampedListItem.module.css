@@ -1,0 +1,11 @@
+.base {
+  flex-shrink: 0;
+}
+
+/*
+ * Neither a caller's display rule nor an inline display style may reveal an
+ * item hidden by the overflow fit: `!important` also beats the inline style.
+ */
+.base[hidden] {
+  display: none !important;
+}

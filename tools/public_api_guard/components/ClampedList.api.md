@@ -7,16 +7,41 @@
 import type { ButtonProps } from '@koobiq/react-primitives';
 import type { ComponentPropsWithRef } from 'react';
 import type { DataAttributeProps } from '@koobiq/react-core';
-import { JSX } from 'react/jsx-runtime';
+import { ForwardRefExoticComponent } from 'react';
+import { ReactElement } from 'react';
 import type { ReactNode } from 'react';
+import { RefAttributes } from 'react';
 
 // @public
-export function ClampedList<T>(input: ClampedListProps<T>): JSX.Element;
+export const ClampedList: (<T>(props: ClampedListProps<T>) => ReactElement) & {
+    Item: ForwardRefExoticComponent<ClampedListItemProps & RefAttributes<HTMLSpanElement>>;
+};
+
+// @public (undocumented)
+export type ClampedListItemProps = Omit<ComponentPropsWithRef<'span'>, 'id'> & DataAttributeProps & {
+    id: number;
+    children?: ReactNode;
+};
+
+// @public (undocumented)
+export type ClampedListPropMode = (typeof clampedListPropMode)[number];
+
+// @public (undocumented)
+export const clampedListPropMode: readonly ["count", "overflow"];
+
+// @public (undocumented)
+export type ClampedListPropOrientation = (typeof clampedListPropOrientation)[number];
+
+// @public (undocumented)
+export const clampedListPropOrientation: readonly ["horizontal", "vertical"];
 
 // @public (undocumented)
 export type ClampedListProps<T> = {
     items: Iterable<T>;
     children: (state: ClampedListState<T>) => ReactNode;
+    mode?: ClampedListPropMode;
+    orientation?: ClampedListPropOrientation;
+    wrap?: ClampedListPropWrap;
     collapsedVisibleCount?: number;
     hiddenThreshold?: number;
     isExpanded?: boolean;
@@ -34,10 +59,17 @@ export type ClampedListProps<T> = {
 };
 
 // @public (undocumented)
+export type ClampedListPropWrap = (typeof clampedListPropWrap)[number];
+
+// @public (undocumented)
+export const clampedListPropWrap: readonly ["nowrap", "wrap"];
+
+// @public (undocumented)
 export type ClampedListState<T> = {
     visibleItems: T[];
     hiddenItemCount: number;
     isExpanded: boolean;
+    visibleMap: readonly boolean[];
 };
 
 // @public (undocumented)
