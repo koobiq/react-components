@@ -5,6 +5,9 @@
     "name": "Koobiq",
     "url": "https://github.com/koobiq"
   },
+  "renames": {
+    "koobiq": "koobiq-react"
+  },
   "plugins": [
     {
       "name": "koobiq-react",
