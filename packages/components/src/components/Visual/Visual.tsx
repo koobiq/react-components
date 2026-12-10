@@ -4,16 +4,15 @@ import { forwardRef, type ForwardedRef } from 'react';
 
 import { once } from '@koobiq/logger';
 import { clsx } from '@koobiq/react-core';
-import {
-  kbqIsVisualName,
-  kbqVisualSizeByName,
-  type KbqVisualName,
-} from '@koobiq/visuals/types';
+import { kbqVisualSizeByName, type KbqVisualName } from '@koobiq/visuals/types';
 
 import type { VisualProps } from './types';
 import { useColorScheme } from './useColorScheme';
 import s from './Visual.module.css';
 import { useVisualBasePath } from './VisualProvider';
+
+const isCatalogName = (name: string): name is KbqVisualName =>
+  Object.hasOwn(kbqVisualSizeByName, name);
 
 const visualFile = (
   name: KbqVisualName,
@@ -44,7 +43,7 @@ const VisualRender = (
     return null;
   }
 
-  if (!kbqIsVisualName(name)) {
+  if (!isCatalogName(name)) {
     once.warn(`Visual: "${name}" is not in the catalog.`);
 
     return null;
