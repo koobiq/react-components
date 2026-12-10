@@ -2,7 +2,7 @@
 
 Notes for maintainers. The user guide is [docs/13-claude-code-plugin.mdx](../../docs/13-claude-code-plugin.mdx), published at https://react.koobiq.io/?path=/docs/ai-claude-code-plugin--docs.
 
-The plugin reviews **product code** that uses `@koobiq/react-components`; it is not a reviewer for this repository. The marketplace (`koobiq-react`) is [.claude-plugin/marketplace.json](../../.claude-plugin/marketplace.json) at the repository root.
+The plugin reviews **product code** that uses `@koobiq/react-components`; it is not a reviewer for this repository. The marketplace (`koobiq`) is [.claude-plugin/marketplace.json](../../.claude-plugin/marketplace.json) at the repository root.
 
 ## Layout
 

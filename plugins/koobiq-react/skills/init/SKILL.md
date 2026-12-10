@@ -44,7 +44,7 @@ it idempotent and preserves the project's exceptions list.
    Present the setup findings; offer fixes only when the user asks.
 
 6. **`--share`.** The plan includes `.claude/settings.json` with the Koobiq
-   marketplace and `koobiq-react@koobiq-react` enabled. Teammates get the plugin
+   marketplace and `koobiq-react@koobiq` enabled. Teammates get the plugin
    after they trust the folder. Existing settings are kept; confirm before
    writing.
 

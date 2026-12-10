@@ -123,7 +123,8 @@ export function renderBlock(existing, blockTemplate) {
   return { action: text === existing ? 'unchanged' : 'update', text };
 }
 
-const LEGACY_PLUGIN_ID = 'koobiq@koobiq-react';
+const LEGACY_PLUGIN_IDS = ['koobiq@koobiq-react', 'koobiq-react@koobiq-react'];
+const LEGACY_MARKETPLACE_NAME = 'koobiq-react';
 
 const isObject = (value) =>
   value && typeof value === 'object' && !Array.isArray(value);
@@ -210,9 +211,22 @@ export function planInit({ root, target: explicit, share = false }) {
 
     const merged = mergeSettings(current, JSON.parse(read(SNIPPET_FILE)));
 
-    // The plugin was named `koobiq` before 2.0.0; that id no longer resolves.
-    if (isObject(merged.enabledPlugins))
-      delete merged.enabledPlugins[LEGACY_PLUGIN_ID];
+    if (isObject(merged.enabledPlugins)) {
+      for (const pluginId of LEGACY_PLUGIN_IDS) {
+        delete merged.enabledPlugins[pluginId];
+      }
+    }
+
+    if (isObject(merged.extraKnownMarketplaces)) {
+      const legacy = merged.extraKnownMarketplaces[LEGACY_MARKETPLACE_NAME];
+
+      if (
+        legacy?.source?.source === 'github' &&
+        legacy.source.repo === 'koobiq/react-components'
+      ) {
+        delete merged.extraKnownMarketplaces[LEGACY_MARKETPLACE_NAME];
+      }
+    }
 
     const output = `${JSON.stringify(merged, null, 2)}\n`;
 

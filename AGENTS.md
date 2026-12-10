@@ -45,7 +45,7 @@ Selected paths. The root also holds the lint, format, commit, and deploy configs
 │           └── code-block.ts          # `@koobiq/react-components/code-block` entry
 ├── docs/                              # Guide MDX pages rendered in Storybook (numeric prefix sets the order)
 ├── .storybook/                        # Storybook config, MDX doc blocks (Meta, Story, Props, Status, Alert), decorators
-├── .claude-plugin/                    # Claude Code plugin marketplace `koobiq-react` (for product teams)
+├── .claude-plugin/                    # Claude Code plugin marketplace `koobiq` (for product teams)
 ├── plugins/koobiq-react/              # The `koobiq-react` Claude Code plugin: reviewer agent, skills, checker, lint preset
 ├── tools/
 │   ├── api-extractor/                 # Public API guard runner + config.json (guarded components/packages)

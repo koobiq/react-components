@@ -1,6 +1,6 @@
 # Changelog
 
-Releases of the `koobiq` Claude Code plugin. The plugin is versioned on its own, apart from `@koobiq/react-components`: users receive a change only when `version` in `.claude-plugin/plugin.json` changes.
+Releases of the `koobiq-react` Claude Code plugin. The plugin is versioned on its own, apart from `@koobiq/react-components`: users receive a change only when `version` in `.claude-plugin/plugin.json` changes.
 
 A pull request that changes what users get (skills, the agent, scripts, the lint preset) bumps `version` and adds a section here; CI checks both. Tests, fixtures, the README and this file don't need a bump.
 
@@ -10,9 +10,9 @@ A pull request that changes what users get (skills, the agent, scripts, the lint
 
 ## 2.0.0
 
-The plugin is renamed from `koobiq` to `koobiq-react`, so its name no longer clashes with the Koobiq MCP server in plugin and skill galleries. Every command and agent moves to the new prefix: `/koobiq-react:review`, `/koobiq-react:upgrade`, `/koobiq-react:setup-lint`, `/koobiq-react:init`, `koobiq-react:reviewer` and `koobiq-react:guidelines`.
+The plugin is renamed from `koobiq` to `koobiq-react`, so its name no longer clashes with the Koobiq MCP server in plugin and skill galleries. The marketplace is renamed from `koobiq-react` to `koobiq`. Every command and agent moves to the new prefix: `/koobiq-react:review`, `/koobiq-react:upgrade`, `/koobiq-react:setup-lint`, `/koobiq-react:init`, `koobiq-react:reviewer` and `koobiq-react:guidelines`.
 
-To move over, run `/plugin uninstall koobiq@koobiq-react`, then `/plugin marketplace update koobiq-react` and `/plugin install koobiq-react@koobiq-react`. A team that shares the plugin in `.claude/settings.json` re-runs `/koobiq-react:init --share`, which replaces the old `koobiq@koobiq-react` entry. The `.koobiq/` lint preset and the `AGENTS.md` block keep working; re-run `/koobiq-react:init` to update the command names in the block.
+To move a personal installation over, uninstall `koobiq@koobiq-react`, remove the old `koobiq-react` marketplace, add `koobiq/react-components` again and install `koobiq-react@koobiq`. A team that shares the plugin in `.claude/settings.json` re-runs `/koobiq-react:init --share`, which replaces the old plugin entries, removes the legacy marketplace registration and updates the command names in the `AGENTS.md` block. The `.koobiq/` lint preset keeps working.
 
 - The plugin has a listing icon, `.claude-plugin/icon.png`.
 - Tests and fixtures moved out of the plugin to `tools/plugin-tests/` in the repository. The installed plugin no longer carries them, and a marketplace added with `--sparse .claude-plugin plugins` no longer downloads them; the default marketplace clone still has the whole repository.

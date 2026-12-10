@@ -76,7 +76,7 @@ describe('init-agents', () => {
     }
   });
 
-  test('--share drops the plugin id from before the rename', () => {
+  test('--share migrates the plugin and marketplace from before 2.0.0', () => {
     const root = tempRoot();
 
     try {
@@ -85,16 +85,80 @@ describe('init-agents', () => {
       fs.writeFileSync(
         path.join(root, '.claude', 'settings.json'),
         JSON.stringify({
-          enabledPlugins: { 'koobiq@koobiq-react': true, other: true },
+          enabledPlugins: {
+            'koobiq@koobiq-react': true,
+            'koobiq-react@koobiq-react': true,
+            other: true,
+          },
+          extraKnownMarketplaces: {
+            'koobiq-react': {
+              source: { source: 'github', repo: 'koobiq/react-components' },
+            },
+            other: { source: { source: 'github', repo: 'example/other' } },
+          },
+        })
+      );
+
+      const { plan, text } = planInit({ root, share: true });
+
+      assert.deepEqual(plan.settings.content.enabledPlugins, {
+        other: true,
+        'koobiq-react@koobiq': true,
+      });
+
+      assert.deepEqual(
+        Object.keys(plan.settings.content.extraKnownMarketplaces).sort(),
+        ['koobiq', 'other']
+      );
+
+      assert.equal(
+        plan.settings.content.extraKnownMarketplaces.koobiq.source.repo,
+        'koobiq/react-components'
+      );
+
+      fs.writeFileSync(path.join(root, plan.target), text);
+
+      fs.writeFileSync(
+        path.join(root, '.claude', 'settings.json'),
+        plan.settingsText
+      );
+
+      const second = planInit({ root, share: true }).plan;
+      assert.equal(second.action, 'unchanged');
+      assert.equal(second.settings.action, 'unchanged');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test('--share keeps an unrelated marketplace under the former name', () => {
+    const root = tempRoot();
+
+    const unrelated = {
+      source: { source: 'github', repo: 'example/not-koobiq' },
+    };
+
+    try {
+      fs.mkdirSync(path.join(root, '.claude'));
+
+      fs.writeFileSync(
+        path.join(root, '.claude', 'settings.json'),
+        JSON.stringify({
+          extraKnownMarketplaces: { 'koobiq-react': unrelated },
         })
       );
 
       const { plan } = planInit({ root, share: true });
 
-      assert.deepEqual(plan.settings.content.enabledPlugins, {
-        other: true,
-        'koobiq-react@koobiq-react': true,
-      });
+      assert.deepEqual(
+        plan.settings.content.extraKnownMarketplaces['koobiq-react'],
+        unrelated
+      );
+
+      assert.equal(
+        plan.settings.content.extraKnownMarketplaces.koobiq.source.repo,
+        'koobiq/react-components'
+      );
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
@@ -107,14 +171,14 @@ describe('init-agents', () => {
         enabledPlugins: { other: true },
       },
       {
-        enabledPlugins: { 'koobiq-react@koobiq-react': true },
-        extraKnownMarketplaces: { 'koobiq-react': { source: {} } },
+        enabledPlugins: { 'koobiq-react@koobiq': true },
+        extraKnownMarketplaces: { koobiq: { source: {} } },
       }
     );
 
     assert.deepEqual(merged.enabledPlugins, {
       other: true,
-      'koobiq-react@koobiq-react': true,
+      'koobiq-react@koobiq': true,
     });
 
     assert.deepEqual(merged.permissions, { allow: ['Bash(npm test)'] });
@@ -128,14 +192,13 @@ describe('init-agents', () => {
       assert.equal(plan.settings.action, 'create');
 
       assert.equal(
-        plan.settings.content.enabledPlugins['koobiq-react@koobiq-react'],
+        plan.settings.content.enabledPlugins['koobiq-react@koobiq'],
         true
       );
 
       // Teammates clone only the marketplace and the plugin, not the DS repo.
       assert.deepEqual(
-        plan.settings.content.extraKnownMarketplaces['koobiq-react'].source
-          .sparsePaths,
+        plan.settings.content.extraKnownMarketplaces.koobiq.source.sparsePaths,
         ['.claude-plugin', 'plugins']
       );
     } finally {
