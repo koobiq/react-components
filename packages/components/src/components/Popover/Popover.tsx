@@ -36,7 +36,14 @@ const PopoverComponent = forwardRef<ComponentRef<'div'>, PopoverProps>(
       ...other,
     });
 
-    return <PopoverInner popoverRef={ref} {...other} state={state} />;
+    return (
+      <PopoverInner
+        popoverRef={ref}
+        {...other}
+        state={state}
+        enableSmallTriggerOffset
+      />
+    );
   }
 );
 

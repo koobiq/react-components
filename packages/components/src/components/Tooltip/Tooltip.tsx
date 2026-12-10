@@ -1,6 +1,6 @@
 'use client';
 
-import { type ComponentRef, forwardRef, useRef } from 'react';
+import { type ComponentRef, forwardRef, useCallback, useRef } from 'react';
 
 import { deprecate } from '@koobiq/logger';
 import {
@@ -9,7 +9,6 @@ import {
   useLocale,
   mergeProps,
   useBoolean,
-  useMultiRef,
   type FocusableElement,
 } from '@koobiq/react-core';
 import {
@@ -22,6 +21,10 @@ import {
 import { Transition } from 'react-transition-group';
 
 import { useOverlayArrowStyle } from '../../hooks/useOverlayArrowStyle';
+import {
+  SMALL_TRIGGER_ARROW_BOUNDARY_OFFSET,
+  useSmallTriggerOverlayOffset,
+} from '../../hooks/useSmallTriggerOverlayOffset';
 import { utilClasses } from '../../styles/utility';
 
 import s from './Tooltip.module.css';
@@ -35,7 +38,7 @@ export const Tooltip = forwardRef<TooltipRef, TooltipProps>((props, ref) => {
     // Boolean props should default to `false`. This default is kept for compatibility.
     hideArrow = true,
     placement: placementProp = 'top',
-    arrowBoundaryOffset = 16,
+    arrowBoundaryOffset: arrowBoundaryOffsetProp,
     closeDelay = 120,
     delay = 120,
     isDisabled: isDisabledProp,
@@ -45,7 +48,7 @@ export const Tooltip = forwardRef<TooltipRef, TooltipProps>((props, ref) => {
     control,
     children,
     anchorRef,
-    crossOffset,
+    crossOffset: crossOffsetProp,
     defaultOpen,
     onOpenChange,
     portalContainer,
@@ -89,7 +92,6 @@ export const Tooltip = forwardRef<TooltipRef, TooltipProps>((props, ref) => {
 
   const domRef = useDOMRef<ComponentRef<'div'>>(ref);
   const controlRef = useRef<FocusableElement>(null);
-  const controlRefCallback = useMultiRef([controlRef]);
   const targetRef = anchorRef || controlRef;
   const { direction } = useLocale();
 
@@ -112,6 +114,34 @@ export const Tooltip = forwardRef<TooltipRef, TooltipProps>((props, ref) => {
   const openState = state.isOpen;
 
   const [opened, { on, off }] = useBoolean(openState);
+
+  const {
+    isActive: isSmallTriggerActive,
+    smallTriggerOffset,
+    notifyTargetNode,
+  } = useSmallTriggerOverlayOffset({
+    direction,
+    isEnabled: showArrow,
+    isOpen: openState || opened,
+    placement: placementProp,
+    targetRef,
+  });
+
+  const controlRefCallback = useCallback(
+    (node: FocusableElement | null) => {
+      controlRef.current = node;
+      notifyTargetNode(node);
+    },
+    [notifyTargetNode]
+  );
+
+  const arrowBoundaryOffset = isSmallTriggerActive
+    ? (arrowBoundaryOffsetProp ?? SMALL_TRIGGER_ARROW_BOUNDARY_OFFSET)
+    : (arrowBoundaryOffsetProp ?? 16);
+
+  const crossOffset = isSmallTriggerActive
+    ? (crossOffsetProp ?? 0) + smallTriggerOffset
+    : crossOffsetProp;
 
   const { overlayProps, arrowProps, placement } = useOverlayPosition({
     offset,
@@ -142,6 +172,7 @@ export const Tooltip = forwardRef<TooltipRef, TooltipProps>((props, ref) => {
       className: clsx(
         s.base,
         s[variant],
+        isSmallTriggerActive && s.smallTrigger,
         utilClasses.typography['text-compact']
       ),
       ref: domRef,

@@ -250,6 +250,64 @@ export const Placement: Story = {
   },
 };
 
+export const SmallTrigger: Story = {
+  name: 'Small trigger',
+  render: (args) => {
+    const placements: TooltipPropPlacement[] = [
+      'top start',
+      'top end',
+      'bottom start',
+      'bottom end',
+      'start top',
+      'start bottom',
+      'end top',
+      'end bottom',
+    ];
+
+    return (
+      <FlexBox gap="xxl" wrap="wrap" alignItems="center">
+        {placements.map((placement) => (
+          <FlexBox
+            key={placement}
+            gap="s"
+            direction="column"
+            alignItems="center"
+          >
+            <Tooltip
+              delay={0}
+              closeDelay={0}
+              hideArrow={false}
+              placement={placement}
+              control={(props) => (
+                <button
+                  {...props}
+                  type="button"
+                  aria-label={placement}
+                  style={{
+                    inlineSize: 8,
+                    blockSize: 8,
+                    padding: 0,
+                    border: 0,
+                    borderRadius: '50%',
+                    backgroundColor: 'var(--kbq-background-theme)',
+                    cursor: 'pointer',
+                  }}
+                />
+              )}
+              {...args}
+            >
+              Arrow aligned to small trigger ({placement})
+            </Tooltip>
+            <Typography variant="text-compact" color="contrast-secondary">
+              {placement}
+            </Typography>
+          </FlexBox>
+        ))}
+      </FlexBox>
+    );
+  },
+};
+
 export const Offsets: Story = {
   render: function Render(args) {
     const [offset, setOffset] = useState<number>(50);

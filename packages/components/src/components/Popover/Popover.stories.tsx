@@ -186,6 +186,75 @@ export const Placement: Story = {
   },
 };
 
+export const SmallTrigger: Story = {
+  name: 'Small trigger',
+  render: function Render(args) {
+    const placements: PopoverPropPlacement[] = [
+      'top start',
+      'top end',
+      'bottom start',
+      'bottom end',
+      'start top',
+      'start bottom',
+      'end top',
+      'end bottom',
+    ];
+
+    const [openPlacement, setOpenPlacement] =
+      useState<PopoverPropPlacement | null>(null);
+
+    return (
+      <FlexBox gap="xxl" wrap="wrap" alignItems="center">
+        {placements.map((placement) => (
+          <FlexBox
+            key={placement}
+            gap="s"
+            direction="column"
+            alignItems="center"
+          >
+            <Popover
+              size="auto"
+              placement={placement}
+              hideCloseButton
+              isOpen={openPlacement === placement}
+              onOpenChange={(open) => setOpenPlacement(open ? placement : null)}
+              control={({ ref }) => (
+                <button
+                  ref={ref}
+                  type="button"
+                  aria-label={placement}
+                  onClick={() =>
+                    setOpenPlacement((current) =>
+                      current === placement ? null : placement
+                    )
+                  }
+                  style={{
+                    inlineSize: 8,
+                    blockSize: 8,
+                    padding: 0,
+                    border: 0,
+                    borderRadius: '50%',
+                    backgroundColor: 'var(--kbq-background-theme)',
+                    cursor: 'pointer',
+                  }}
+                />
+              )}
+              {...args}
+            >
+              <Popover.Body>
+                Arrow aligned to small trigger ({placement})
+              </Popover.Body>
+            </Popover>
+            <Typography variant="text-compact" color="contrast-secondary">
+              {placement}
+            </Typography>
+          </FlexBox>
+        ))}
+      </FlexBox>
+    );
+  },
+};
+
 export const ControlledOpen: Story = {
   name: 'Controlled open',
   render: function Render(args) {
