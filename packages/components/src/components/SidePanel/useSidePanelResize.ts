@@ -233,8 +233,15 @@ export function useSidePanelResize(
       return;
     }
 
-    setManaged(false);
-    const preset = clamp(presetWidth(size));
+    const unmanagedPreset = presetWidth(size);
+    const preset = clamp(unmanagedPreset);
+
+    if (preset !== unmanagedPreset) {
+      setManaged(true);
+      setPanelWidth(preset);
+    } else {
+      setManaged(false);
+    }
 
     onResize?.(preset);
   }, [

@@ -1,6 +1,6 @@
 'use client';
 
-import { forwardRef } from 'react';
+import { forwardRef, useEffect, useState } from 'react';
 
 import { deprecate } from '@koobiq/logger';
 import {
@@ -83,6 +83,19 @@ const SidePanelComponent = forwardRef<SidePanelRef, SidePanelProps>(
     const { direction } = useLocale();
     const isRtl = direction === 'rtl';
 
+    const [viewportWidth, setViewportWidth] = useState(() =>
+      typeof window === 'undefined' ? undefined : window.innerWidth
+    );
+
+    useEffect(() => {
+      const update = () => setViewportWidth(window.innerWidth);
+
+      update();
+      window.addEventListener('resize', update);
+
+      return () => window.removeEventListener('resize', update);
+    }, []);
+
     const { managed, resizableProps, handleProps } = useSidePanelResize({
       isResizable,
       size,
@@ -92,8 +105,7 @@ const SidePanelComponent = forwardRef<SidePanelRef, SidePanelProps>(
       defaultWidth,
       minWidth,
       maxWidth,
-      viewportWidth:
-        typeof window === 'undefined' ? undefined : window.innerWidth,
+      viewportWidth,
       onResize,
       onResizeStart,
       onResizeEnd,
@@ -223,7 +235,9 @@ const SidePanelComponent = forwardRef<SidePanelRef, SidePanelProps>(
                   data-managed-width={isResizable && managed ? true : undefined}
                 >
                   <Dialog {...dialogProps} />
-                  {isResizable && <Resizable.Handle {...resizerProps} />}
+                  {isResizable && (
+                    <Resizable.Handle disableKeyboardResize {...resizerProps} />
+                  )}
                 </Resizable>
               </div>
             </Overlay>

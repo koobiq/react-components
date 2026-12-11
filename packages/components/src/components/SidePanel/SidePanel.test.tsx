@@ -1,4 +1,4 @@
-import { createRef, useState } from 'react';
+import { createRef } from 'react';
 
 import type * as ReactCore from '@koobiq/react-core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
@@ -34,26 +34,6 @@ vi.mock('@koobiq/react-core', async () => {
     }),
   };
 });
-
-function ControlledWidthSidePanel({
-  onResize,
-  ...props
-}: Omit<SidePanelProps, 'width' | 'onResize'> & {
-  onResize: (width: number) => void;
-}) {
-  const [width, setWidth] = useState(640);
-
-  return (
-    <SidePanel
-      {...props}
-      width={width}
-      onResize={(nextWidth) => {
-        setWidth(nextWidth);
-        onResize(nextWidth);
-      }}
-    />
-  );
-}
 
 describe('SidePanel', () => {
   beforeEach(() => {
@@ -464,7 +444,7 @@ describe('SidePanel', () => {
       expect(separator).toHaveAttribute('aria-valuemax', '960');
     });
 
-    it('resumes keyboard resize from the preset after double-click reset', () => {
+    it('keeps the handle out of the tab order and ignores arrow keys', () => {
       const onResize = vi.fn();
 
       render(
@@ -479,51 +459,35 @@ describe('SidePanel', () => {
 
       const separator = screen.getByRole('separator');
 
-      act(() => {
-        fireEvent.keyDown(separator, { key: 'ArrowLeft' });
-      });
-
-      expect(onResize).toHaveBeenLastCalledWith(641);
-
-      act(() => {
-        fireEvent.doubleClick(separator);
-      });
-
-      expect(onResize).toHaveBeenLastCalledWith(640);
+      expect(separator).toHaveAttribute('tabindex', '-1');
 
       act(() => {
         fireEvent.keyDown(separator, { key: 'ArrowLeft' });
+        fireEvent.keyDown(separator, { key: 'ArrowLeft', shiftKey: true });
       });
 
-      expect(onResize).toHaveBeenLastCalledWith(641);
+      expect(onResize).not.toHaveBeenCalled();
     });
 
-    it('moves a controlled panel by one pixel and by ten with Shift', () => {
+    it('returns to the size preset on double-click', () => {
       const onResize = vi.fn();
 
       render(
-        <ControlledWidthSidePanel
+        <SidePanel
           {...baseProps}
           isOpen
           isResizable
           placement="end"
+          defaultWidth={700}
           onResize={onResize}
         />
       );
 
-      const separator = screen.getByRole('separator');
-
       act(() => {
-        fireEvent.keyDown(separator, { key: 'ArrowLeft' });
+        fireEvent.doubleClick(screen.getByRole('separator'));
       });
 
-      expect(onResize).toHaveBeenLastCalledWith(641);
-
-      act(() => {
-        fireEvent.keyDown(separator, { key: 'ArrowLeft', shiftKey: true });
-      });
-
-      expect(onResize).toHaveBeenLastCalledWith(651);
+      expect(onResize).toHaveBeenLastCalledWith(700);
     });
 
     it('applies a controlled width and keeps the panel absolutely positioned', () => {
@@ -544,6 +508,30 @@ describe('SidePanel', () => {
       expect(panel.className).toContain(panelStyles.panel);
     });
 
+    it('re-clamps a managed width when the viewport shrinks', () => {
+      vi.stubGlobal('innerWidth', 1200);
+
+      render(
+        <SidePanel
+          {...baseProps}
+          isOpen
+          isResizable
+          defaultWidth={900}
+          slotProps={{ panel: { 'data-testid': 'panel' } }}
+        />
+      );
+
+      expect(screen.getByTestId('panel')).toHaveStyle({ width: '900px' });
+
+      act(() => {
+        vi.stubGlobal('innerWidth', 500);
+        fireEvent(window, new Event('resize'));
+      });
+
+      expect(screen.getByTestId('panel')).toHaveStyle({ width: '500px' });
+      vi.unstubAllGlobals();
+    });
+
     it('keeps the size preset when width is set but the panel is not resizable', () => {
       render(
         <SidePanel
@@ -562,18 +550,7 @@ describe('SidePanel', () => {
       expect(panel.style.width).toBe('');
     });
 
-    it('passes undefined viewportWidth when window is undefined (SSR)', () => {
-      vi.stubGlobal('window', undefined);
-
-      try {
-        const guardedViewportWidth =
-          typeof window === 'undefined' ? undefined : window.innerWidth;
-
-        expect(guardedViewportWidth).toBeUndefined();
-      } finally {
-        vi.unstubAllGlobals();
-      }
-
+    it('passes the current viewport width into the resize hook', () => {
       const hookSpy = vi.spyOn(useSidePanelResizeModule, 'useSidePanelResize');
 
       render(<SidePanel {...baseProps} />);
@@ -581,8 +558,7 @@ describe('SidePanel', () => {
       try {
         expect(hookSpy).toHaveBeenCalledWith(
           expect.objectContaining({
-            viewportWidth:
-              typeof window === 'undefined' ? undefined : window.innerWidth,
+            viewportWidth: window.innerWidth,
           })
         );
       } finally {

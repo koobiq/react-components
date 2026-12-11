@@ -86,9 +86,11 @@ The `size` prop sets the width of the side panel.
 
 ## Resizing
 
-`isResizable` shows a handle on the inner edge. The width starts at `size` and stays between `minWidth` and `maxWidth`, which default to 400 and 960, and within the viewport. Double-click returns it to `size`, or to `width` / `defaultWidth` when one of those was passed.
+`isResizable` shows a handle on the inner edge. Until the first drag, the width is the `size` preset, even if that value sits outside `minWidth` / `maxWidth`. Passing `width` or `defaultWidth` overrides `size` from the start (`size="small"` with `defaultWidth={600}` opens at 600px).
 
-The component does not store the width. Read it from `onResize` and pass it back through `width` on the next visit.
+After a drag, the width stays between `minWidth` and `maxWidth` (400 and 960 by default) and within the viewport. Double-click restores the width from mount: `width` or `defaultWidth` if one was passed, otherwise the current `size` preset. A later change to controlled `width` does not change that restore target. `onResetResize` can return a different width.
+
+The component does not store the width. An uncontrolled panel keeps the dragged width while it is mounted. A controlled `width` only moves if you set it from `onResize` on each change; saving that value for the next visit does not resize the current drag.
 
 <Story of={Stories.Resizable} />
 

@@ -196,6 +196,28 @@ describe('useSidePanelResize', () => {
     expect(result.current.resizableProps.size).toEqual({ width: 500 });
   });
 
+  it('keeps a bounded reset width when the size preset is outside maxWidth', () => {
+    const onResize = vi.fn();
+
+    const { result } = renderHook(() =>
+      useSidePanelResize({
+        isResizable: true,
+        size: 'large',
+        maxWidth: 500,
+        viewportWidth: 1200,
+        onResize,
+      })
+    );
+
+    act(() => result.current.resizableProps.onResize(sizeOf(450)));
+    act(() => result.current.handleProps.onDoubleClick());
+
+    expect(result.current.managed).toBe(true);
+    expect(result.current.width).toBe(500);
+    expect(result.current.resizableProps.size).toEqual({ width: 500 });
+    expect(onResize).toHaveBeenLastCalledWith(500);
+  });
+
   it('resets to the current size preset after size changes', () => {
     const onResize = vi.fn();
 
