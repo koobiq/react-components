@@ -286,7 +286,26 @@ With auto-update on, a new version installs in the background, and the next sess
 
 Then run `/reload-plugins` or start a new session. From your shell, `claude plugin update koobiq-react@koobiq` does the same.
 
-To stay on the plugin as it was at a Koobiq React release, add the marketplace at that release tag, for example `/plugin marketplace add koobiq/react-components#0.38.0`, or set `"ref": "0.38.0"` in the `source` of the team settings. Remove and add the marketplace again to follow the latest version.
+To stay on the plugin as it was at a Koobiq React release, add the marketplace at that release tag. Tags **before 2.0.0** (for example `0.38.0`) still use marketplace `koobiq-react` and plugin `koobiq@koobiq-react`:
+
+```text
+/plugin marketplace add koobiq/react-components#0.38.0
+/plugin install koobiq@koobiq-react
+```
+
+In team settings pin that tag on the old marketplace name:
+
+```json
+"koobiq-react": {
+  "source": {
+    "source": "github",
+    "repo": "koobiq/react-components",
+    "ref": "0.38.0"
+  }
+}
+```
+
+From 2.0.0 the marketplace is `koobiq` and the plugin is `koobiq-react@koobiq`; set `"ref"` there instead. `/koobiq-react:init --share` does not copy a pinned `ref` — change it by hand. Remove and add the marketplace again to follow the latest version.
 
 To remove the plugin, run `/plugin uninstall koobiq-react@koobiq`. When the project's `.claude/settings.json` enables it, Claude Code asks whether to disable it for you or to remove it for everyone.
 
@@ -303,7 +322,7 @@ Before version 2.0.0 the plugin was named `koobiq`, its commands started with `/
 /plugin install koobiq-react@koobiq
 ```
 
-If your team shares the plugin in `.claude/settings.json`, run `/koobiq-react:init --share` once: it replaces the old plugin entries, removes the legacy `koobiq-react` marketplace registration and refreshes the command names in the `AGENTS.md` block while keeping unrelated settings. The `.koobiq/` preset keeps working as it is.
+If your team shares the plugin in `.claude/settings.json`, run `/koobiq-react:init --share` once: it replaces the old plugin entries, removes the legacy `koobiq-react` marketplace registration when that entry still points at this repository, and refreshes the command names in the `AGENTS.md` block. It leaves a fork, a pinned `ref`, or another catalog already named `koobiq` alone and reports a conflict instead of writing settings. The `.koobiq/` preset keeps working as it is.
 
 ## Troubleshooting
 

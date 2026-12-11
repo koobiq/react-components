@@ -125,9 +125,68 @@ export function renderBlock(existing, blockTemplate) {
 
 const LEGACY_PLUGIN_IDS = ['koobiq@koobiq-react', 'koobiq-react@koobiq-react'];
 const LEGACY_MARKETPLACE_NAME = 'koobiq-react';
+const OUR_GITHUB_REPO = 'koobiq/react-components';
 
 const isObject = (value) =>
   value && typeof value === 'object' && !Array.isArray(value);
+
+const isOurGithubMarketplace = (entry) =>
+  entry?.source?.source === 'github' && entry.source.repo === OUR_GITHUB_REPO;
+
+/** Merges --share snippet into settings, or returns a conflict note. */
+export function applyShareSettings(current, snippet) {
+  const marketplaceName = Object.keys(snippet.extraKnownMarketplaces)[0];
+  const pluginId = Object.keys(snippet.enabledPlugins)[0];
+  const existingDest = current.extraKnownMarketplaces?.[marketplaceName];
+  const legacy = current.extraKnownMarketplaces?.[LEGACY_MARKETPLACE_NAME];
+  const legacyIsOurs = isOurGithubMarketplace(legacy);
+
+  if (existingDest && !isOurGithubMarketplace(existingDest)) {
+    const owner = existingDest.source?.repo ?? 'another source';
+
+    return {
+      action: 'conflict',
+      note: `extraKnownMarketplaces.${marketplaceName} already points at ${owner}. Migrating would look up ${pluginId} in that catalog. Rename or remove that entry, then re-run.`,
+    };
+  }
+
+  if (legacyIsOurs && legacy.source.ref) {
+    return {
+      action: 'conflict',
+      note: `the ${LEGACY_MARKETPLACE_NAME} marketplace pins source.ref=${legacy.source.ref}; --share would drop that pin. Tags before 2.0.0 still use plugin koobiq@koobiq-react. Set ref on ${marketplaceName} by hand, or drop the pin and re-run.`,
+    };
+  }
+
+  const destExisted = Boolean(existingDest);
+  const merged = mergeSettings(current, snippet);
+  const dest = merged.extraKnownMarketplaces[marketplaceName];
+
+  if (legacyIsOurs && !destExisted && typeof legacy.autoUpdate === 'boolean') {
+    dest.autoUpdate = legacy.autoUpdate;
+  }
+
+  const keepLegacyPluginIds = Boolean(legacy) && !legacyIsOurs;
+
+  if (!keepLegacyPluginIds && isObject(merged.enabledPlugins)) {
+    if (!(pluginId in (current.enabledPlugins || {}))) {
+      const previous = LEGACY_PLUGIN_IDS.map(
+        (id) => current.enabledPlugins?.[id]
+      ).find((value) => value === false);
+
+      if (previous === false) merged.enabledPlugins[pluginId] = false;
+    }
+
+    for (const id of LEGACY_PLUGIN_IDS) {
+      delete merged.enabledPlugins[id];
+    }
+  }
+
+  if (legacyIsOurs) {
+    delete merged.extraKnownMarketplaces[LEGACY_MARKETPLACE_NAME];
+  }
+
+  return { content: merged };
+}
 
 /** Deep-merges the marketplace snippet into existing settings (existing values win). */
 export function mergeSettings(existing, snippet) {
@@ -209,25 +268,19 @@ export function planInit({ root, target: explicit, share = false }) {
       return { plan, text, existing };
     }
 
-    const merged = mergeSettings(current, JSON.parse(read(SNIPPET_FILE)));
+    const shared = applyShareSettings(current, JSON.parse(read(SNIPPET_FILE)));
 
-    if (isObject(merged.enabledPlugins)) {
-      for (const pluginId of LEGACY_PLUGIN_IDS) {
-        delete merged.enabledPlugins[pluginId];
-      }
+    if (shared.action === 'conflict') {
+      plan.settings = {
+        action: 'conflict',
+        file: '.claude/settings.json',
+        note: shared.note,
+      };
+
+      return { plan, text, existing };
     }
 
-    if (isObject(merged.extraKnownMarketplaces)) {
-      const legacy = merged.extraKnownMarketplaces[LEGACY_MARKETPLACE_NAME];
-
-      if (
-        legacy?.source?.source === 'github' &&
-        legacy.source.repo === 'koobiq/react-components'
-      ) {
-        delete merged.extraKnownMarketplaces[LEGACY_MARKETPLACE_NAME];
-      }
-    }
-
+    const merged = shared.content;
     const output = `${JSON.stringify(merged, null, 2)}\n`;
 
     plan.settings = {
@@ -286,7 +339,10 @@ function main() {
 
   delete plan.settingsText;
   process.stdout.write(`${JSON.stringify(plan, null, 2)}\n`);
-  if (plan.action === 'conflict') process.exitCode = 1;
+
+  if (plan.action === 'conflict' || plan.settings?.action === 'conflict') {
+    process.exitCode = 1;
+  }
 }
 
 if (

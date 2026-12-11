@@ -131,6 +131,153 @@ describe('init-agents', () => {
     }
   });
 
+  test('--share keeps a fork marketplace and its enabled plugin', () => {
+    const root = tempRoot();
+
+    try {
+      fs.mkdirSync(path.join(root, '.claude'));
+
+      fs.writeFileSync(
+        path.join(root, '.claude', 'settings.json'),
+        JSON.stringify({
+          enabledPlugins: { 'koobiq@koobiq-react': true },
+          extraKnownMarketplaces: {
+            'koobiq-react': {
+              source: { source: 'github', repo: 'acme/react-components' },
+            },
+          },
+        })
+      );
+
+      const { plan } = planInit({ root, share: true });
+
+      assert.equal(plan.settings.action, 'update');
+
+      assert.equal(
+        plan.settings.content.enabledPlugins['koobiq@koobiq-react'],
+        true
+      );
+
+      assert.equal(
+        plan.settings.content.enabledPlugins['koobiq-react@koobiq'],
+        true
+      );
+
+      assert.equal(
+        plan.settings.content.extraKnownMarketplaces['koobiq-react'].source
+          .repo,
+        'acme/react-components'
+      );
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test('--share refuses when koobiq is already another marketplace', () => {
+    const root = tempRoot();
+
+    try {
+      fs.mkdirSync(path.join(root, '.claude'));
+
+      fs.writeFileSync(
+        path.join(root, '.claude', 'settings.json'),
+        JSON.stringify({
+          extraKnownMarketplaces: {
+            koobiq: {
+              source: { source: 'github', repo: 'other/plugins' },
+            },
+            'koobiq-react': {
+              source: { source: 'github', repo: 'koobiq/react-components' },
+            },
+          },
+        })
+      );
+
+      const { plan } = planInit({ root, share: true });
+
+      assert.equal(plan.settings.action, 'conflict');
+      assert.match(plan.settings.note, /other\/plugins/);
+      assert.equal(plan.settings.content, undefined);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test('--share refuses when the legacy marketplace pins a ref', () => {
+    const root = tempRoot();
+
+    try {
+      fs.mkdirSync(path.join(root, '.claude'));
+
+      fs.writeFileSync(
+        path.join(root, '.claude', 'settings.json'),
+        JSON.stringify({
+          extraKnownMarketplaces: {
+            'koobiq-react': {
+              source: {
+                source: 'github',
+                repo: 'koobiq/react-components',
+                ref: '0.38.0',
+              },
+            },
+          },
+        })
+      );
+
+      const { plan } = planInit({ root, share: true });
+
+      assert.equal(plan.settings.action, 'conflict');
+      assert.match(plan.settings.note, /0\.38\.0/);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test('--share keeps an explicit disable and autoUpdate false', () => {
+    const root = tempRoot();
+
+    try {
+      fs.mkdirSync(path.join(root, '.claude'));
+
+      fs.writeFileSync(
+        path.join(root, '.claude', 'settings.json'),
+        JSON.stringify({
+          enabledPlugins: { 'koobiq@koobiq-react': false },
+          extraKnownMarketplaces: {
+            'koobiq-react': {
+              source: { source: 'github', repo: 'koobiq/react-components' },
+              autoUpdate: false,
+            },
+          },
+        })
+      );
+
+      const { plan } = planInit({ root, share: true });
+
+      assert.equal(
+        plan.settings.content.enabledPlugins['koobiq-react@koobiq'],
+        false
+      );
+
+      assert.equal(
+        plan.settings.content.enabledPlugins['koobiq@koobiq-react'],
+        undefined
+      );
+
+      assert.equal(
+        plan.settings.content.extraKnownMarketplaces.koobiq.autoUpdate,
+        false
+      );
+
+      assert.equal(
+        plan.settings.content.extraKnownMarketplaces['koobiq-react'],
+        undefined
+      );
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   test('--share keeps an unrelated marketplace under the former name', () => {
     const root = tempRoot();
 
