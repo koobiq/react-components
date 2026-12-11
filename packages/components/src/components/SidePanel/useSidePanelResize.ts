@@ -317,15 +317,15 @@ export function useSidePanelResize(
   ]);
 
   const direction = resizeHandleDirection(edge, isRtl);
+  const effectiveManaged = isControlled || managed;
+  const cursorWidth = effectiveManaged ? publishedWidth : presetWidth(size);
 
   const cursor = sidePanelResizeCursor(
     direction,
-    publishedWidth,
+    cursorWidth,
     bounds.min,
     bounds.max
   );
-
-  const effectiveManaged = isControlled || managed;
 
   return {
     managed: effectiveManaged,

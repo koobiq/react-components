@@ -143,6 +143,27 @@ describe('useSidePanelResize', () => {
     expect(locked.result.current.handleProps.style?.cursor).toBe('default');
   });
 
+  it('selects the cursor from the unclamped preset while unmanaged', () => {
+    const { result } = renderHook(() =>
+      useSidePanelResize({
+        isResizable: true,
+        edge: 'end',
+        size: 'small',
+        minWidth: 500,
+        maxWidth: 500,
+        viewportWidth: 1200,
+      })
+    );
+
+    expect(result.current.managed).toBe(false);
+    expect(result.current.handleProps.style?.cursor).toBe('w-resize');
+
+    act(() => result.current.resizableProps.onResize(sizeOf(400)));
+
+    expect(result.current.managed).toBe(true);
+    expect(result.current.handleProps.style?.cursor).toBe('default');
+  });
+
   it('takes the measured width on the first drag and reports later moves', () => {
     const onResize = vi.fn();
 
