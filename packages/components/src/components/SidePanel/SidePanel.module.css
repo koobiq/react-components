@@ -84,3 +84,8 @@
   transition: transform var(--kbq-transition-slow);
   transform: translate(var(--side-panel-start-position), 0);
 }
+
+/* Keep the drag hit-area on the panel, not the empty overlay outside it. */
+.handle {
+  --kbq-resizable-handle-transform: none;
+}

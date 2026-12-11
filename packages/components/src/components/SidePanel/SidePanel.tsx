@@ -112,7 +112,11 @@ const SidePanelComponent = forwardRef<SidePanelRef, SidePanelProps>(
       onResetResize,
     });
 
-    const resizerProps = mergeProps(handleProps, slotProps?.resizer);
+    const resizerProps = mergeProps(
+      handleProps,
+      { className: s.handle },
+      slotProps?.resizer
+    );
 
     const isOpen = isOpenProp ?? open;
 

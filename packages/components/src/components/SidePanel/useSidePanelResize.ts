@@ -1,6 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react';
 
 import type {
   ResizableHandleDirection,
@@ -50,6 +56,7 @@ export type UseSidePanelResizeResult = {
   handleProps: {
     direction: ResizableHandleDirection;
     onDoubleClick: () => void;
+    style: CSSProperties;
   };
 };
 
@@ -97,6 +104,29 @@ function resizeHandleDirection(
   }
 
   return rtl ? [-1, 0] : [1, 0];
+}
+
+/**
+ * Cursor for the remaining drag: `col-resize` while both ways are open,
+ * `e-resize` / `w-resize` at a bound, `default` when min equals max.
+ */
+function sidePanelResizeCursor(
+  direction: ResizableHandleDirection,
+  width: number,
+  minWidth: number,
+  maxWidth: number
+): CSSProperties['cursor'] {
+  const atMin = width <= minWidth;
+  const atMax = width >= maxWidth;
+
+  if (atMin && atMax) return 'default';
+
+  const growsLeft = direction[0] < 0;
+
+  if (atMin) return growsLeft ? 'w-resize' : 'e-resize';
+  if (atMax) return growsLeft ? 'e-resize' : 'w-resize';
+
+  return 'col-resize';
 }
 
 /** Resize bounds and inner-edge direction for a resizable Side Panel. */
@@ -288,6 +318,13 @@ export function useSidePanelResize(
 
   const direction = resizeHandleDirection(edge, isRtl);
 
+  const cursor = sidePanelResizeCursor(
+    direction,
+    publishedWidth,
+    bounds.min,
+    bounds.max
+  );
+
   const effectiveManaged = isControlled || managed;
 
   return {
@@ -309,6 +346,7 @@ export function useSidePanelResize(
     handleProps: {
       direction,
       onDoubleClick: handleDoubleClick,
+      style: { cursor },
     },
   };
 }

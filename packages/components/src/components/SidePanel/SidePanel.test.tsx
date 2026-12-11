@@ -382,6 +382,54 @@ describe('SidePanel', () => {
       expect(separator).toHaveAttribute('aria-valuemax', '960');
     });
 
+    it('changes the handle cursor at the width bounds', () => {
+      const { rerender } = render(
+        <SidePanel
+          {...baseProps}
+          isOpen
+          isResizable
+          placement="end"
+          width={640}
+        />
+      );
+
+      expect(screen.getByRole('separator')).toHaveStyle({
+        cursor: 'col-resize',
+      });
+
+      rerender(
+        <SidePanel
+          {...baseProps}
+          isOpen
+          isResizable
+          placement="end"
+          width={400}
+        />
+      );
+
+      expect(screen.getByRole('separator')).toHaveStyle({ cursor: 'w-resize' });
+
+      rerender(
+        <SidePanel
+          {...baseProps}
+          isOpen
+          isResizable
+          placement="end"
+          width={960}
+        />
+      );
+
+      expect(screen.getByRole('separator')).toHaveStyle({ cursor: 'e-resize' });
+    });
+
+    it('keeps the handle hit area on the panel', () => {
+      render(<SidePanel {...baseProps} isOpen isResizable placement="end" />);
+
+      expect(screen.getByRole('separator').className).toContain(
+        panelStyles.handle
+      );
+    });
+
     it('flips the handle for placement start and for RTL', () => {
       const { rerender } = render(
         <SidePanel {...baseProps} isOpen isResizable placement="start" />

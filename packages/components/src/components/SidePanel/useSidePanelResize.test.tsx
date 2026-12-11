@@ -71,6 +71,78 @@ describe('useSidePanelResize', () => {
     expect(startRtl.result.current.handleProps.direction).toEqual([-1, 0]);
   });
 
+  it('advertises the remaining resize direction through the cursor', () => {
+    const mid = renderHook(() =>
+      useSidePanelResize({
+        isResizable: true,
+        edge: 'end',
+        width: 640,
+        viewportWidth: 1200,
+      })
+    );
+
+    const atMin = renderHook(() =>
+      useSidePanelResize({
+        isResizable: true,
+        edge: 'end',
+        width: 400,
+        viewportWidth: 1200,
+      })
+    );
+
+    const atMax = renderHook(() =>
+      useSidePanelResize({
+        isResizable: true,
+        edge: 'end',
+        width: 960,
+        viewportWidth: 1200,
+      })
+    );
+
+    const startAtMin = renderHook(() =>
+      useSidePanelResize({
+        isResizable: true,
+        edge: 'start',
+        width: 400,
+        viewportWidth: 1200,
+      })
+    );
+
+    const startAtMax = renderHook(() =>
+      useSidePanelResize({
+        isResizable: true,
+        edge: 'start',
+        width: 960,
+        viewportWidth: 1200,
+      })
+    );
+
+    const locked = renderHook(() =>
+      useSidePanelResize({
+        isResizable: true,
+        edge: 'end',
+        width: 400,
+        minWidth: 400,
+        maxWidth: 400,
+        viewportWidth: 1200,
+      })
+    );
+
+    expect(mid.result.current.handleProps.style?.cursor).toBe('col-resize');
+    expect(atMin.result.current.handleProps.style?.cursor).toBe('w-resize');
+    expect(atMax.result.current.handleProps.style?.cursor).toBe('e-resize');
+
+    expect(startAtMin.result.current.handleProps.style?.cursor).toBe(
+      'e-resize'
+    );
+
+    expect(startAtMax.result.current.handleProps.style?.cursor).toBe(
+      'w-resize'
+    );
+
+    expect(locked.result.current.handleProps.style?.cursor).toBe('default');
+  });
+
   it('takes the measured width on the first drag and reports later moves', () => {
     const onResize = vi.fn();
 
