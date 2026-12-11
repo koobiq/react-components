@@ -29,8 +29,8 @@ export default defineConfig(
       'templates/nextjs/template/**',
       'templates/vite/template/**',
       'tools/public_api_guard/**',
-      'plugins/koobiq/scripts/tests/fixtures/**',
-      'plugins/koobiq/evals/**',
+      'tools/plugin-tests/fixtures/**',
+      'plugins/koobiq-react/evals/**',
     ],
   },
   {
@@ -187,7 +187,7 @@ export default defineConfig(
   },
   {
     // The Claude Code plugin is plain ESM JavaScript; JSDoc types document it.
-    files: ['plugins/koobiq/**/*.mjs'],
+    files: ['plugins/koobiq-react/**/*.mjs', 'tools/plugin-tests/**/*.mjs'],
     rules: {
       'jsdoc/no-types': 'off',
     },

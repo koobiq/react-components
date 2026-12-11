@@ -1,14 +1,17 @@
 {
-  "name": "koobiq-react",
+  "name": "koobiq",
   "description": "Claude Code plugins for products built with Koobiq React (@koobiq/react-components).",
   "owner": {
     "name": "Koobiq",
     "url": "https://github.com/koobiq"
   },
+  "renames": {
+    "koobiq": "koobiq-react"
+  },
   "plugins": [
     {
-      "name": "koobiq",
-      "source": "./plugins/koobiq",
+      "name": "koobiq-react",
+      "source": "./plugins/koobiq-react",
       "description": "Review product UI code against the Koobiq design system, migrate off deprecated APIs, upgrade the library and lint Koobiq usage.",
       "category": "development",
       "tags": ["design-system", "react", "code-review", "a11y", "koobiq"]

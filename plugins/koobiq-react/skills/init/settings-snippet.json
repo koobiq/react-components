@@ -1,0 +1,15 @@
+{
+  "extraKnownMarketplaces": {
+    "koobiq": {
+      "source": {
+        "source": "github",
+        "repo": "koobiq/react-components",
+        "sparsePaths": [".claude-plugin", "plugins"]
+      },
+      "autoUpdate": true
+    }
+  },
+  "enabledPlugins": {
+    "koobiq-react@koobiq": true
+  }
+}

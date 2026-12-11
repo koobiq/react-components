@@ -4,7 +4,7 @@ import { Meta } from '@storybook/addon-docs/blocks';
 
 # Claude Code plugin
 
-The `koobiq` plugin for [Claude Code](https://code.claude.com/docs/en/overview) reviews product code built with Koobiq React against the design system, helps upgrade the library and installs a lint preset that keeps the same rules in CI.
+The `koobiq-react` plugin for [Claude Code](https://code.claude.com/docs/en/overview) reviews product code built with Koobiq React against the design system, helps upgrade the library and installs a lint preset that keeps the same rules in CI.
 
 It is meant for **apps that use** `@koobiq/react-components`. The plugin reads the Koobiq packages installed in the app — `@koobiq/react-components`, `@koobiq/design-tokens` and `@koobiq/react-icons` — so its advice matches the versions in `node_modules`, not the latest documentation.
 
@@ -37,7 +37,7 @@ In Claude Code, run:
 
 ```text
 /plugin marketplace add koobiq/react-components
-/plugin install koobiq@koobiq-react
+/plugin install koobiq-react@koobiq
 ```
 
 The second command opens the plugin's details, where you choose who gets it: you in every project, everyone in this repository, or you in this repository only. In the desktop app, use **+** → **Plugins** → **Add plugin** instead. See [Install and manage plugins](https://code.claude.com/docs/en/plugins/install) for the other surfaces.
@@ -50,12 +50,12 @@ claude plugin marketplace add koobiq/react-components --sparse .claude-plugin pl
 
 ### For the whole team
 
-Commit the marketplace to the app's `.claude/settings.json`, or run `/koobiq:init --share`:
+Commit the marketplace to the app's `.claude/settings.json`, or run `/koobiq-react:init --share`:
 
 ```json
 {
   "extraKnownMarketplaces": {
-    "koobiq-react": {
+    "koobiq": {
       "source": {
         "source": "github",
         "repo": "koobiq/react-components",
@@ -65,42 +65,42 @@ Commit the marketplace to the app's `.claude/settings.json`, or run `/koobiq:ini
     }
   },
   "enabledPlugins": {
-    "koobiq@koobiq-react": true
+    "koobiq-react@koobiq": true
   }
 }
 ```
 
-Teammates get the plugin after they trust the project folder: Claude Code registers the marketplace and loads the plugin from it. If Claude Code reports that the plugin is enabled in project settings but isn't installed, run `claude plugin install koobiq@koobiq-react --scope project` once.
+Teammates get the plugin after they trust the project folder: Claude Code registers the marketplace and loads the plugin from it. If Claude Code reports that the plugin is enabled in project settings but isn't installed, run `claude plugin install koobiq-react@koobiq --scope project` once.
 
 - `sparsePaths` limits the clone to the marketplace file and the plugin.
 - `autoUpdate` turns on background updates: Claude Code checks for a new plugin version after a session starts. Each person can switch them on or off under **Marketplaces** in `/plugin`.
 
 ## First steps
 
-1. **Connect the rules.** `/koobiq:init` adds a short block of Koobiq rules to `AGENTS.md` or `CLAUDE.md` and checks how the app sets up Koobiq React: token imports and their order, `style.css`, `Provider`, the theme class, `ToastProvider` and peer dependencies. With `--share` it also registers the plugin for the whole team.
-2. **Keep the rules in CI.** `/koobiq:setup-lint` adds the ESLint and Stylelint preset described under Lint preset below.
+1. **Connect the rules.** `/koobiq-react:init` adds a short block of Koobiq rules to `AGENTS.md` or `CLAUDE.md` and checks how the app sets up Koobiq React: token imports and their order, `style.css`, `Provider`, the theme class, `ToastProvider` and peer dependencies. With `--share` it also registers the plugin for the whole team.
+2. **Keep the rules in CI.** `/koobiq-react:setup-lint` adds the ESLint and Stylelint preset described under Lint preset below.
 3. **Write UI as usual.** When Claude writes UI in the app, it follows the Koobiq rules on its own: Koobiq components instead of raw HTML, props of the installed version, `--kbq-*` tokens, field labels, the `Provider` locale.
-4. **Review before a pull request.** `/koobiq:review` checks your changes, and `/koobiq:review --fix` applies the safe fixes.
-5. **Upgrade.** When a new Koobiq React version comes out, `/koobiq:upgrade` lists what changes for the app and migrates it after your confirmation.
+4. **Review before a pull request.** `/koobiq-react:review` checks your changes, and `/koobiq-react:review --fix` applies the safe fixes.
+5. **Upgrade.** When a new Koobiq React version comes out, `/koobiq-react:upgrade` lists what changes for the app and migrates it after your confirmation.
 
 ## Commands
 
-| Command              | What it does                                                                   |
-| -------------------- | ------------------------------------------------------------------------------ |
-| `/koobiq:review`     | Reviews UI code against the design system and reports findings by severity     |
-| `/koobiq:upgrade`    | Plans an upgrade of Koobiq React and migrates the code after your confirmation |
-| `/koobiq:setup-lint` | Installs the Koobiq ESLint and Stylelint preset into the app                   |
-| `/koobiq:init`       | Adds Koobiq rules to `AGENTS.md` or `CLAUDE.md` and checks the setup           |
+| Command                    | What it does                                                                   |
+| -------------------------- | ------------------------------------------------------------------------------ |
+| `/koobiq-react:review`     | Reviews UI code against the design system and reports findings by severity     |
+| `/koobiq-react:upgrade`    | Plans an upgrade of Koobiq React and migrates the code after your confirmation |
+| `/koobiq-react:setup-lint` | Installs the Koobiq ESLint and Stylelint preset into the app                   |
+| `/koobiq-react:init`       | Adds Koobiq rules to `AGENTS.md` or `CLAUDE.md` and checks the setup           |
 
-Two parts work without a command: Claude loads the Koobiq guidelines on its own when it writes UI code in a Koobiq app, and `/koobiq:review` hands files to the read-only `koobiq:reviewer` agent.
+Two parts work without a command: Claude loads the Koobiq guidelines on its own when it writes UI code in a Koobiq app, and `/koobiq-react:review` hands files to the read-only `koobiq-react:reviewer` agent.
 
 ### Review
 
 ```text
-/koobiq:review
-/koobiq:review src/pages/Users.tsx src/widgets
-/koobiq:review Modal SelectNext
-/koobiq:review --all
+/koobiq-react:review
+/koobiq-react:review src/pages/Users.tsx src/widgets
+/koobiq-react:review Modal SelectNext
+/koobiq-react:review --all
 ```
 
 Without arguments, the review covers the branch changes against the merge-base plus uncommitted and untracked files. Paths narrow it to files or folders, component names to the files that use those components, and `--all` audits the whole app. Claude asks before a large run.
@@ -156,14 +156,14 @@ Keep intentional deviations out of the reports:
 - Lines: a `koobiq-ignore-next-line <rule id> -- <reason>` or `koobiq-ignore-line <rule id>` comment, in any comment syntax. A category works too: `token/*`.
 - Files: `koobiq-ignore-file <rule id>` within the first ten lines.
 - `eslint-disable-next-line` and `stylelint-disable-next-line` comments for `koobiq/*` lint rules count as well.
-- Project-wide: the exceptions list in the block that `/koobiq:init` adds, for example `- allow @mui/x-data-grid — no Koobiq data grid`.
+- Project-wide: the exceptions list in the block that `/koobiq-react:init` adds, for example `- allow @mui/x-data-grid — no Koobiq data grid`.
 - `.koobiq/check.json`: rule severities, ignored files, allowed UI kits, icon sets and HTML elements (see Configuration below).
 
 ### Upgrade
 
 ```text
-/koobiq:upgrade
-/koobiq:upgrade 0.37.0
+/koobiq-react:upgrade
+/koobiq-react:upgrade 0.37.0
 ```
 
 The plugin collects the changelog between the installed and the target version, public API changes of the components the app uses, peer dependency changes and the lifecycle status of each component. From that it writes a migration checklist mapped to `file:line`. It asks before changing versions or code, then runs the type-check, the linters and the checks again.
@@ -171,8 +171,8 @@ The plugin collects the changelog between the installed and the target version, 
 ### Lint preset
 
 ```text
-/koobiq:setup-lint --dry-run
-/koobiq:setup-lint
+/koobiq-react:setup-lint --dry-run
+/koobiq-react:setup-lint
 ```
 
 The preset is copied into `.koobiq/` and connected to the app's ESLint flat config (ESLint 8.57 or newer) and Stylelint 16 or newer, so CI enforces the rules without Claude:
@@ -194,7 +194,7 @@ export default {
 };
 ```
 
-The rules read the installed Koobiq packages at lint time and share their logic with `/koobiq:review`. Commit `.koobiq/` with the app. Running the command again updates the preset and keeps local edits. Legacy `.eslintrc` configs are not converted automatically.
+The rules read the installed Koobiq packages at lint time and share their logic with `/koobiq-react:review`. Commit `.koobiq/` with the app. Running the command again updates the preset and keeps local edits. Legacy `.eslintrc` configs are not converted automatically.
 
 | ESLint rule                      | Reports                                                                                       |
 | -------------------------------- | --------------------------------------------------------------------------------------------- |
@@ -221,7 +221,7 @@ The rules read the installed Koobiq packages at lint time and share their logic 
 
 ## Configuration
 
-`/koobiq:review` reads `.koobiq/check.json` at the app root, which `/koobiq:setup-lint` creates. Every key is optional:
+`/koobiq-react:review` reads `.koobiq/check.json` at the app root, which `/koobiq-react:setup-lint` creates. Every key is optional:
 
 ```json
 {
@@ -265,32 +265,64 @@ A rule id is its category and its name, such as `setup/legacy-token-set`. The ch
 
 ## Other AI tools
 
-`/koobiq:init` writes a short managed block of Koobiq rules into `AGENTS.md` or `CLAUDE.md`, which most coding agents read. You can also copy the block from [agents-block.md](https://github.com/koobiq/react-components/blob/main/plugins/koobiq/skills/init/agents-block.md). Tools without the plugin can use [LLMs.txt](?path=/docs/ai-llms-txt--docs).
+`/koobiq-react:init` writes a short managed block of Koobiq rules into `AGENTS.md` or `CLAUDE.md`, which most coding agents read. You can also copy the block from [agents-block.md](https://github.com/koobiq/react-components/blob/main/plugins/koobiq-react/skills/init/agents-block.md). Tools without the plugin can use [LLMs.txt](?path=/docs/ai-llms-txt--docs).
 
 ## Network and files
 
 - Installing and updating the plugin clones `github.com/koobiq/react-components`: the whole repository, or only `.claude-plugin` and `plugins` with `--sparse` or `sparsePaths`.
 - The review runs locally. Besides Claude itself, it only fetches pages from `react.koobiq.io`, and not with `--offline`.
-- `/koobiq:upgrade` reads `registry.npmjs.org` and `raw.githubusercontent.com` (the changelog and API reports) and caches the responses.
+- `/koobiq-react:upgrade` reads `registry.npmjs.org` and `raw.githubusercontent.com` (the changelog and API reports) and caches the responses.
 - Review runs are kept in `node_modules/.cache/koobiq/runs` (the last five). Files in the app change only after your confirmation or with `--fix`.
 
 ## Updating and removing
 
-The plugin has its own version, apart from Koobiq React: `/plugin` shows it on the **Installed** tab, and [its changelog](https://github.com/koobiq/react-components/blob/main/plugins/koobiq/CHANGELOG.md) lists what each version changed. A new version reaches you only when that number changes.
+The plugin has its own version, apart from Koobiq React: `/plugin` shows it on the **Installed** tab, and [its changelog](https://github.com/koobiq/react-components/blob/main/plugins/koobiq-react/CHANGELOG.md) lists what each version changed. A new version reaches you only when that number changes.
 
 With auto-update on, a new version installs in the background, and the next session uses it. Without auto-update, get the latest version with:
 
 ```text
-/plugin marketplace update koobiq-react
+/plugin marketplace update koobiq
 ```
 
-Then run `/reload-plugins` or start a new session. From your shell, `claude plugin update koobiq@koobiq-react` does the same.
+Then run `/reload-plugins` or start a new session. From your shell, `claude plugin update koobiq-react@koobiq` does the same.
 
-To stay on the plugin as it was at a Koobiq React release, add the marketplace at that release tag, for example `/plugin marketplace add koobiq/react-components#0.38.0`, or set `"ref": "0.38.0"` in the `source` of the team settings. Remove and add the marketplace again to follow the latest version.
+To stay on the plugin as it was at a Koobiq React release, add the marketplace at that release tag. Tags **before 2.0.0** (for example `0.38.0`) still use marketplace `koobiq-react` and plugin `koobiq@koobiq-react`:
 
-To remove the plugin, run `/plugin uninstall koobiq@koobiq-react`. When the project's `.claude/settings.json` enables it, Claude Code asks whether to disable it for you or to remove it for everyone.
+```text
+/plugin marketplace add koobiq/react-components#0.38.0
+/plugin install koobiq@koobiq-react
+```
 
-The `.koobiq/` preset belongs to the app: run `/koobiq:setup-lint` to update it, or delete the folder and its lines in the lint configs to remove it.
+In team settings pin that tag on the old marketplace name:
+
+```json
+"koobiq-react": {
+  "source": {
+    "source": "github",
+    "repo": "koobiq/react-components",
+    "ref": "0.38.0"
+  }
+}
+```
+
+From 2.0.0 the marketplace is `koobiq` and the plugin is `koobiq-react@koobiq`; set `"ref"` there instead. `/koobiq-react:init --share` does not copy a pinned `ref` — change it by hand. Remove and add the marketplace again to follow the latest version.
+
+To remove the plugin, run `/plugin uninstall koobiq-react@koobiq`. When the project's `.claude/settings.json` enables it, Claude Code asks whether to disable it for you or to remove it for everyone.
+
+The `.koobiq/` preset belongs to the app: run `/koobiq-react:setup-lint` to update it, or delete the folder and its lines in the lint configs to remove it.
+
+### Moving from `koobiq`
+
+Before version 2.0.0 the plugin was named `koobiq`, its commands started with `/koobiq:`, and the marketplace was named `koobiq-react`. To move a personal installation to `koobiq-react@koobiq`, run:
+
+```text
+/plugin uninstall koobiq@koobiq-react
+/plugin marketplace remove koobiq-react
+/plugin marketplace add koobiq/react-components
+/plugin install koobiq-react@koobiq
+```
+
+If your team shares the plugin in `.claude/settings.json`, run `/koobiq-react:init --share` once: it replaces the old plugin entries, removes the legacy `koobiq-react` marketplace registration when that entry still points at this repository, and refreshes the command names in the `AGENTS.md` block. It leaves a fork, a pinned `ref`, or another catalog already named `koobiq` alone and reports a conflict instead of writing settings. The `.koobiq/` preset keeps working as it is.
 
 ## Troubleshooting
 

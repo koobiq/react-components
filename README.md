@@ -24,5 +24,5 @@ Here are a few helpful links for getting started with Koobiq React:
 
 ## 🤖 AI tools
 
-- [Claude Code plugin](https://react.koobiq.io/?path=/docs/ai-claude-code-plugin--docs) — reviews product code against the design system, helps upgrade Koobiq React and installs a lint preset. Install it in Claude Code with `/plugin marketplace add koobiq/react-components`, then `/plugin install koobiq@koobiq-react`.
+- [Claude Code plugin](https://react.koobiq.io/?path=/docs/ai-claude-code-plugin--docs) — reviews product code against the design system, helps upgrade Koobiq React and installs a lint preset. Install it in Claude Code with `/plugin marketplace add koobiq/react-components`, then `/plugin install koobiq-react@koobiq`.
 - [LLMs.txt](https://react.koobiq.io/?path=/docs/ai-llms-txt--docs) — the documentation in a form AI tools can read.

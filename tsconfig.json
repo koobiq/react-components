@@ -39,6 +39,7 @@
     "**/dist",
     "templates",
     "plugins",
+    "tools/plugin-tests/fixtures",
     "coverage",
     "storybook-static",
     "storybook-static-e2e",
