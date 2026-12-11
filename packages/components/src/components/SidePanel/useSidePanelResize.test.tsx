@@ -214,6 +214,25 @@ describe('useSidePanelResize', () => {
     expect(onResize).not.toHaveBeenCalled();
   });
 
+  it('does not report onResize for an unmanaged preset when the viewport shrinks', () => {
+    const onResize = vi.fn();
+
+    const { rerender } = renderHook(
+      (props: { viewportWidth: number }) =>
+        useSidePanelResize({
+          isResizable: true,
+          size: 'medium',
+          onResize,
+          ...props,
+        }),
+      { initialProps: { viewportWidth: 1200 } }
+    );
+
+    rerender({ viewportWidth: 300 });
+
+    expect(onResize).not.toHaveBeenCalled();
+  });
+
   it('keeps a bounded reset width when the size preset is outside maxWidth', () => {
     const onResize = vi.fn();
 

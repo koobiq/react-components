@@ -187,11 +187,24 @@ export function useSidePanelResize(
       return;
     }
 
+    if (!isResizable || !(isControlled || managed)) {
+      previousPublishedWidthRef.current = publishedWidth;
+
+      return;
+    }
+
     if (previousPublishedWidthRef.current === publishedWidth) return;
 
     previousPublishedWidthRef.current = publishedWidth;
     onResize?.(publishedWidth);
-  }, [onResize, publishedWidth, viewportWidth]);
+  }, [
+    isControlled,
+    isResizable,
+    managed,
+    onResize,
+    publishedWidth,
+    viewportWidth,
+  ]);
 
   const handleResizeStart = useCallback(
     (resizeSize: ResizableSize) => {
