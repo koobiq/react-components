@@ -175,12 +175,15 @@ describe('useSidePanelResize', () => {
   });
 
   it('re-clamps managed width when bounds shrink', () => {
+    const onResize = vi.fn();
+
     const { result, rerender } = renderHook(
       (props: { viewportWidth: number }) =>
         useSidePanelResize({
           isResizable: true,
           size: 'medium',
           maxWidth: 960,
+          onResize,
           ...props,
         }),
       { initialProps: { viewportWidth: 1200 } }
@@ -188,12 +191,27 @@ describe('useSidePanelResize', () => {
 
     act(() => result.current.resizableProps.onResize(sizeOf(900)));
     expect(result.current.width).toBe(900);
+    onResize.mockClear();
 
     rerender({ viewportWidth: 500 });
 
     expect(result.current.maxWidth).toBe(500);
     expect(result.current.width).toBe(500);
     expect(result.current.resizableProps.size).toEqual({ width: 500 });
+    expect(onResize).toHaveBeenCalledTimes(1);
+    expect(onResize).toHaveBeenCalledWith(500);
+
+    onResize.mockClear();
+    rerender({ viewportWidth: 300 });
+
+    expect(result.current.width).toBe(400);
+    expect(onResize).toHaveBeenCalledWith(400);
+
+    onResize.mockClear();
+    rerender({ viewportWidth: 200 });
+
+    expect(result.current.width).toBe(400);
+    expect(onResize).not.toHaveBeenCalled();
   });
 
   it('keeps a bounded reset width when the size preset is outside maxWidth', () => {

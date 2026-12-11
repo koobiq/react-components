@@ -509,6 +509,8 @@ describe('SidePanel', () => {
     });
 
     it('re-clamps a managed width when the viewport shrinks', () => {
+      const onResize = vi.fn();
+
       vi.stubGlobal('innerWidth', 1200);
 
       render(
@@ -517,11 +519,13 @@ describe('SidePanel', () => {
           isOpen
           isResizable
           defaultWidth={900}
+          onResize={onResize}
           slotProps={{ panel: { 'data-testid': 'panel' } }}
         />
       );
 
       expect(screen.getByTestId('panel')).toHaveStyle({ width: '900px' });
+      expect(onResize).not.toHaveBeenCalled();
 
       act(() => {
         vi.stubGlobal('innerWidth', 500);
@@ -529,6 +533,8 @@ describe('SidePanel', () => {
       });
 
       expect(screen.getByTestId('panel')).toHaveStyle({ width: '500px' });
+      expect(onResize).toHaveBeenCalledTimes(1);
+      expect(onResize).toHaveBeenCalledWith(500);
       vi.unstubAllGlobals();
     });
 

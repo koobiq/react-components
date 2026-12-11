@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type {
   ResizableHandleDirection,
@@ -172,6 +172,26 @@ export function useSidePanelResize(
 
     return clamp(presetWidth(size));
   })();
+
+  const previousViewportWidthRef = useRef(viewportWidth);
+  const previousPublishedWidthRef = useRef(publishedWidth);
+
+  useEffect(() => {
+    const viewportChanged = previousViewportWidthRef.current !== viewportWidth;
+
+    previousViewportWidthRef.current = viewportWidth;
+
+    if (!viewportChanged) {
+      previousPublishedWidthRef.current = publishedWidth;
+
+      return;
+    }
+
+    if (previousPublishedWidthRef.current === publishedWidth) return;
+
+    previousPublishedWidthRef.current = publishedWidth;
+    onResize?.(publishedWidth);
+  }, [onResize, publishedWidth, viewportWidth]);
 
   const handleResizeStart = useCallback(
     (resizeSize: ResizableSize) => {
