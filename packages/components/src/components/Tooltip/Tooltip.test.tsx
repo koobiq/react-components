@@ -1,13 +1,145 @@
 import { createRef } from 'react';
+import type { RefObject } from 'react';
 
+import type * as PrimitivesModule from '@koobiq/react-primitives';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Mock } from 'vitest';
 
+import type * as OverlayArrowStyleModule from '../../hooks/useOverlayArrowStyle';
 import { IconButton } from '../IconButton';
+import { Provider } from '../Provider';
 
 import { Tooltip, tooltipPropVariant } from './index';
 import s from './Tooltip.module.css';
+
+const { useOverlayArrowStyleSpy, useOverlayPositionSpy } = vi.hoisted(() => ({
+  useOverlayArrowStyleSpy: vi.fn(),
+  useOverlayPositionSpy: vi.fn(),
+}));
+
+vi.mock('@koobiq/react-primitives', async (importOriginal) => {
+  const actual = await importOriginal<typeof PrimitivesModule>();
+
+  return {
+    ...actual,
+    useOverlayPosition: (
+      ...args: Parameters<typeof actual.useOverlayPosition>
+    ) => {
+      useOverlayPositionSpy(...args);
+
+      return actual.useOverlayPosition(...args);
+    },
+  };
+});
+
+vi.mock('../../hooks/useOverlayArrowStyle', async (importOriginal) => {
+  const actual = await importOriginal<typeof OverlayArrowStyleModule>();
+
+  return {
+    ...actual,
+    useOverlayArrowStyle: (
+      ...args: Parameters<typeof actual.useOverlayArrowStyle>
+    ) => {
+      useOverlayArrowStyleSpy(...args);
+
+      return actual.useOverlayArrowStyle(...args);
+    },
+  };
+});
+
+type BorderBoxObserverRecord = {
+  callback: ResizeObserverCallback;
+  disconnect: Mock<() => void>;
+  observe: Mock<(target: Element, options?: ResizeObserverOptions) => void>;
+  observedNodes: Set<Element>;
+  unobserve: Mock<(target: Element) => void>;
+};
+
+const installResizeObserverSpy = () => {
+  const records: BorderBoxObserverRecord[] = [];
+  const OriginalResizeObserver = globalThis.ResizeObserver;
+
+  class MockResizeObserver implements ResizeObserver {
+    record: BorderBoxObserverRecord;
+
+    constructor(callback: ResizeObserverCallback) {
+      const observedNodes = new Set<Element>();
+
+      this.record = {
+        callback,
+        observedNodes,
+        observe: vi.fn((target: Element, options?: ResizeObserverOptions) => {
+          if (options?.box === 'border-box') {
+            observedNodes.add(target);
+          }
+        }),
+        unobserve: vi.fn((target: Element) => {
+          observedNodes.delete(target);
+        }),
+        disconnect: vi.fn(() => {
+          observedNodes.clear();
+        }),
+      };
+
+      records.push(this.record);
+    }
+
+    observe(target: Element, options?: ResizeObserverOptions) {
+      this.record.observe(target, options);
+    }
+
+    unobserve(target: Element) {
+      this.record.unobserve(target);
+    }
+
+    disconnect() {
+      this.record.disconnect();
+    }
+  }
+
+  vi.stubGlobal('ResizeObserver', MockResizeObserver);
+
+  const getBorderBoxObservedNodes = () => {
+    const nodes = new Set<Element>();
+
+    for (const record of records) {
+      for (const node of record.observedNodes) {
+        nodes.add(node);
+      }
+    }
+
+    return nodes;
+  };
+
+  return {
+    records,
+    getBorderBoxObservedNodes,
+    triggerBorderBoxResize: () => {
+      for (const record of records) {
+        if (record.observedNodes.size > 0) {
+          record.callback([], record as unknown as ResizeObserver);
+        }
+      }
+    },
+    restore: () => {
+      vi.stubGlobal('ResizeObserver', OriginalResizeObserver);
+    },
+  };
+};
+
+const createDOMRect = (width: number, height: number): DOMRect =>
+  ({
+    bottom: height,
+    height,
+    left: 0,
+    right: width,
+    top: 0,
+    width,
+    x: 0,
+    y: 0,
+  }) as DOMRect;
 
 describe('Tooltip', () => {
   beforeEach(() => {
@@ -15,6 +147,8 @@ describe('Tooltip', () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
@@ -238,6 +372,486 @@ describe('Tooltip', () => {
       );
 
       expect(screen.getByText('foo')).toBeInTheDocument();
+    });
+  });
+
+  describe('small trigger arrow alignment', () => {
+    const getLastOverlayPositionOptions = () => {
+      const calls = useOverlayPositionSpy.mock.calls;
+
+      return calls[calls.length - 1]?.[0];
+    };
+
+    const getLastArrowStyleOptions = () => {
+      const calls = useOverlayArrowStyleSpy.mock.calls;
+
+      return calls[calls.length - 1]?.[0];
+    };
+
+    it('should apply small-trigger offset and shared 17px arrow boundary offset for control without anchorRef', () => {
+      const observerSpy = installResizeObserverSpy();
+
+      vi.spyOn(
+        HTMLElement.prototype,
+        'getBoundingClientRect'
+      ).mockImplementation(function (this: HTMLElement) {
+        if (this.dataset.testid === 'control') {
+          return createDOMRect(8, 32);
+        }
+
+        return createDOMRect(200, 64);
+      });
+
+      render(
+        <Tooltip
+          {...baseProps}
+          isOpen
+          hideArrow={false}
+          placement="top start"
+          control={(props) => <button data-testid="control" {...props} />}
+        >
+          Tooltip
+        </Tooltip>
+      );
+
+      expect(getLastOverlayPositionOptions()).toMatchObject({
+        crossOffset: -13,
+        arrowBoundaryOffset: 17,
+      });
+
+      expect(getLastArrowStyleOptions()).toMatchObject({
+        arrowBoundaryOffset: 17,
+      });
+
+      expect(getRoot().className).toContain(s.smallTrigger);
+
+      expect(
+        observerSpy
+          .getBorderBoxObservedNodes()
+          .has(screen.getByTestId('control'))
+      ).toBe(true);
+
+      observerSpy.restore();
+    });
+
+    it('should apply small-trigger offset for external anchorRef on the vertical axis and in RTL', () => {
+      const anchorRef = createRef<HTMLSpanElement>();
+
+      vi.spyOn(
+        HTMLElement.prototype,
+        'getBoundingClientRect'
+      ).mockImplementation(function (this: HTMLElement) {
+        if (this.dataset.testid === 'anchor') {
+          return createDOMRect(8, 8);
+        }
+
+        return createDOMRect(200, 64);
+      });
+
+      const { rerender } = render(
+        <Provider locale="en-US">
+          <span data-testid="anchor" ref={anchorRef} />
+          <Tooltip
+            {...baseProps}
+            isOpen
+            hideArrow={false}
+            placement="start bottom"
+            anchorRef={anchorRef}
+          >
+            Tooltip
+          </Tooltip>
+        </Provider>
+      );
+
+      expect(getLastOverlayPositionOptions()).toMatchObject({
+        crossOffset: 13,
+        arrowBoundaryOffset: 17,
+      });
+
+      expect(getLastArrowStyleOptions()).toMatchObject({
+        arrowBoundaryOffset: 17,
+      });
+
+      rerender(
+        <Provider locale="ar-AE">
+          <span data-testid="anchor" ref={anchorRef} />
+          <Tooltip
+            {...baseProps}
+            isOpen
+            hideArrow={false}
+            placement="top start"
+            anchorRef={anchorRef}
+          >
+            Tooltip
+          </Tooltip>
+        </Provider>
+      );
+
+      expect(getLastOverlayPositionOptions()).toMatchObject({
+        crossOffset: 13,
+        arrowBoundaryOffset: 17,
+      });
+
+      expect(getLastArrowStyleOptions()).toMatchObject({
+        arrowBoundaryOffset: 17,
+      });
+    });
+
+    it('should add explicit crossOffset and preserve explicit arrowBoundaryOffset (including 0 and 16)', () => {
+      vi.spyOn(
+        HTMLElement.prototype,
+        'getBoundingClientRect'
+      ).mockImplementation(function (this: HTMLElement) {
+        if (this.dataset.testid === 'control') {
+          return createDOMRect(8, 32);
+        }
+
+        return createDOMRect(200, 64);
+      });
+
+      const { rerender } = render(
+        <Tooltip
+          {...baseProps}
+          isOpen
+          hideArrow={false}
+          placement="top start"
+          crossOffset={5}
+          control={(props) => <button data-testid="control" {...props} />}
+        >
+          Tooltip
+        </Tooltip>
+      );
+
+      expect(getLastOverlayPositionOptions()).toMatchObject({
+        crossOffset: -8,
+        arrowBoundaryOffset: 17,
+      });
+
+      expect(getLastArrowStyleOptions()).toMatchObject({
+        arrowBoundaryOffset: 17,
+      });
+
+      rerender(
+        <Tooltip
+          {...baseProps}
+          isOpen
+          hideArrow={false}
+          placement="top start"
+          arrowBoundaryOffset={0}
+          control={(props) => <button data-testid="control" {...props} />}
+        >
+          Tooltip
+        </Tooltip>
+      );
+
+      expect(getLastOverlayPositionOptions()).toMatchObject({
+        crossOffset: -13,
+        arrowBoundaryOffset: 0,
+      });
+
+      expect(getLastArrowStyleOptions()).toMatchObject({
+        arrowBoundaryOffset: 0,
+      });
+
+      rerender(
+        <Tooltip
+          {...baseProps}
+          isOpen
+          hideArrow={false}
+          placement="top start"
+          arrowBoundaryOffset={16}
+          control={(props) => <button data-testid="control" {...props} />}
+        >
+          Tooltip
+        </Tooltip>
+      );
+
+      expect(getLastOverlayPositionOptions()).toMatchObject({
+        crossOffset: -13,
+        arrowBoundaryOffset: 16,
+      });
+
+      expect(getLastArrowStyleOptions()).toMatchObject({
+        arrowBoundaryOffset: 16,
+      });
+    });
+
+    it('should preserve previous options unchanged outside the new branch', () => {
+      const observerSpy = installResizeObserverSpy();
+
+      vi.spyOn(
+        HTMLElement.prototype,
+        'getBoundingClientRect'
+      ).mockImplementation(function (this: HTMLElement) {
+        if (this.dataset.testid === 'control') {
+          return createDOMRect(8, 8);
+        }
+
+        return createDOMRect(200, 64);
+      });
+
+      const { rerender } = render(
+        <Tooltip
+          {...baseProps}
+          isOpen
+          hideArrow={false}
+          placement="top"
+          control={(props) => <button data-testid="control" {...props} />}
+        >
+          Tooltip
+        </Tooltip>
+      );
+
+      expect(getLastOverlayPositionOptions().crossOffset).toBeUndefined();
+      expect(getLastOverlayPositionOptions().arrowBoundaryOffset).toBe(16);
+      expect(getLastArrowStyleOptions().arrowBoundaryOffset).toBe(16);
+      expect(getRoot().className).not.toContain(s.smallTrigger);
+      expect(observerSpy.getBorderBoxObservedNodes().size).toBe(0);
+
+      rerender(
+        <Tooltip
+          {...baseProps}
+          isOpen
+          hideArrow
+          placement="top start"
+          control={(props) => <button data-testid="control" {...props} />}
+        >
+          Tooltip
+        </Tooltip>
+      );
+
+      expect(getLastOverlayPositionOptions().crossOffset).toBeUndefined();
+      expect(getLastOverlayPositionOptions().arrowBoundaryOffset).toBe(16);
+      expect(observerSpy.getBorderBoxObservedNodes().size).toBe(0);
+
+      const emptyRef = createRef<HTMLDivElement>();
+
+      rerender(
+        <Tooltip
+          {...baseProps}
+          isOpen
+          hideArrow={false}
+          placement="top start"
+          anchorRef={emptyRef}
+        >
+          Tooltip
+        </Tooltip>
+      );
+
+      expect(getLastOverlayPositionOptions().crossOffset).toBeUndefined();
+      expect(getLastOverlayPositionOptions().arrowBoundaryOffset).toBe(16);
+      expect(observerSpy.getBorderBoxObservedNodes().size).toBe(0);
+
+      observerSpy.restore();
+    });
+
+    it('should update without reopening when replacing anchor node on the same ref (8 -> 34 px)', () => {
+      const observerSpy = installResizeObserverSpy();
+      const anchorRef = createRef<HTMLElement>();
+
+      vi.spyOn(
+        HTMLElement.prototype,
+        'getBoundingClientRect'
+      ).mockImplementation(function (this: HTMLElement) {
+        if (this.dataset.size === 'small') {
+          return createDOMRect(8, 32);
+        }
+
+        if (this.dataset.size === 'large') {
+          return createDOMRect(34, 32);
+        }
+
+        return createDOMRect(200, 64);
+      });
+
+      const { rerender } = render(
+        <>
+          <span
+            key="small"
+            data-testid="anchor-small"
+            data-size="small"
+            ref={anchorRef as RefObject<HTMLSpanElement>}
+          />
+          <Tooltip
+            {...baseProps}
+            isOpen
+            hideArrow={false}
+            placement="top start"
+            anchorRef={anchorRef}
+          >
+            Tooltip
+          </Tooltip>
+        </>
+      );
+
+      const smallNode = screen.getByTestId('anchor-small');
+
+      expect(getLastOverlayPositionOptions()).toMatchObject({
+        crossOffset: -13,
+        arrowBoundaryOffset: 17,
+      });
+
+      expect(observerSpy.getBorderBoxObservedNodes().has(smallNode)).toBe(true);
+
+      rerender(
+        <>
+          <div
+            key="large"
+            data-testid="anchor-large"
+            data-size="large"
+            ref={anchorRef as RefObject<HTMLDivElement>}
+          />
+          <Tooltip
+            {...baseProps}
+            isOpen
+            hideArrow={false}
+            placement="top start"
+            anchorRef={anchorRef}
+          >
+            Tooltip
+          </Tooltip>
+        </>
+      );
+
+      const largeNode = screen.getByTestId('anchor-large');
+
+      expect(getLastOverlayPositionOptions().crossOffset).toBeUndefined();
+      expect(getLastOverlayPositionOptions().arrowBoundaryOffset).toBe(16);
+      expect(getLastArrowStyleOptions().arrowBoundaryOffset).toBe(16);
+
+      expect(observerSpy.getBorderBoxObservedNodes().has(smallNode)).toBe(
+        false
+      );
+
+      expect(observerSpy.getBorderBoxObservedNodes().has(largeNode)).toBe(true);
+
+      observerSpy.restore();
+    });
+
+    it('should update without reopening when the same control node resizes (34 -> 8 -> 34 px)', () => {
+      const observerSpy = installResizeObserverSpy();
+      let controlWidth = 34;
+
+      vi.spyOn(
+        HTMLElement.prototype,
+        'getBoundingClientRect'
+      ).mockImplementation(function (this: HTMLElement) {
+        if (this.dataset.testid === 'control') {
+          return createDOMRect(controlWidth, 32);
+        }
+
+        return createDOMRect(200, 64);
+      });
+
+      render(
+        <Tooltip
+          {...baseProps}
+          isOpen
+          hideArrow={false}
+          placement="top start"
+          control={(props) => <button data-testid="control" {...props} />}
+        >
+          Tooltip
+        </Tooltip>
+      );
+
+      expect(getLastOverlayPositionOptions().crossOffset).toBeUndefined();
+      expect(getLastOverlayPositionOptions().arrowBoundaryOffset).toBe(16);
+
+      expect(
+        observerSpy
+          .getBorderBoxObservedNodes()
+          .has(screen.getByTestId('control'))
+      ).toBe(true);
+
+      controlWidth = 8;
+
+      act(() => {
+        observerSpy.triggerBorderBoxResize();
+      });
+
+      expect(getLastOverlayPositionOptions()).toMatchObject({
+        crossOffset: -13,
+        arrowBoundaryOffset: 17,
+      });
+
+      expect(getLastArrowStyleOptions()).toMatchObject({
+        arrowBoundaryOffset: 17,
+      });
+
+      controlWidth = 34;
+
+      act(() => {
+        observerSpy.triggerBorderBoxResize();
+      });
+
+      expect(getLastOverlayPositionOptions().crossOffset).toBeUndefined();
+      expect(getLastOverlayPositionOptions().arrowBoundaryOffset).toBe(16);
+      expect(getLastArrowStyleOptions().arrowBoundaryOffset).toBe(16);
+
+      observerSpy.restore();
+    });
+
+    it('should keep offset and observer until exit animation finishes', () => {
+      vi.useFakeTimers();
+      const observerSpy = installResizeObserverSpy();
+
+      vi.spyOn(
+        HTMLElement.prototype,
+        'getBoundingClientRect'
+      ).mockImplementation(function (this: HTMLElement) {
+        if (this.dataset.testid === 'control') {
+          return createDOMRect(8, 32);
+        }
+
+        return createDOMRect(200, 64);
+      });
+
+      const { rerender } = render(
+        <Tooltip
+          {...baseProps}
+          isOpen
+          hideArrow={false}
+          placement="top start"
+          control={(props) => <button data-testid="control" {...props} />}
+        >
+          Tooltip
+        </Tooltip>
+      );
+
+      expect(getLastOverlayPositionOptions()).toMatchObject({
+        crossOffset: -13,
+        arrowBoundaryOffset: 17,
+      });
+
+      rerender(
+        <Tooltip
+          {...baseProps}
+          isOpen={false}
+          hideArrow={false}
+          placement="top start"
+          control={(props) => <button data-testid="control" {...props} />}
+        >
+          Tooltip
+        </Tooltip>
+      );
+
+      expect(getRoot()).toHaveAttribute('data-transition', 'exiting');
+
+      expect(getLastOverlayPositionOptions()).toMatchObject({
+        crossOffset: -13,
+        arrowBoundaryOffset: 17,
+      });
+
+      expect(observerSpy.getBorderBoxObservedNodes().size).toBe(1);
+
+      act(() => {
+        vi.advanceTimersByTime(150);
+      });
+
+      expect(observerSpy.getBorderBoxObservedNodes().size).toBe(0);
+
+      observerSpy.restore();
     });
   });
 });

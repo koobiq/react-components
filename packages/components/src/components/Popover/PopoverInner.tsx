@@ -1,5 +1,5 @@
 import type { ComponentRef, CSSProperties, FC } from 'react';
-import { useContext, useRef } from 'react';
+import { useCallback, useContext, useRef } from 'react';
 
 import {
   clsx,
@@ -17,6 +17,10 @@ import { Transition } from 'react-transition-group';
 import type { TransitionProps } from 'react-transition-group/Transition';
 
 import { useOverlayArrowStyle } from '../../hooks/useOverlayArrowStyle';
+import {
+  SMALL_TRIGGER_ARROW_BOUNDARY_OFFSET,
+  useSmallTriggerOverlayOffset,
+} from '../../hooks/useSmallTriggerOverlayOffset';
 import { Dialog } from '../Dialog';
 
 import s from './Popover.module.css';
@@ -24,13 +28,19 @@ import { PopoverGroupContext } from './PopoverGroupContext';
 import type { PopoverInnerProps } from './types';
 import { normalizeInlineSize } from './utils';
 
-export const PopoverInner: FC<PopoverInnerProps> = (props) => {
+type PopoverInnerComponentProps = PopoverInnerProps & {
+  enableSmallTriggerOffset?: boolean;
+};
+
+export const PopoverInner: FC<PopoverInnerComponentProps> = (props) => {
+  const { enableSmallTriggerOffset = false, ...popoverInnerProps } = props;
+
   const {
     offset = 0,
     size = 'medium',
-    crossOffset = 0,
+    crossOffset: crossOffsetProp = 0,
     containerPadding = 12,
-    arrowBoundaryOffset = 20,
+    arrowBoundaryOffset: arrowBoundaryOffsetProp,
     placement: placementProp = 'top',
     maxBlockSize = 480,
     type = 'dialog',
@@ -51,7 +61,7 @@ export const PopoverInner: FC<PopoverInnerProps> = (props) => {
     disableExitOnEscapeKeyDown,
     shouldCloseOnInteractOutside,
     ...other
-  } = props;
+  } = popoverInnerProps;
 
   const showArrow = !hideArrow;
 
@@ -70,6 +80,36 @@ export const PopoverInner: FC<PopoverInnerProps> = (props) => {
 
   const [opened, { on, off }] = useBoolean(openState);
 
+  const isOverlayOpen = openState || opened;
+
+  const {
+    isActive: isSmallTriggerActive,
+    smallTriggerOffset,
+    notifyTargetNode,
+  } = useSmallTriggerOverlayOffset({
+    direction,
+    isEnabled: enableSmallTriggerOffset && showArrow,
+    isOpen: isOverlayOpen,
+    placement: placementProp,
+    targetRef,
+  });
+
+  const controlRefCallback = useCallback(
+    (node: HTMLButtonElement | null) => {
+      controlRef.current = node;
+      notifyTargetNode(node);
+    },
+    [notifyTargetNode]
+  );
+
+  const arrowBoundaryOffset = isSmallTriggerActive
+    ? (arrowBoundaryOffsetProp ?? SMALL_TRIGGER_ARROW_BOUNDARY_OFFSET)
+    : (arrowBoundaryOffsetProp ?? 20);
+
+  const crossOffset = isSmallTriggerActive
+    ? crossOffsetProp + smallTriggerOffset
+    : crossOffsetProp;
+
   const { triggerProps, overlayProps } = useOverlayTrigger(
     { type },
     { ...state, isOpen: openState }
@@ -82,7 +122,7 @@ export const PopoverInner: FC<PopoverInnerProps> = (props) => {
     placement,
   } = usePopover(
     {
-      ...props,
+      ...popoverInnerProps,
       offset,
       isNonModal,
       shouldFlip,
@@ -97,7 +137,7 @@ export const PopoverInner: FC<PopoverInnerProps> = (props) => {
       groupRef: groupContainer ?? containerRef,
       isKeyboardDismissDisabled: disableExitOnEscapeKeyDown,
     },
-    { ...state, isOpen: openState || opened }
+    { ...state, isOpen: isOverlayOpen }
   );
 
   const arrowStyle = useOverlayArrowStyle({
@@ -158,7 +198,12 @@ export const PopoverInner: FC<PopoverInnerProps> = (props) => {
       data-placement={placement}
       data-transition={transition}
       data-arrow={showArrow || undefined}
-      className={clsx(s.base, s[size], className)}
+      className={clsx(
+        s.base,
+        s[size],
+        isSmallTriggerActive && s.smallTrigger,
+        className
+      )}
       {...mergeProps(popoverProps, other)}
       style={
         {
@@ -189,7 +234,7 @@ export const PopoverInner: FC<PopoverInnerProps> = (props) => {
   return (
     <>
       {control?.({
-        ref: controlRef,
+        ref: controlRefCallback,
         ...triggerProps,
       })}
       <Transition {...transitionProps}>
