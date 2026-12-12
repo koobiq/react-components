@@ -1,17 +1,39 @@
 import { createRef } from 'react';
 
-import { render, screen } from '@testing-library/react';
+import type * as ReactCore from '@koobiq/react-core';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
 
 import { Button } from '../Button';
+import { Provider } from '../Provider';
 
 import { SidePanel } from './SidePanel';
+import panelStyles from './SidePanel.module.css';
 import {
   sidePanelPropPlacement,
   type SidePanelProps,
   sidePanelPropSize,
 } from './types';
+import * as useSidePanelResizeModule from './useSidePanelResize';
+
+const resizeMocks = vi.hoisted(() => ({
+  observedSize: { width: 640, height: 400 },
+}));
+
+vi.mock('@koobiq/react-core', async () => {
+  const React = await import('react');
+  const actual = await vi.importActual<typeof ReactCore>('@koobiq/react-core');
+
+  return {
+    ...actual,
+    useElementSize: () => ({
+      ref: React.useRef<HTMLDivElement>(null),
+      width: resizeMocks.observedSize.width,
+      height: resizeMocks.observedSize.height,
+    }),
+  };
+});
 
 describe('SidePanel', () => {
   beforeEach(() => {
@@ -73,6 +95,25 @@ describe('SidePanel', () => {
         expect(getRoot()).toHaveAttribute('data-placement', placement);
       }
     );
+
+    it('honors deprecated position="right" when placement is omitted', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      render(<SidePanel {...baseProps} isOpen isResizable position="right" />);
+
+      warn.mockRestore();
+
+      const root = getRoot();
+
+      expect(root).toHaveAttribute('data-placement', 'end');
+      expect(root.className).toContain(panelStyles.right);
+      expect(root.className).not.toContain(panelStyles.start);
+
+      expect(screen.getByRole('separator')).toHaveAttribute(
+        'data-direction-x',
+        '-1'
+      );
+    });
   });
 
   describe('check slots', () => {
@@ -312,6 +353,271 @@ describe('SidePanel', () => {
       expect(onOpenChange).toHaveBeenCalledTimes(1);
 
       expect(onOpenChange.mock.results[0]?.value).toStrictEqual(false);
+    });
+  });
+
+  describe('resize', () => {
+    beforeEach(() => {
+      vi.stubGlobal('PointerEvent', undefined);
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it('renders no resize handle unless isResizable is set', () => {
+      render(<SidePanel {...baseProps} isOpen />);
+
+      expect(screen.queryByRole('separator')).not.toBeInTheDocument();
+    });
+
+    it('renders a separator on the inner edge', () => {
+      render(<SidePanel {...baseProps} isOpen isResizable placement="end" />);
+
+      const separator = screen.getByRole('separator');
+
+      expect(separator).toHaveAttribute('data-direction-x', '-1');
+      expect(separator).toHaveAttribute('aria-orientation', 'vertical');
+      expect(separator).toHaveAttribute('aria-valuemin', '400');
+      expect(separator).toHaveAttribute('aria-valuemax', '960');
+    });
+
+    it('changes the handle cursor at the width bounds', () => {
+      const { rerender } = render(
+        <SidePanel
+          {...baseProps}
+          isOpen
+          isResizable
+          placement="end"
+          width={640}
+        />
+      );
+
+      expect(screen.getByRole('separator')).toHaveStyle({
+        cursor: 'col-resize',
+      });
+
+      rerender(
+        <SidePanel
+          {...baseProps}
+          isOpen
+          isResizable
+          placement="end"
+          width={400}
+        />
+      );
+
+      expect(screen.getByRole('separator')).toHaveStyle({ cursor: 'w-resize' });
+
+      rerender(
+        <SidePanel
+          {...baseProps}
+          isOpen
+          isResizable
+          placement="end"
+          width={960}
+        />
+      );
+
+      expect(screen.getByRole('separator')).toHaveStyle({ cursor: 'e-resize' });
+    });
+
+    it('keeps the handle hit area on the panel', () => {
+      render(<SidePanel {...baseProps} isOpen isResizable placement="end" />);
+
+      expect(screen.getByRole('separator').className).toContain(
+        panelStyles.handle
+      );
+    });
+
+    it('flips the handle for placement start and for RTL', () => {
+      const { rerender } = render(
+        <SidePanel {...baseProps} isOpen isResizable placement="start" />
+      );
+
+      expect(screen.getByRole('separator')).toHaveAttribute(
+        'data-direction-x',
+        '1'
+      );
+
+      rerender(
+        <Provider locale="he-IL">
+          <SidePanel {...baseProps} isOpen isResizable placement="end" />
+        </Provider>
+      );
+
+      expect(screen.getByRole('separator')).toHaveAttribute(
+        'data-direction-x',
+        '1'
+      );
+    });
+
+    it('does not write an inline width until the user resizes', () => {
+      render(
+        <SidePanel
+          {...baseProps}
+          isOpen
+          isResizable
+          slotProps={{ panel: { 'data-testid': 'panel' } }}
+        />
+      );
+
+      expect(screen.getByTestId('panel')).not.toHaveAttribute(
+        'data-managed-width'
+      );
+
+      expect(screen.getByTestId('panel').style.width).toBe('');
+    });
+
+    it('does not write inline min or max width until the width is managed', () => {
+      render(
+        <SidePanel
+          {...baseProps}
+          isOpen
+          isResizable
+          slotProps={{ panel: { 'data-testid': 'panel' } }}
+        />
+      );
+
+      const panel = screen.getByTestId('panel');
+
+      expect(panel).not.toHaveAttribute('data-managed-width');
+      expect(panel.style.width).toBe('');
+      expect(panel.style.minWidth).toBe('');
+      expect(panel.style.maxWidth).toBe('');
+
+      const separator = screen.getByRole('separator');
+
+      expect(separator).toHaveAttribute('aria-valuemin', '400');
+      expect(separator).toHaveAttribute('aria-valuemax', '960');
+    });
+
+    it('keeps the handle out of the tab order and ignores arrow keys', () => {
+      const onResize = vi.fn();
+
+      render(
+        <SidePanel
+          {...baseProps}
+          isOpen
+          isResizable
+          placement="end"
+          onResize={onResize}
+        />
+      );
+
+      const separator = screen.getByRole('separator');
+
+      expect(separator).toHaveAttribute('tabindex', '-1');
+
+      act(() => {
+        fireEvent.keyDown(separator, { key: 'ArrowLeft' });
+        fireEvent.keyDown(separator, { key: 'ArrowLeft', shiftKey: true });
+      });
+
+      expect(onResize).not.toHaveBeenCalled();
+    });
+
+    it('returns to the size preset on double-click', () => {
+      const onResize = vi.fn();
+
+      render(
+        <SidePanel
+          {...baseProps}
+          isOpen
+          isResizable
+          placement="end"
+          defaultWidth={700}
+          onResize={onResize}
+        />
+      );
+
+      act(() => {
+        fireEvent.doubleClick(screen.getByRole('separator'));
+      });
+
+      expect(onResize).toHaveBeenLastCalledWith(700);
+    });
+
+    it('applies a controlled width and keeps the panel absolutely positioned', () => {
+      render(
+        <SidePanel
+          {...baseProps}
+          isOpen
+          isResizable
+          width={700}
+          slotProps={{ panel: { 'data-testid': 'panel' } }}
+        />
+      );
+
+      const panel = screen.getByTestId('panel');
+
+      expect(panel).toHaveAttribute('data-managed-width', 'true');
+      expect(panel).toHaveStyle({ width: '700px' });
+      expect(panel.className).toContain(panelStyles.panel);
+    });
+
+    it('re-clamps a managed width when the viewport shrinks', () => {
+      const onResize = vi.fn();
+
+      vi.stubGlobal('innerWidth', 1200);
+
+      render(
+        <SidePanel
+          {...baseProps}
+          isOpen
+          isResizable
+          defaultWidth={900}
+          onResize={onResize}
+          slotProps={{ panel: { 'data-testid': 'panel' } }}
+        />
+      );
+
+      expect(screen.getByTestId('panel')).toHaveStyle({ width: '900px' });
+      expect(onResize).not.toHaveBeenCalled();
+
+      act(() => {
+        vi.stubGlobal('innerWidth', 500);
+        fireEvent(window, new Event('resize'));
+      });
+
+      expect(screen.getByTestId('panel')).toHaveStyle({ width: '500px' });
+      expect(onResize).toHaveBeenCalledTimes(1);
+      expect(onResize).toHaveBeenCalledWith(500);
+      vi.unstubAllGlobals();
+    });
+
+    it('keeps the size preset when width is set but the panel is not resizable', () => {
+      render(
+        <SidePanel
+          {...baseProps}
+          isOpen
+          width={700}
+          slotProps={{ panel: { 'data-testid': 'panel' } }}
+        />
+      );
+
+      expect(screen.queryByRole('separator')).not.toBeInTheDocument();
+
+      const panel = screen.getByTestId('panel');
+
+      expect(panel).not.toHaveAttribute('data-managed-width');
+      expect(panel.style.width).toBe('');
+    });
+
+    it('passes the current viewport width into the resize hook', () => {
+      const hookSpy = vi.spyOn(useSidePanelResizeModule, 'useSidePanelResize');
+
+      render(<SidePanel {...baseProps} />);
+
+      try {
+        expect(hookSpy).toHaveBeenCalledWith(
+          expect.objectContaining({
+            viewportWidth: window.innerWidth,
+          })
+        );
+      } finally {
+        hookSpy.mockRestore();
+      }
     });
   });
 });
