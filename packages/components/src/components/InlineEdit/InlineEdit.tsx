@@ -45,8 +45,18 @@ import { Tooltip } from '../Tooltip';
 import { focusAdjacentTabStop, getTabStops } from './focus';
 import s from './InlineEdit.module.css';
 import { InlineEditPlaceholder } from './InlineEditPlaceholder';
+import {
+  InlineEditPresetProvider,
+  type InlineEditPresetContextValue,
+  type InlineEditPresetRegistration,
+} from './InlineEditPresetContext';
 import { InlineEditSaveErrorHandlerContext } from './InlineEditSaveErrorContext';
 import intlMessages from './intl.json';
+import { InlineEditDate } from './presets/InlineEditDate';
+import { InlineEditDateTime } from './presets/InlineEditDateTime';
+import { InlineEditSelect } from './presets/InlineEditSelect';
+import { InlineEditText } from './presets/InlineEditText';
+import { InlineEditTextarea } from './presets/InlineEditTextarea';
 import type {
   InlineEditProps,
   InlineEditPropMode,
@@ -56,7 +66,9 @@ import type {
 import { isElementFullyVisible } from './validation';
 
 type InlineEditInitialValueProps<T> =
-  { value: T; defaultValue?: T } | { value?: T; defaultValue: T };
+  | { value: T; defaultValue?: T; children?: ReactNode }
+  | { value?: T; defaultValue: T; children?: ReactNode }
+  | { value?: never; defaultValue?: never; children: ReactNode };
 
 type InlineEditComponent = <T>(
   props: InlineEditProps<T> & InlineEditInitialValueProps<T>
@@ -64,6 +76,10 @@ type InlineEditComponent = <T>(
 
 type InlineEditRenderProps<T> = InlineEditProps<T> &
   InlineEditInitialValueProps<T>;
+
+type InlineEditInnerProps<T> = InlineEditRenderProps<T> & {
+  preset: InlineEditPresetRegistration<T> | null;
+};
 
 const focusableSelector =
   'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex="0"]';
@@ -87,7 +103,7 @@ const hasValidationError = (error: ReactNode) =>
   error !== null && error !== undefined && error !== false;
 
 function InlineEditRender<T>(
-  props: InlineEditRenderProps<T>,
+  props: InlineEditInnerProps<T>,
   ref: Ref<ComponentRef<'div'>>
 ) {
   const {
@@ -101,11 +117,12 @@ function InlineEditRender<T>(
     menu,
     menuAriaLabel,
     interactiveSelectors = defaultInteractiveSelectors,
-    renderView,
-    renderEdit,
+    renderView: renderViewProp,
+    renderEdit: renderEditProp,
+    preset,
     isDisabled = false,
     editModeWidth,
-    showActions = false,
+    showActions: showActionsProp,
     validate,
     hideTooltipOnError = false,
     validationTooltipPlacement = 'top start',
@@ -121,6 +138,17 @@ function InlineEditRender<T>(
     ...other
   } = props;
 
+  const presetActive = Boolean(preset);
+  const renderView = renderViewProp ?? preset?.renderDefaultView;
+  const renderEdit = renderEditProp ?? preset?.renderEdit;
+  const showActions = showActionsProp ?? preset?.defaultShowActions ?? false;
+
+  if (!renderView || !renderEdit) {
+    throw new Error(
+      'InlineEdit requires renderView and renderEdit, or a preset child.'
+    );
+  }
+
   const stringFormatter = useLocalizedStringFormatter(intlMessages);
   const labelId = useId();
   const contextSaveErrorHandler = useContext(InlineEditSaveErrorHandlerContext);
@@ -130,6 +158,8 @@ function InlineEditRender<T>(
     defaultValue as Exclude<T, undefined>,
     onChange
   );
+
+  const [presetDraft, setPresetDraft] = useState<T | undefined>(undefined);
 
   const [mode, setMode] = useControlledState<InlineEditPropMode>(
     modeProp,
@@ -162,15 +192,17 @@ function InlineEditRender<T>(
     if (displayedHoldRef.current) return;
 
     if (rollbackGateRef.current) {
-      if (Object.is(value, rollbackValueRef.current)) return;
+      const idleValue = presetActive ? preset!.controlValue : value;
+
+      if (Object.is(idleValue, rollbackValueRef.current)) return;
 
       rollbackGateRef.current = false;
     }
 
     if (mode === 'view' && saveStatus === 'idle') {
-      setDisplayedValue(value);
+      setDisplayedValue(presetActive ? preset!.controlValue : value);
     }
-  }, [mode, saveStatus, value]);
+  }, [mode, preset, presetActive, saveStatus, value]);
 
   const [saveErrorContext, setSaveErrorContext] =
     useState<InlineEditSaveErrorContextType | null>(null);
@@ -231,6 +263,11 @@ function InlineEditRender<T>(
   const openRef = useRef<() => void>(() => undefined);
 
   const isEdit = mode === 'edit';
+
+  const draftValue = (
+    presetActive ? (isEdit ? presetDraft : preset!.controlValue) : value
+  ) as T;
+
   const hasLabel = Boolean(label);
 
   const rootMergedRef = useMemo(
@@ -241,7 +278,9 @@ function InlineEditRender<T>(
 
   const interactiveSelector = interactiveSelectors.join(',');
 
-  const currentValidationError = validationAttempted ? validate?.(value) : null;
+  const currentValidationError = validationAttempted
+    ? (validate?.(draftValue) ?? preset?.validateDraft?.())
+    : null;
 
   const validationError = hasValidationError(currentValidationError)
     ? currentValidationError
@@ -441,11 +480,18 @@ function InlineEditRender<T>(
     if (saveStatusRef.current !== 'error') return;
 
     const lastSavedValue = lastSavedValueRef.current;
-    setValue(lastSavedValue);
+
+    if (presetActive) {
+      preset?.setValue?.(lastSavedValue);
+      setPresetDraft(lastSavedValue);
+    } else {
+      setValue(lastSavedValue);
+    }
+
     setDisplayedValue(lastSavedValue);
     initialValueRef.current = lastSavedValue;
     setSaveErrorContext(null);
-    rollbackValueRef.current = value;
+    rollbackValueRef.current = presetActive ? preset!.controlValue : value;
     rollbackGateRef.current = true;
     updateSaveStatus('idle');
 
@@ -453,7 +499,15 @@ function InlineEditRender<T>(
       restoreFocusRef.current = true;
       changeMode('view');
     }
-  }, [changeMode, setDisplayedValue, setValue, updateSaveStatus, value]);
+  }, [
+    changeMode,
+    preset,
+    presetActive,
+    setDisplayedValue,
+    setValue,
+    updateSaveStatus,
+    value,
+  ]);
 
   const toggleMode = useCallback(() => {
     if (rootRef.current?.dataset.mode === 'edit') {
@@ -543,8 +597,15 @@ function InlineEditRender<T>(
       return;
     }
 
-    initialValueRef.current = value;
+    const openedValue = presetActive ? preset!.getValue() : value;
+
+    initialValueRef.current = openedValue;
     displayedAtOpenRef.current = displayedValue;
+
+    if (presetActive) {
+      setPresetDraft(openedValue);
+      preset?.onEditOpen?.(openedValue);
+    }
 
     // The view may still show the opened text after a controlled rollback.
     if (saveStatusRef.current !== 'error') {
@@ -565,6 +626,8 @@ function InlineEditRender<T>(
     hideValidationTooltip,
     isDisabled,
     mode,
+    preset,
+    presetActive,
     value,
   ]);
 
@@ -582,8 +645,20 @@ function InlineEditRender<T>(
     };
   }, []);
 
+  const handleDraftChange = useCallback(
+    (nextValue: T) => {
+      if (presetActive) {
+        setPresetDraft(nextValue);
+        preset?.setValue?.(nextValue);
+      } else {
+        setValue(nextValue);
+      }
+    },
+    [preset, presetActive, setValue]
+  );
+
   const save = useCallback(
-    (nextValue: T = value) => {
+    (nextValue: T = presetActive ? (preset!.getValue() as T) : value) => {
       if (mode !== 'edit' || requestedModeRef.current === 'view') return false;
 
       // Reserve the save slot until the attempt settles; an explicit retry
@@ -595,7 +670,7 @@ function InlineEditRender<T>(
         return false;
       }
 
-      const error = validate?.(nextValue);
+      const error = validate?.(nextValue) ?? preset?.validateDraft?.();
 
       if (hasValidationError(error)) {
         restoreFocusRef.current = false;
@@ -649,6 +724,8 @@ function InlineEditRender<T>(
       setDisplayedValue,
       showValidationTooltip,
       startSave,
+      preset,
+      presetActive,
       validate,
       value,
     ]
@@ -658,7 +735,14 @@ function InlineEditRender<T>(
     if (mode !== 'edit' || requestedModeRef.current === 'view') return;
 
     setDisplayedValue(displayedAtOpenRef.current);
-    setValue(initialValueRef.current);
+
+    if (presetActive) {
+      preset?.setValue?.(initialValueRef.current);
+      setPresetDraft(initialValueRef.current);
+    } else {
+      setValue(initialValueRef.current);
+    }
+
     rollbackValueRef.current = value;
     rollbackGateRef.current = true;
     setValidationAttempted(false);
@@ -673,6 +757,8 @@ function InlineEditRender<T>(
     mode,
     onCanceled,
     setDisplayedValue,
+    preset,
+    presetActive,
     setValue,
     value,
   ]);
@@ -694,16 +780,22 @@ function InlineEditRender<T>(
         return;
       }
 
-      setValue(nextValue);
+      if (presetActive) {
+        setPresetDraft(nextValue);
+        preset?.setValue?.(nextValue);
+      } else {
+        setValue(nextValue);
+      }
+
       save(nextValue);
     },
-    [save, setValue]
+    [preset, presetActive, save, setValue]
   );
 
   const renderedEditor = isEdit
     ? renderEdit({
-        value,
-        onChange: setValue,
+        value: draftValue,
+        onChange: handleDraftChange,
         commit,
         isInvalid,
         validationError,
@@ -717,12 +809,18 @@ function InlineEditRender<T>(
       : null;
 
   const isSingleSelect = Boolean(
-    selectElement &&
-    selectElement.props.selectionMode !== 'multiple' &&
-    selectElement.props.selectedTagsOverflow !== 'multiline'
+    preset?.editorKind === 'select-single' ||
+    (selectElement &&
+      selectElement.props.selectionMode !== 'multiple' &&
+      selectElement.props.selectedTagsOverflow !== 'multiline')
   );
 
-  const isSelect = Boolean(selectElement);
+  const isSelect = Boolean(
+    preset?.editorKind === 'select-single' ||
+    preset?.editorKind === 'select-multiple' ||
+    selectElement
+  );
+
   selectOpenChangeRef.current = selectElement?.props.onOpenChange;
 
   const hasSelectFooter = Boolean(selectElement?.props.dropdownFooter);
@@ -823,8 +921,14 @@ function InlineEditRender<T>(
     const wasEdit = previousModeRef.current === 'edit';
 
     if (isEdit && !wasEdit) {
-      initialValueRef.current = value;
+      const openedValue = presetActive ? preset!.getValue() : value;
+
+      initialValueRef.current = openedValue;
       displayedAtOpenRef.current = displayedValue;
+
+      if (presetActive) {
+        setPresetDraft(openedValue);
+      }
 
       // Keep the failed-save baseline when reopening to correct an error.
       if (saveStatusRef.current === 'idle') {
@@ -867,7 +971,15 @@ function InlineEditRender<T>(
     }
 
     previousModeRef.current = mode;
-  }, [displayedValue, focusAdjacentWhenReady, isEdit, mode, value]);
+  }, [
+    displayedValue,
+    focusAdjacentWhenReady,
+    isEdit,
+    mode,
+    preset,
+    presetActive,
+    value,
+  ]);
 
   useEffect(() => {
     if (!isEdit || !rootRef.current) return;
@@ -1599,10 +1711,80 @@ function InlineEditRender<T>(
   );
 }
 
-const InlineEditRoot = forwardRef(InlineEditRender);
+const InlineEditRenderForward = forwardRef(InlineEditRender);
+
+function InlineEditWithPreset<T>(
+  props: InlineEditRenderProps<T>,
+  ref: Ref<ComponentRef<'div'>>
+) {
+  const {
+    children,
+    compareWith = Object.is,
+    renderView: renderViewProp,
+    renderEdit: renderEditProp,
+    ...rest
+  } = props;
+
+  const [preset, setPreset] = useState<InlineEditPresetRegistration<T> | null>(
+    null
+  );
+
+  const registerPresetImpl = useCallback(
+    (registration: InlineEditPresetRegistration<T>) => {
+      setPreset(registration);
+
+      return () => {
+        setPreset((current) => (current === registration ? null : current));
+      };
+    },
+    []
+  );
+
+  const presetContext = useMemo(
+    () => ({
+      registerPreset(registration: InlineEditPresetRegistration<unknown>) {
+        return registerPresetImpl(
+          registration as InlineEditPresetRegistration<T>
+        );
+      },
+      compareWith,
+    }),
+    [compareWith, registerPresetImpl]
+  );
+
+  const hasPrimitiveRenderers = Boolean(renderViewProp && renderEditProp);
+  const awaitingPreset = Boolean(children) && !hasPrimitiveRenderers && !preset;
+
+  return (
+    <InlineEditPresetProvider
+      value={presetContext as InlineEditPresetContextValue}
+    >
+      {children}
+      {!awaitingPreset && (
+        <InlineEditRenderForward
+          {...({
+            ...rest,
+            renderView: renderViewProp,
+            renderEdit: renderEditProp,
+            compareWith,
+            preset,
+          } as InlineEditInnerProps<unknown>)}
+          ref={ref}
+        />
+      )}
+    </InlineEditPresetProvider>
+  );
+}
+
+const InlineEditRoot = forwardRef(InlineEditWithPreset);
 
 InlineEditRoot.displayName = 'InlineEdit';
 
 export const InlineEdit = Object.assign(InlineEditRoot as InlineEditComponent, {
   Placeholder: InlineEditPlaceholder,
+  Text: InlineEditText,
+  Textarea: InlineEditTextarea,
+  Select: InlineEditSelect,
+  Date: InlineEditDate,
+  DateTime: InlineEditDateTime,
 });
