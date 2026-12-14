@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 
 import { IconGridSquares24 } from '@koobiq/react-icons';
 import type { Meta, StoryObj } from '@storybook/react';
@@ -6,7 +6,6 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { Button } from '../Button';
 import { FlexBox } from '../FlexBox';
 import { IconButton } from '../IconButton';
-import { Popover } from '../Popover';
 import { Typography } from '../Typography';
 
 import { AppSwitcher } from './index';
@@ -224,81 +223,4 @@ export const Placement: Story = {
       />
     </FlexBox>
   ),
-};
-
-export const NativeTrigger: Story = {
-  render: () => (
-    <AppSwitcher
-      sites={[
-        {
-          id: 'hq',
-          name: 'Headquarters',
-          apps: [{ id: 'monitor', name: 'Monitor', link: '#monitor', icon }],
-        },
-      ]}
-      control={(props) => (
-        <button type="button" {...props} aria-label="Applications">
-          <IconGridSquares24 />
-        </button>
-      )}
-    />
-  ),
-};
-
-export const OuterScroll: Story = {
-  render: function Render() {
-    const scrollRef = useRef<HTMLDivElement>(null);
-
-    return (
-      <div
-        ref={scrollRef}
-        style={{ blockSize: 160, overflow: 'auto', padding: 24 }}
-      >
-        <AppSwitcher
-          sites={[
-            {
-              id: 'hq',
-              name: 'Headquarters',
-              apps: [{ id: 'monitor', name: 'Monitor', icon }],
-            },
-          ]}
-          scrollContainerRefs={[scrollRef]}
-          control={(props) => (
-            <IconButton {...props} aria-label="Applications">
-              <IconGridSquares24 />
-            </IconButton>
-          )}
-        />
-        <div style={{ blockSize: 320 }} />
-      </div>
-    );
-  },
-};
-
-export const InsidePopover: Story = {
-  render: function Render() {
-    const [portalNode, setPortalNode] = useState<HTMLDivElement | null>(null);
-
-    return (
-      <Popover control={(props) => <Button {...props}>Host popover</Button>}>
-        <div ref={setPortalNode}>
-          <AppSwitcher
-            portalContainer={portalNode ?? undefined}
-            sites={[
-              {
-                id: 'hq',
-                name: 'Headquarters',
-                apps: [{ id: 'monitor', name: 'Monitor', icon }],
-              },
-            ]}
-            control={(props) => (
-              <IconButton {...props} aria-label="Applications">
-                <IconGridSquares24 />
-              </IconButton>
-            )}
-          />
-        </div>
-      </Popover>
-    );
-  },
 };

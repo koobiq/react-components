@@ -76,15 +76,3 @@ Search appears when the sites contain more than seven applications. A query filt
 `placement` defaults to `bottom start` and flips when the viewport is too small. `offset` is the gap in pixels. `--kbq-app-switcher-inline-size` overrides the 320px panel width; the panel also stays within the viewport.
 
 <Story of={Stories.Placement} />
-
-## Native trigger
-
-A native `<button>` activates from its own click. Enter and Space on another focusable element open on the next task, without a second toggle.
-
-<Story of={Stories.NativeTrigger} />
-
-## Inside a modal popover
-
-`Popover` is modal by default and hides outside portals from assistive technology. When placing `AppSwitcher` inside a modal `Popover`, pass a `portalContainer` element inside that popover so the panel and its flyouts stay within the same focus and accessibility boundary.
-
-<Story of={Stories.InsidePopover} />
