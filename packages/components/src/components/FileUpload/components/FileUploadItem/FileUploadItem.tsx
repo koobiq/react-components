@@ -290,37 +290,53 @@ export const FileUploadRemoveButton = forwardRef<
   } = props;
 
   const { messages, removeItem, getItemRef } = useFileUploadContext();
-  const { id, nameText, isDisabled, isInvalid } = useFileUploadItemContext();
+
+  const { id, nameText, isDisabled, isInvalid, rootRef } =
+    useFileUploadItemContext();
 
   const removeLabel =
     ariaLabel ?? `${messages.removeButtonLabel} ${nameText ?? ''}`.trim();
 
   return (
-    <IconButton
-      {...other}
-      size="l"
-      className={clsx(s.remove, className)}
+    <Tooltip
       isDisabled={isDisabled}
-      variant={isInvalid ? 'error' : 'fade-contrast'}
-      aria-label={removeLabel}
-      ref={mergeRefs(ref, getItemRef(id))}
-      onPress={(event) => {
-        onPress?.(event);
-        removeItem(id);
-      }}
-      onKeyDown={(event) => {
-        onKeyDown?.(event);
+      delay={0}
+      closeDelay={0}
+      anchorRef={rootRef}
+      control={({ ref: controlRef, ...controlProps }) => (
+        <IconButton
+          {...mergeProps(controlProps, other)}
+          size={'l' as const}
+          className={clsx(s.remove, className)}
+          isDisabled={isDisabled}
+          variant={isInvalid ? 'error' : ('fade-contrast' as const)}
+          aria-label={removeLabel}
+          onPress={(event) => {
+            onPress?.(event);
+            removeItem(id);
+          }}
+          onKeyDown={(event) => {
+            onKeyDown?.(event);
 
-        if (event.defaultPrevented) return;
+            if (event.defaultPrevented) return;
 
-        if (event.key === 'Delete' || event.key === 'Backspace') {
-          event.preventDefault();
-          removeItem(id);
-        }
-      }}
+            if (event.key === 'Delete' || event.key === 'Backspace') {
+              event.preventDefault();
+              removeItem(id);
+            }
+          }}
+          ref={(element) => {
+            setRef(controlRef, element);
+            setRef(ref, element);
+            setRef(getItemRef(id), element);
+          }}
+        >
+          {children ?? <IconCircleXmark16 />}
+        </IconButton>
+      )}
     >
-      {children ?? <IconCircleXmark16 />}
-    </IconButton>
+      {messages.removeButtonLabel}
+    </Tooltip>
   );
 });
 
