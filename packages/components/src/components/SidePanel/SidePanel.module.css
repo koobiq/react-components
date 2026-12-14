@@ -1,3 +1,5 @@
+@import url('../../styles/mixins.css');
+
 .base {
   inset: 0;
   display: flex;
@@ -71,18 +73,135 @@
 
 /* panel */
 .panel {
-  --dialog-padding-inline-size: var(--kbq-size-3xl);
+  --dialog-padding-inline-size: var(--kbq-size-xxl);
 
   display: flex;
+  box-sizing: border-box;
   block-size: 100%;
   inline-size: 100%;
   position: absolute;
-  pointer-events: auto;
-  box-shadow: var(--kbq-shadow-overlay);
+  pointer-events: none;
   max-inline-size: var(--side-panel-size);
-  background-color: var(--kbq-background-bg);
+  padding-block: var(--kbq-size-s);
+  background-color: transparent;
+  box-shadow: none;
   transition: transform var(--kbq-transition-slow);
   transform: translate(var(--side-panel-start-position), 0);
+}
+
+/* Outer edge keeps the gap; inner edge stays flush. `start`/`end` follow `left`/`right` so placement wins. */
+.base.left .panel {
+  padding-inline: var(--kbq-size-s) 0;
+}
+
+.base.right .panel {
+  padding-inline: 0 var(--kbq-size-s);
+}
+
+.base.start .panel {
+  padding-inline: var(--kbq-size-s) 0;
+}
+
+.base.end .panel {
+  padding-inline: 0 var(--kbq-size-s);
+}
+
+/* card */
+.panel .card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  flex: 1 1 auto;
+  align-self: stretch;
+  min-inline-size: 0;
+  min-block-size: 0;
+  pointer-events: auto;
+  background-color: var(--kbq-background-bg);
+  box-shadow: var(--kbq-shadow-overlay);
+
+  @mixin squircle var(--kbq-size-border-radius);
+}
+
+/* Dialog renders the close button beside this wrapper, not inside the header. */
+.card > :last-child {
+  display: contents;
+}
+
+.card[data-close-button='true'] > :first-child {
+  position: static;
+  inset: auto;
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+  margin-inline-start: var(--kbq-size-s);
+}
+
+.base.left .card[data-close-button='true'] > :first-child {
+  margin-inline-end: var(--kbq-size-xxl);
+}
+
+.base.right .card[data-close-button='true'] > :first-child {
+  margin-inline-end: var(--kbq-size-l);
+}
+
+.base.start .card[data-close-button='true'] > :first-child {
+  margin-inline-end: var(--kbq-size-xxl);
+}
+
+.base.end .card[data-close-button='true'] > :first-child {
+  margin-inline-end: var(--kbq-size-l);
+}
+
+/* header */
+.card .header {
+  display: block;
+  grid-column: 1;
+  grid-row: 1;
+  min-inline-size: 0;
+  padding-block: var(--kbq-size-l);
+
+  @mixin ellipsis;
+}
+
+.card:not([data-close-button='true']) .header {
+  grid-column: 1 / -1;
+}
+
+.base.left .card .header {
+  padding-inline: var(--kbq-size-l) var(--kbq-size-xxl);
+}
+
+.base.right .card .header {
+  padding-inline: var(--kbq-size-xxl) var(--kbq-size-l);
+}
+
+.base.start .card .header {
+  padding-inline: var(--kbq-size-l) var(--kbq-size-xxl);
+}
+
+.base.end .card .header {
+  padding-inline: var(--kbq-size-xxl) var(--kbq-size-l);
+}
+
+.base .card[data-close-button='true'] .header {
+  padding-inline-end: 0;
+}
+
+/* 1px keeps the first focus outline inside the card. */
+.panel .card .body {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  min-block-size: 0;
+  padding: 1px var(--kbq-size-xxl) var(--kbq-size-xxl);
+}
+
+/* footer */
+.panel .card .footer {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  margin-block-start: 0;
+  gap: var(--kbq-size-l);
+  padding: var(--kbq-size-xl) var(--kbq-size-xxl);
 }
 
 /* Keep the drag hit-area on the panel, not the empty overlay outside it. */

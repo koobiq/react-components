@@ -14,17 +14,22 @@ export default meta;
 
 type Story = StoryObj<typeof SidePanel>;
 
-// The dialog fills the panel, so the test id on it covers the whole panel.
+// The panel includes the card and the gap, so the screenshot shows the inset.
 export const Open: Story = {
   render: () => (
     <SidePanel
       defaultOpen
       size="small"
-      slotProps={{ dialog: { 'data-testid': 'e2eScreenshotTarget' } }}
+      slotProps={{
+        panel: { 'data-testid': 'e2eScreenshotTarget' },
+        dialog: { 'data-testid': 'card' },
+      }}
     >
-      <SidePanel.Header>Rule details</SidePanel.Header>
-      <SidePanel.Body>The rule applies to all sensors.</SidePanel.Body>
-      <SidePanel.Footer>
+      <SidePanel.Header data-testid="header">Rule details</SidePanel.Header>
+      <SidePanel.Body data-testid="body">
+        The rule applies to all sensors.
+      </SidePanel.Body>
+      <SidePanel.Footer data-testid="footer">
         <Button>Save</Button>
         <Button variant="fade-contrast-filled">Cancel</Button>
       </SidePanel.Footer>

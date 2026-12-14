@@ -1,6 +1,11 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
-import { e2eGotoStory, e2eScreenshotThemes } from '../../../e2e/utils';
+import {
+  e2eExpectSurface,
+  e2eExpectTokenColor,
+  e2eGotoStory,
+  e2eScreenshotThemes,
+} from '../../../e2e/utils';
 
 test.describe('SidePanel', () => {
   // The panel is as tall as the page, so a short viewport keeps the screenshot small.
@@ -9,5 +14,137 @@ test.describe('SidePanel', () => {
   test('open', async ({ page }) => {
     await e2eGotoStory(page, 'e2e-sidepanel--open');
     await e2eScreenshotThemes(page, '01');
+  });
+
+  test('lays the card out inside the shell', async ({ page }) => {
+    await e2eGotoStory(page, 'e2e-sidepanel--open');
+
+    const card = page.getByTestId('card');
+
+    await e2eExpectSurface(card, '14.8px');
+    await e2eExpectTokenColor(card, 'background-color', '--kbq-background-bg');
+    await e2eExpectTokenColor(card, 'box-shadow', '--kbq-shadow-overlay');
+
+    const actual = await page.evaluate(() => {
+      const px = (token: string) => {
+        const probe = document.createElement('div');
+
+        probe.style.paddingTop = `var(${token})`;
+        document.body.append(probe);
+
+        const value = getComputedStyle(probe).paddingTop;
+
+        probe.remove();
+
+        return value;
+      };
+
+      const read = (testid: string) =>
+        getComputedStyle(document.querySelector(`[data-testid="${testid}"]`)!);
+
+      const panel = read('e2eScreenshotTarget');
+      const header = read('header');
+      const body = read('body');
+      const footer = read('footer');
+
+      const close = getComputedStyle(
+        document.querySelector('[aria-label="Close"]')!.parentElement!
+      );
+
+      return {
+        sizeS: px('--kbq-size-s'),
+        sizeL: px('--kbq-size-l'),
+        sizeXl: px('--kbq-size-xl'),
+        sizeXxl: px('--kbq-size-xxl'),
+        panel: {
+          paddingTop: panel.paddingTop,
+          paddingRight: panel.paddingRight,
+          paddingBottom: panel.paddingBottom,
+          paddingLeft: panel.paddingLeft,
+          backgroundColor: panel.backgroundColor,
+          boxShadow: panel.boxShadow,
+          pointerEvents: panel.pointerEvents,
+        },
+        header: {
+          paddingTop: header.paddingTop,
+          paddingRight: header.paddingRight,
+          paddingBottom: header.paddingBottom,
+          paddingLeft: header.paddingLeft,
+          textOverflow: header.textOverflow,
+          whiteSpace: header.whiteSpace,
+        },
+        body: {
+          paddingTop: body.paddingTop,
+          paddingRight: body.paddingRight,
+          paddingBottom: body.paddingBottom,
+          paddingLeft: body.paddingLeft,
+        },
+        footer: {
+          paddingTop: footer.paddingTop,
+          paddingRight: footer.paddingRight,
+          paddingBottom: footer.paddingBottom,
+          paddingLeft: footer.paddingLeft,
+          columnGap: footer.columnGap,
+        },
+        close: {
+          position: close.position,
+          marginLeft: close.marginLeft,
+          marginRight: close.marginRight,
+        },
+      };
+    });
+
+    expect(actual.panel).toEqual({
+      paddingTop: actual.sizeS,
+      paddingRight: '0px',
+      paddingBottom: actual.sizeS,
+      paddingLeft: actual.sizeS,
+      backgroundColor: 'rgba(0, 0, 0, 0)',
+      boxShadow: 'none',
+      pointerEvents: 'none',
+    });
+
+    expect(actual.header).toEqual({
+      paddingTop: actual.sizeL,
+      paddingRight: '0px',
+      paddingBottom: actual.sizeL,
+      paddingLeft: actual.sizeL,
+      textOverflow: 'ellipsis',
+      whiteSpace: 'nowrap',
+    });
+
+    expect(actual.body).toEqual({
+      paddingTop: '1px',
+      paddingRight: actual.sizeXxl,
+      paddingBottom: actual.sizeXxl,
+      paddingLeft: actual.sizeXxl,
+    });
+
+    expect(actual.footer).toEqual({
+      paddingTop: actual.sizeXl,
+      paddingRight: actual.sizeXxl,
+      paddingBottom: actual.sizeXl,
+      paddingLeft: actual.sizeXxl,
+      columnGap: actual.sizeL,
+    });
+
+    expect(actual.close).toEqual({
+      position: 'static',
+      marginLeft: actual.sizeS,
+      marginRight: actual.sizeXxl,
+    });
+  });
+
+  test('a click on the gap closes the panel', async ({ page }) => {
+    await e2eGotoStory(page, 'e2e-sidepanel--open');
+
+    const panel = page.getByTestId('e2eScreenshotTarget');
+    const box = await panel.boundingBox();
+
+    expect(box).toBeTruthy();
+
+    await page.mouse.click(box!.x + 2, box!.y + box!.height / 2);
+
+    await expect(panel).toHaveCount(0);
   });
 });

@@ -24,6 +24,12 @@ import {
   DialogBody,
   DialogFooter,
   DialogHeader,
+  type DialogBodyProps,
+  type DialogBodyRef,
+  type DialogFooterProps,
+  type DialogFooterRef,
+  type DialogHeaderProps,
+  type DialogHeaderRef,
   type DialogProps,
 } from '../Dialog';
 import { Resizable } from '../Resizable';
@@ -31,6 +37,30 @@ import { Resizable } from '../Resizable';
 import s from './SidePanel.module.css';
 import type { SidePanelProps, SidePanelRef } from './types';
 import { useSidePanelResize } from './useSidePanelResize';
+
+const SidePanelHeader = forwardRef<DialogHeaderRef, DialogHeaderProps>(
+  ({ className, ...other }, ref) => (
+    <DialogHeader {...other} ref={ref} className={clsx(s.header, className)} />
+  )
+);
+
+SidePanelHeader.displayName = 'SidePanelHeader';
+
+const SidePanelBody = forwardRef<DialogBodyRef, DialogBodyProps>(
+  ({ className, ...other }, ref) => (
+    <DialogBody {...other} ref={ref} className={clsx(s.body, className)} />
+  )
+);
+
+SidePanelBody.displayName = 'SidePanelBody';
+
+const SidePanelFooter = forwardRef<DialogFooterRef, DialogFooterProps>(
+  ({ className, ...other }, ref) => (
+    <DialogFooter {...other} ref={ref} className={clsx(s.footer, className)} />
+  )
+);
+
+SidePanelFooter.displayName = 'SidePanelFooter';
 
 const SidePanelComponent = forwardRef<SidePanelRef, SidePanelProps>(
   (props, ref) => {
@@ -185,6 +215,7 @@ const SidePanelComponent = forwardRef<SidePanelRef, SidePanelProps>(
         onClose: close,
         role: 'dialog',
         hideCloseButton,
+        className: s.card,
         children:
           typeof children === 'function' ? children({ close }) : children,
       },
@@ -259,7 +290,9 @@ SidePanelComponent.displayName = 'SidePanel';
  * used for navigation, menus, or to display details about the page a user is on.
  */
 export const SidePanel = Object.assign(SidePanelComponent, {
-  Header: DialogHeader,
-  Body: DialogBody,
-  Footer: DialogFooter,
+  Header: SidePanelHeader,
+  Body: SidePanelBody,
+  Footer: SidePanelFooter,
 });
+
+export { SidePanelHeader, SidePanelBody, SidePanelFooter };

@@ -1,3 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 import { createRef } from 'react';
 
 import type * as ReactCore from '@koobiq/react-core';
@@ -137,6 +141,7 @@ describe('SidePanel', () => {
 
         const dialog = getDialog();
         expect(dialog).toHaveClass('foo');
+        expect(dialog).toHaveClass(panelStyles.card);
         expect(dialogRef.current).toBe(dialog);
       });
     });
@@ -315,6 +320,23 @@ describe('SidePanel', () => {
       expect(onOpenChange).toHaveBeenCalledTimes(1);
 
       expect(onOpenChange.mock.results[0]?.value).toStrictEqual(true);
+    });
+  });
+
+  describe('card', () => {
+    it('should render the header, body and footer inside the card', () => {
+      render(
+        <SidePanel {...baseProps} isOpen>
+          <SidePanel.Header>Title</SidePanel.Header>
+          <SidePanel.Body>Body</SidePanel.Body>
+          <SidePanel.Footer>Footer</SidePanel.Footer>
+        </SidePanel>
+      );
+
+      expect(getDialog()).toHaveClass(panelStyles.card);
+      expect(screen.getByText('Title')).toHaveClass(panelStyles.header);
+      expect(screen.getByText('Body')).toHaveClass(panelStyles.body);
+      expect(screen.getByText('Footer')).toHaveClass(panelStyles.footer);
     });
   });
 
@@ -619,5 +641,55 @@ describe('SidePanel', () => {
         hookSpy.mockRestore();
       }
     });
+  });
+});
+
+describe('SidePanel layout contract', () => {
+  const css = readFileSync(
+    join(dirname(fileURLToPath(import.meta.url)), 'SidePanel.module.css'),
+    'utf8'
+  );
+
+  it('should inset the card by the shell gap without painting the shell', () => {
+    expect(css).toMatch(/padding-block:\s*var\(--kbq-size-s\)/);
+    expect(css).toMatch(/padding-inline:\s*var\(--kbq-size-s\) 0/);
+    expect(css).toMatch(/padding-inline:\s*0 var\(--kbq-size-s\)/);
+    expect(css).toMatch(/background-color:\s*transparent/);
+    expect(css).toMatch(/box-shadow:\s*none/);
+    expect(css).not.toMatch(/--kbq-background-card/);
+    expect(css).not.toMatch(/--kbq-shadow-popup/);
+    expect(css).not.toMatch(/--kbq-size-3xl/);
+  });
+
+  it('should keep the card surface and squircle', () => {
+    expect(css).toMatch(/background-color:\s*var\(--kbq-background-bg\)/);
+    expect(css).toMatch(/box-shadow:\s*var\(--kbq-shadow-overlay\)/);
+    expect(css).toMatch(/@mixin squircle var\(--kbq-size-border-radius\)/);
+  });
+
+  it('should place the close button in the header flow', () => {
+    expect(css).toMatch(/position:\s*static/);
+    expect(css).toMatch(/margin-inline-start:\s*var\(--kbq-size-s\)/);
+    expect(css).toMatch(/@mixin ellipsis/);
+  });
+
+  it('should use inner and outer padding from the spec', () => {
+    expect(css).toMatch(
+      /padding-inline:\s*var\(--kbq-size-l\) var\(--kbq-size-xxl\)/
+    );
+
+    expect(css).toMatch(
+      /padding-inline:\s*var\(--kbq-size-xxl\) var\(--kbq-size-l\)/
+    );
+
+    expect(css).toMatch(
+      /padding:\s*1px var\(--kbq-size-xxl\) var\(--kbq-size-xxl\)/
+    );
+
+    expect(css).toMatch(
+      /padding:\s*var\(--kbq-size-xl\) var\(--kbq-size-xxl\)/
+    );
+
+    expect(css).toMatch(/gap:\s*var\(--kbq-size-l\)/);
   });
 });
