@@ -62,7 +62,7 @@
     "@koobiq/design-tokens": "^4.1.0",
     "@koobiq/internationalized-date-adapter": "^3.5.1",
     "@koobiq/react-icons": "^12.1.1",
-    "@koobiq/visuals": "^12.1.0",
+    "@koobiq/visuals": "^12.7.0",
     "@maskito/core": "^5.4.0",
     "@maskito/kit": "^5.4.0",
     "@maskito/react": "^5.4.0",
