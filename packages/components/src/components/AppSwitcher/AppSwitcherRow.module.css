@@ -1,0 +1,115 @@
+@import url('../../styles/mixins.css');
+
+.base {
+  --app-switcher-row-radius: var(--kbq-size-xs);
+  --app-switcher-row-bg-color: transparent;
+
+  @mixin squircle var(--app-switcher-row-radius);
+  @mixin typography text-normal;
+
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--kbq-size-m);
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-block-size: 50px;
+  padding: var(--kbq-size-xxs) var(--kbq-size-m);
+  border: 0;
+  outline: none;
+  background-color: var(--app-switcher-row-bg-color);
+  color: var(--kbq-foreground-contrast);
+  text-decoration: none;
+  text-align: start;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+
+  /* Focus is the single active-row source for both keyboard and pointer navigation. */
+  &:focus-visible,
+  &:focus {
+    --app-switcher-row-bg-color: var(--kbq-states-background-transparent-hover);
+  }
+
+  &:active {
+    --app-switcher-row-bg-color: var(
+      --kbq-states-background-transparent-active
+    );
+  }
+
+  &[data-selected] {
+    --app-switcher-row-bg-color: var(--kbq-background-theme-less);
+
+    &:focus-visible,
+    &:focus {
+      --app-switcher-row-bg-color: var(
+        --kbq-states-background-theme-less-hover
+      );
+    }
+  }
+
+  & mark {
+    background-color: transparent;
+    color: inherit;
+    font-weight: inherit;
+    text-decoration: underline;
+  }
+
+  & > [data-slot='icon'] {
+    display: inline-flex;
+    flex: 0 0 auto;
+    inline-size: 24px;
+    block-size: 24px;
+
+    & > svg,
+    & > img {
+      inline-size: 24px;
+      block-size: 24px;
+    }
+  }
+
+  & > [data-slot='chevron'] {
+    flex: 0 0 auto;
+    margin-inline-start: auto;
+    color: var(--kbq-icon-contrast-fade);
+  }
+}
+
+.site {
+  min-block-size: 38px;
+}
+
+.content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-inline-size: 0;
+}
+
+.name {
+  @mixin ellipsis;
+}
+
+.caption {
+  @mixin ellipsis;
+  @mixin typography text-compact;
+
+  color: var(--kbq-foreground-contrast-secondary);
+}
+
+.inline-group {
+  &[aria-expanded='true'] > [data-slot='chevron'] {
+    transform: rotate(180deg);
+  }
+}
+
+.status {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+}
+
+.status + [data-slot='chevron'] {
+  margin-inline-start: 0;
+}

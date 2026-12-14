@@ -4,6 +4,7 @@ export * from './Container';
 export * from './FormField';
 export * from './IconItem';
 export * from './Alert';
+export * from './AppSwitcher';
 export * from './Button';
 export * from './ButtonGroup';
 export * from './SplitButton';

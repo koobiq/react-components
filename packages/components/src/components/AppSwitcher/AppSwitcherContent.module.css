@@ -1,0 +1,103 @@
+@import url('../../styles/mixins.css');
+
+.base {
+  --app-switcher-empty-result-block-size: 96px;
+
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+.search-bar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  background-color: var(--kbq-background-bg);
+}
+
+.search {
+  padding-block-start: var(--kbq-size-xxs);
+}
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  padding: var(--kbq-size-s) var(--kbq-size-xxs);
+}
+
+/* Search results already pad their wrapper; the menu must not pad again. */
+.menu-flush {
+  padding: 0;
+}
+
+.current {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+.group-header {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kbq-size-s);
+  padding: var(--kbq-size-s) var(--kbq-size-m);
+}
+
+.group-header-text {
+  @mixin ellipsis;
+  @mixin typography caps-compact-strong;
+
+  color: var(--kbq-foreground-contrast-secondary);
+}
+
+.status {
+  flex: 0 0 auto;
+}
+
+.sites {
+  display: flex;
+  flex-direction: column;
+  padding: var(--kbq-size-xxs);
+}
+
+.nested {
+  margin-inline-start: var(--kbq-size-xxl);
+  inline-size: calc(100% - var(--kbq-size-xxl));
+}
+
+.search-result {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  padding: var(--kbq-size-s) var(--kbq-size-xxs);
+}
+
+.empty-result {
+  @mixin typography text-normal;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(
+    --kbq-app-switcher-empty-result-block-size,
+    var(--app-switcher-empty-result-block-size)
+  );
+  color: var(--kbq-foreground-contrast-secondary);
+  text-align: center;
+}
+
+.status-hidden {
+  border: 0;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  block-size: 1px;
+  margin: -1px;
+  overflow: hidden;
+  padding: 0;
+  position: absolute;
+  inline-size: 1px;
+  white-space: nowrap;
+}
