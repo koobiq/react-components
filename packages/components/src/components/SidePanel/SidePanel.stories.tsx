@@ -1,11 +1,18 @@
+import { useState } from 'react';
+
 import { useBoolean } from '@koobiq/react-core';
 import type { Meta, StoryObj } from '@storybook/react';
 
 import { Button } from '../Button';
 import { FlexBox } from '../FlexBox';
+import { SelectNext } from '../SelectNext';
 import { Toggle } from '../Toggle';
 
-import { SidePanel, sidePanelPropSize } from './index.js';
+import {
+  SidePanel,
+  sidePanelPropSize,
+  type SidePanelPropPlacement,
+} from './index.js';
 
 const meta = {
   title: 'Components/SidePanel',
@@ -119,6 +126,37 @@ export const Size: Story = {
             )}
           </SidePanel>
         ))}
+      </FlexBox>
+    );
+  },
+};
+
+export const Resizable: Story = {
+  render: function Render(args) {
+    const [placement, setPlacement] = useState<SidePanelPropPlacement>('end');
+
+    return (
+      <FlexBox gap="l" direction="column" alignItems="flex-start">
+        <SelectNext
+          label="Placement"
+          value={placement}
+          onChange={(value) => {
+            if (value === 'start' || value === 'end') setPlacement(value);
+          }}
+          style={{ inlineSize: 160 }}
+        >
+          <SelectNext.Item id="end">end</SelectNext.Item>
+          <SelectNext.Item id="start">start</SelectNext.Item>
+        </SelectNext>
+        <SidePanel
+          {...args}
+          isResizable
+          placement={placement}
+          control={(props) => <Button {...props}>Open</Button>}
+        >
+          <SidePanel.Header>Details</SidePanel.Header>
+          <SidePanel.Body>Drag the inner edge.</SidePanel.Body>
+        </SidePanel>
       </FlexBox>
     );
   },

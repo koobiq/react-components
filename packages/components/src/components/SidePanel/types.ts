@@ -5,6 +5,7 @@ import type {
   ReactNode,
 } from 'react';
 
+import type { DataAttributeProps } from '@koobiq/react-core';
 import type { ButtonOptions } from '@koobiq/react-primitives';
 
 import type { BackdropProps } from '../Backdrop';
@@ -109,11 +110,37 @@ export type SidePanelProps = {
    * By default, onClose will always be called on interaction outside the overlay ref.
    */
   shouldCloseOnInteractOutside?: (element: Element) => boolean;
+  /** The width of the panel. */
+  width?: number;
+  /** The minimum width of the panel. */
+  minWidth?: number;
+  /** The maximum width of the panel. */
+  maxWidth?: number;
+  /** The default width of the panel. */
+  defaultWidth?: number;
+  /**
+   * If `true`, the panel can be resized by the user.
+   * @default false
+   */
+  isResizable?: boolean;
+  /** Handler that is called whenever the panel width changes. */
+  onResize?: (width: number) => void;
+  /** Handler that is called when the user starts resizing the panel. */
+  onResizeStart?: (width: number) => void;
+  /** Handler that is called when the user finishes resizing the panel. */
+  onResizeEnd?: (width: number) => void;
+  /**
+   * Handler that is called when the panel width is reset (double-click on the resizer).
+   * Receives the initial width and can return a new width.
+   * If nothing is returned, the panel resets to the initial width.
+   */
+  onResetResize?: (initialWidth: number) => number | null | undefined;
   /** The props used for each slot inside. */
   slotProps?: {
     dialog?: DialogProps;
     backdrop?: BackdropProps;
-    panel?: ComponentPropsWithRef<'div'>;
+    panel?: ComponentPropsWithRef<'div'> & DataAttributeProps;
+    resizer?: ComponentPropsWithRef<'div'> & DataAttributeProps;
   };
 } & SidePanelDeprecatedProps;
 

@@ -10,7 +10,7 @@ import type { ButtonOptions } from '@koobiq/react-primitives';
 import { ComponentPropsWithRef } from 'react';
 import type { ComponentRef } from 'react';
 import type { CSSProperties } from 'react';
-import type { DataAttributeProps } from '@koobiq/react-core';
+import { DataAttributeProps } from '@koobiq/react-core';
 import { ElementType } from 'react';
 import type { ExtendableComponentPropsWithRef } from '@koobiq/react-core';
 import type { ExtendableProps } from '@koobiq/react-core';
@@ -38,10 +38,20 @@ className?: string;
 'data-testid'?: string | number;
 disableFocusManagement?: boolean;
 shouldCloseOnInteractOutside?: (element: Element) => boolean;
+width?: number;
+minWidth?: number;
+maxWidth?: number;
+defaultWidth?: number;
+isResizable?: boolean;
+onResize?: (width: number) => void;
+onResizeStart?: (width: number) => void;
+onResizeEnd?: (width: number) => void;
+onResetResize?: (initialWidth: number) => number | null | undefined;
 slotProps?: {
 dialog?: DialogProps;
 backdrop?: BackdropProps;
-panel?: ComponentPropsWithRef<"div">;
+panel?: ComponentPropsWithRef<"div"> & DataAttributeProps;
+resizer?: ComponentPropsWithRef<"div"> & DataAttributeProps;
 };
 } & {
 open?: boolean;
@@ -110,10 +120,20 @@ export type SidePanelProps = {
     'data-testid'?: string | number;
     disableFocusManagement?: boolean;
     shouldCloseOnInteractOutside?: (element: Element) => boolean;
+    width?: number;
+    minWidth?: number;
+    maxWidth?: number;
+    defaultWidth?: number;
+    isResizable?: boolean;
+    onResize?: (width: number) => void;
+    onResizeStart?: (width: number) => void;
+    onResizeEnd?: (width: number) => void;
+    onResetResize?: (initialWidth: number) => number | null | undefined;
     slotProps?: {
         dialog?: DialogProps;
         backdrop?: BackdropProps;
-        panel?: ComponentPropsWithRef<'div'>;
+        panel?: ComponentPropsWithRef<'div'> & DataAttributeProps;
+        resizer?: ComponentPropsWithRef<'div'> & DataAttributeProps;
     };
 } & SidePanelDeprecatedProps;
 
@@ -128,11 +148,11 @@ export type SidePanelRef = ComponentRef<'div'>;
 
 // Warnings were encountered during analysis:
 //
-// packages/components/dist/components/SidePanel/SidePanel.d.ts:25:9 - (ae-forgotten-export) The symbol "DialogProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/SidePanel/SidePanel.d.ts:26:9 - (ae-forgotten-export) The symbol "BackdropProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/SidePanel/SidePanel.d.ts:33:5 - (ae-forgotten-export) The symbol "DialogHeaderProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/SidePanel/SidePanel.d.ts:34:5 - (ae-forgotten-export) The symbol "DialogBodyProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/SidePanel/SidePanel.d.ts:35:5 - (ae-forgotten-export) The symbol "DialogFooterProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/SidePanel/SidePanel.d.ts:34:9 - (ae-forgotten-export) The symbol "DialogProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/SidePanel/SidePanel.d.ts:35:9 - (ae-forgotten-export) The symbol "BackdropProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/SidePanel/SidePanel.d.ts:43:5 - (ae-forgotten-export) The symbol "DialogHeaderProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/SidePanel/SidePanel.d.ts:44:5 - (ae-forgotten-export) The symbol "DialogBodyProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/SidePanel/SidePanel.d.ts:45:5 - (ae-forgotten-export) The symbol "DialogFooterProps" needs to be exported by the entry point index.d.ts
 
 // (No @packageDocumentation comment for this package)
 

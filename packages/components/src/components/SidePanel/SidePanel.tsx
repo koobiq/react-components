@@ -1,9 +1,15 @@
 'use client';
 
-import { forwardRef } from 'react';
+import { forwardRef, useEffect, useState } from 'react';
 
 import { deprecate } from '@koobiq/logger';
-import { clsx, mergeProps, useBoolean, useDOMRef } from '@koobiq/react-core';
+import {
+  clsx,
+  mergeProps,
+  useBoolean,
+  useDOMRef,
+  useLocale,
+} from '@koobiq/react-core';
 import {
   Overlay,
   useModalOverlay,
@@ -20,9 +26,11 @@ import {
   DialogHeader,
   type DialogProps,
 } from '../Dialog';
+import { Resizable } from '../Resizable';
 
 import s from './SidePanel.module.css';
 import type { SidePanelProps, SidePanelRef } from './types';
+import { useSidePanelResize } from './useSidePanelResize';
 
 const SidePanelComponent = forwardRef<SidePanelRef, SidePanelProps>(
   (props, ref) => {
@@ -44,8 +52,71 @@ const SidePanelComponent = forwardRef<SidePanelRef, SidePanelProps>(
       disableExitOnClickOutside,
       disableExitOnEscapeKeyDown,
       shouldCloseOnInteractOutside,
+      isResizable = false,
+      width,
+      defaultWidth,
+      minWidth = 400,
+      maxWidth = 960,
+      onResize,
+      onResizeStart,
+      onResizeEnd,
+      onResetResize,
       ...other
     } = props;
+
+    const hasPlacementProp = 'placement' in props;
+
+    const edge = hasPlacementProp
+      ? placement
+      : position === 'right'
+        ? 'end'
+        : 'start';
+
+    const resolvedDataPlacement = hasPlacementProp
+      ? placement
+      : position === 'right'
+        ? 'end'
+        : 'start';
+
+    const containerLayoutClass = hasPlacementProp ? s[placement] : s[position];
+
+    const { direction } = useLocale();
+    const isRtl = direction === 'rtl';
+
+    const [viewportWidth, setViewportWidth] = useState(() =>
+      typeof window === 'undefined' ? undefined : window.innerWidth
+    );
+
+    useEffect(() => {
+      const update = () => setViewportWidth(window.innerWidth);
+
+      update();
+      window.addEventListener('resize', update);
+
+      return () => window.removeEventListener('resize', update);
+    }, []);
+
+    const { managed, resizableProps, handleProps } = useSidePanelResize({
+      isResizable,
+      size,
+      edge,
+      isRtl,
+      width,
+      defaultWidth,
+      minWidth,
+      maxWidth,
+      viewportWidth,
+      onResize,
+      onResizeStart,
+      onResizeEnd,
+      onResetResize,
+    });
+
+    const resizerProps = mergeProps(
+      handleProps,
+      { className: s.handle },
+      slotProps?.resizer
+    );
 
     const isOpen = isOpenProp ?? open;
 
@@ -95,8 +166,8 @@ const SidePanelComponent = forwardRef<SidePanelRef, SidePanelProps>(
       {
         ref: containerRef,
         'data-size': size,
-        'data-placement': placement,
-        className: clsx(s.base, s[size], s[position], s[placement]),
+        'data-placement': resolvedDataPlacement,
+        className: clsx(s.base, s[size], containerLayoutClass),
       },
       other
     );
@@ -130,6 +201,18 @@ const SidePanelComponent = forwardRef<SidePanelRef, SidePanelProps>(
       slotProps?.panel
     );
 
+    const panelStyle = slotProps?.panel?.style;
+
+    const resizablePanelStyle =
+      isResizable && !managed
+        ? {
+            ...panelStyle,
+            width: undefined,
+            minWidth: undefined,
+            maxWidth: undefined,
+          }
+        : panelStyle;
+
     return (
       <>
         {control?.(triggerProps)}
@@ -149,9 +232,17 @@ const SidePanelComponent = forwardRef<SidePanelRef, SidePanelProps>(
             >
               <div {...containerProps} data-transition={transition}>
                 <Backdrop {...backdropProps} />
-                <div {...panelProps}>
+                <Resizable
+                  {...panelProps}
+                  {...resizableProps}
+                  style={resizablePanelStyle}
+                  data-managed-width={isResizable && managed ? true : undefined}
+                >
                   <Dialog {...dialogProps} />
-                </div>
+                  {isResizable && (
+                    <Resizable.Handle disableKeyboardResize {...resizerProps} />
+                  )}
+                </Resizable>
               </div>
             </Overlay>
           )}
