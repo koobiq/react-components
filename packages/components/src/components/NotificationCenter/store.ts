@@ -115,7 +115,8 @@ export function createStore(
 ): NotificationCenterStore {
   const { initialItems = [], onRead, onDelete, onReload, onNextPage } = options;
 
-  const sources = new WeakMap<object, EntryRecord>();
+  const inputSources = new WeakMap<object, EntryRecord>();
+  const entryOwners = new WeakMap<object, EntryRecord>();
   const records = new Set<EntryRecord>();
   const listeners = new Set<() => void>();
   let sequence = 0;
@@ -147,8 +148,9 @@ export function createStore(
     };
 
     records.add(record);
-    sources.set(item, record);
-    sources.set(entry, record);
+    inputSources.set(item, record);
+    inputSources.set(entry, record);
+    entryOwners.set(entry, record);
 
     return record;
   };
@@ -205,7 +207,8 @@ export function createStore(
     );
 
     record.entry = entry;
-    sources.set(entry, record);
+    inputSources.set(entry, record);
+    entryOwners.set(entry, record);
 
     publish(
       Object.freeze({
@@ -257,6 +260,10 @@ export function createStore(
     }
 
     if (record.toastHandle !== handle) {
+      if (key !== null) {
+        toast.close(key);
+      }
+
       return;
     }
 
@@ -309,7 +316,7 @@ export function createStore(
     const removedRecords = new Set(removed);
 
     const items = snapshot.items.filter((item) => {
-      const record = sources.get(item);
+      const record = entryOwners.get(item);
 
       return !record || !removedRecords.has(record);
     });
@@ -358,7 +365,7 @@ export function createStore(
 
     // Retained input references win first so generated IDs survive refreshes.
     for (const item of uniqueItems) {
-      const record = isLiveRecord(sources, item);
+      const record = isLiveRecord(inputSources, item);
 
       if (record && !usedRecords.has(record)) {
         matched.set(item, record);
@@ -429,7 +436,7 @@ export function createStore(
       const existing = matched.get(item);
 
       if (existing) {
-        sources.set(item, existing);
+        inputSources.set(item, existing);
 
         const read = item.read ?? existing.entry.read;
 
@@ -446,7 +453,8 @@ export function createStore(
         }
 
         existing.entry = nextEntry;
-        sources.set(existing.entry, existing);
+        inputSources.set(existing.entry, existing);
+        entryOwners.set(existing.entry, existing);
 
         return existing.entry;
       }
@@ -479,7 +487,7 @@ export function createStore(
   };
 
   const push = (item: NotificationCenterItem) => {
-    if (disposed || isLiveRecord(sources, item)) {
+    if (disposed || isLiveRecord(inputSources, item)) {
       return;
     }
 
@@ -535,7 +543,7 @@ export function createStore(
 
   const removeGroup = (items: readonly NotificationCenterEntry[]) => {
     removeRecords(
-      items.map((item) => sources.get(item)).filter((r) => r !== undefined),
+      items.map((item) => entryOwners.get(item)).filter((r) => r !== undefined),
       'group'
     );
   };
@@ -634,7 +642,7 @@ export function createStore(
       }
     },
     readAndRemove(item) {
-      const record = sources.get(item);
+      const record = entryOwners.get(item);
 
       if (disposed || !record?.live) {
         return;
@@ -647,7 +655,8 @@ export function createStore(
         : record.entry;
 
       record.entry = readEntry;
-      sources.set(readEntry, record);
+      inputSources.set(readEntry, record);
+      entryOwners.set(readEntry, record);
 
       removeRecords(
         [record],

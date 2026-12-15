@@ -29,8 +29,9 @@ const isKeyboardActivatable = (target: EventTarget): boolean =>
  * Marks an element as read on click or when the user dwells on it for more
  * than 500 ms. Hover and focus-within are tracked independently; the dwell is
  * measured from the start of the last channel still active when both leave.
- * Click and keyup are observed in capture so React Aria `usePress` descendants
- * that stop bubble propagation (or skip DOM click for keyboard) still count.
+ * Click, keydown and keyup are observed in capture so React Aria `usePress`
+ * descendants that stop bubble propagation (or skip DOM click for keyboard)
+ * still count; keydown runs before its document-capture keyup action handler.
  */
 export function useReadInteraction(
   onRead?: () => void,
@@ -38,6 +39,7 @@ export function useReadInteraction(
 ): Pick<
   HTMLAttributes<HTMLElement>,
   | 'onClickCapture'
+  | 'onKeyDownCapture'
   | 'onKeyUpCapture'
   | 'onPointerEnter'
   | 'onPointerLeave'
@@ -54,6 +56,7 @@ export function useReadInteraction(
     if (!onRead) {
       pointerStartedAt.current = undefined;
       focusStartedAt.current = undefined;
+      keyboardClickRef.current = false;
     }
   }, [onRead]);
 
@@ -105,6 +108,18 @@ export function useReadInteraction(
         keyboardClickRef.current = event.detail === 0;
         onReadRef.current?.();
       }
+    },
+    onKeyDownCapture: (event) => {
+      if (
+        event.repeat ||
+        (event.key !== 'Enter' && event.key !== ' ') ||
+        isIgnoredControl(event.target, ignoreSelectorRef.current) ||
+        !isKeyboardActivatable(event.target)
+      ) {
+        return;
+      }
+
+      onReadRef.current?.();
     },
     onKeyUpCapture: (event) => {
       if (event.key !== 'Enter' && event.key !== ' ') {

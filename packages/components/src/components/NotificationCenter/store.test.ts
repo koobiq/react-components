@@ -257,6 +257,55 @@ describe('NotificationCenter store', () => {
     expect(onDelete).toHaveBeenCalledTimes(2);
   });
 
+  it('does not let a stale normalized entry own a new lifetime', () => {
+    const onDelete = vi.fn();
+
+    const store = createStore({
+      initialItems: [{ id: 'n1', date: DATE, title: 'First' }],
+      onDelete,
+    });
+
+    const old = store.getSnapshot().items[0] as NotificationCenterEntry;
+
+    store.remove('n1');
+    onDelete.mockClear();
+    store.push(old);
+
+    const replacement = store.getSnapshot().items[0] as NotificationCenterEntry;
+
+    expect(replacement).not.toBe(old);
+    expect(replacement.id).toBe('n1');
+
+    store.removeGroup([old]);
+    expect(store.getSnapshot().items).toEqual([replacement]);
+    expect(onDelete).not.toHaveBeenCalled();
+
+    getStoreActions(store).readAndRemove(old);
+    expect(store.getSnapshot().items).toEqual([replacement]);
+    expect(onDelete).not.toHaveBeenCalled();
+  });
+
+  it('keeps canonical entry ownership when replaceItems reuses input and normalized references', () => {
+    const onDelete = vi.fn();
+    const original = { id: 'n1', date: DATE, title: 'First' };
+    const store = createStore({ initialItems: [original], onDelete });
+    const normalized = store.getSnapshot().items[0] as NotificationCenterEntry;
+
+    store.replaceItems([original, normalized]);
+    expect(store.getSnapshot().items.length).toBeGreaterThan(1);
+
+    store.remove('n1');
+
+    expect(store.getSnapshot().items.some((item) => item.id === 'n1')).toBe(
+      false
+    );
+
+    expect(onDelete).toHaveBeenCalledWith({
+      type: 'item',
+      items: [normalized],
+    });
+  });
+
   it('publishes before callbacks so reentrant commands keep payloads and order', () => {
     const events: string[] = [];
 
@@ -555,6 +604,24 @@ describe('NotificationCenter store', () => {
     ]);
 
     expect(bridge.show).toHaveBeenCalledTimes(3);
+  });
+
+  it('closes a toast key allocated after its pending handle was hidden reentrantly', () => {
+    const bridge: NotificationToastBridge = {
+      show: vi.fn((item) => {
+        store.hideToast(item.id);
+
+        return 'toast-a';
+      }),
+      close: vi.fn(),
+    };
+
+    const store = createStore({}, bridge);
+
+    store.push({ id: 'a', date: DATE });
+
+    expect(bridge.show).toHaveBeenCalledTimes(1);
+    expect(bridge.close).toHaveBeenCalledWith('toast-a');
   });
 
   it('maps ID-matched fresh objects to the live lifetime on unchanged and changed refreshes', () => {

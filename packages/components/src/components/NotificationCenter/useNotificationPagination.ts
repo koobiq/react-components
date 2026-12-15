@@ -74,7 +74,7 @@ const hasOnlyReadChanged = (
   previous.actions === next.actions;
 
 // Reading or toggling silent mode publishes a new snapshot without advancing
-// the page; only item/loading progress or a cleared full error re-arms.
+// the page; only item/loading progress or an eligibility-restoring flag change re-arms.
 const hasPaginationProgress = (
   previous: NotificationCenterSnapshot | null,
   next: NotificationCenterSnapshot
@@ -98,7 +98,10 @@ const hasPaginationProgress = (
   }
 
   return (
+    (previous.loadingMode && !next.loadingMode) ||
+    (!previous.hasMore && next.hasMore) ||
     (previous.loadingMore && !next.loadingMore) ||
+    (previous.loadMoreErrorMode && !next.loadMoreErrorMode) ||
     (previous.errorMode && !next.errorMode)
   );
 };
@@ -117,6 +120,7 @@ export function useNotificationPagination({
   const wasNearEndRef = useRef(false);
   const handledSnapshotRef = useRef<NotificationCenterSnapshot | null>(null);
   const claimedSnapshotRef = useRef<NotificationCenterSnapshot | null>(null);
+  const previousStoreRef = useRef(store);
 
   const previousFooterRef = useRef({
     loadingMore: snapshot.loadingMore,
@@ -177,6 +181,32 @@ export function useNotificationPagination({
 
     frameRef.current = requestAnimationFrame(measure);
   }, [measure]);
+
+  // A store swap starts a fresh paging history for the new store.
+  useIsomorphicEffect(() => {
+    if (previousStoreRef.current === store) {
+      return;
+    }
+
+    previousStoreRef.current = store;
+    wasNearEndRef.current = false;
+    handledSnapshotRef.current = null;
+    claimedSnapshotRef.current = null;
+
+    const current = store.getSnapshot();
+
+    previousFooterRef.current = {
+      loadingMore: current.loadingMore,
+      loadMoreErrorMode: current.loadMoreErrorMode,
+    };
+
+    if (frameRef.current !== null) {
+      cancelAnimationFrame(frameRef.current);
+      frameRef.current = null;
+    }
+
+    scheduleMeasure();
+  }, [scheduleMeasure, store]);
 
   useEffect(() => {
     mountedRef.current = true;

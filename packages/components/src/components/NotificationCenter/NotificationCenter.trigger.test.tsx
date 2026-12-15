@@ -9,6 +9,9 @@ import {
   waitFor,
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import type { Root } from 'react-dom/client';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Button } from '../Button';
@@ -760,18 +763,20 @@ describe('NotificationCenter overlay and trigger', () => {
       initialItems: [{ id: 'n1', date: DATE, title: 'Inline' }],
     });
 
-    render(
+    const view = (mounted: boolean) => (
       <Provider locale="en-US">
         <button type="button" data-testid="outside">
           Outside
         </button>
-        <NotificationCenter store={store} timeZone="UTC" />
+        {mounted && <NotificationCenter store={store} timeZone="UTC" />}
       </Provider>
     );
 
+    const { rerender } = render(view(false));
     const outside = screen.getByTestId('outside');
 
     act(() => outside.focus());
+    rerender(view(true));
 
     expect(screen.getByRole('dialog')).toBeInTheDocument();
 
@@ -1261,6 +1266,10 @@ describe('NotificationCenter overlay and trigger', () => {
 
     const region = await screen.findByRole('region');
 
+    // Drain the placement frame queued by the toast mutation first.
+    await flushAnimationFrame();
+    expect(panel.style.left).toBe('132px');
+
     // Trigger moved, so the panel repositions on toast resize without
     // closing or emitting a new placement tuple.
     geometry.trigger.left = 200;
@@ -1451,6 +1460,123 @@ describe('NotificationCenter overlay and trigger', () => {
     expect(records.length).toBeGreaterThan(0);
   });
 
+  it('runs panel-tied setup when a deferred portal panel mounts during hydration', async () => {
+    const store = createNotificationCenterStore({
+      initialItems: [{ id: 'n1', date: DATE, title: 'First' }],
+    });
+
+    const onPlacementChange = vi.fn();
+
+    const tree = (
+      <Provider locale="en-US">
+        <NotificationCenter
+          store={store}
+          timeZone="UTC"
+          defaultOpen
+          onPlacementChange={onPlacementChange}
+          control={bellControl}
+        />
+      </Provider>
+    );
+
+    const html = renderToString(tree);
+
+    expect(html).not.toContain('role="dialog"');
+
+    const container = document.createElement('div');
+
+    container.innerHTML = html;
+    document.body.append(container);
+
+    let root: Root | undefined;
+
+    await act(async () => {
+      root = hydrateRoot(container, tree);
+    });
+
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Notifications',
+    });
+
+    expect(dialog).toBeInTheDocument();
+
+    const bell = screen.getByTestId(
+      'kbq-notification-center-silent-mode-toggle'
+    );
+
+    await waitFor(() => expect(bell).toHaveFocus());
+    expect(onPlacementChange).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      root?.unmount();
+    });
+
+    container.remove();
+    store.dispose();
+  });
+
+  it('reattaches panel setup when portalContainer changes while open', async () => {
+    const user = userEvent.setup({ delay: 0 });
+
+    const store = createNotificationCenterStore({
+      initialItems: [{ id: 'n1', date: DATE, title: 'First' }],
+    });
+
+    const firstPortal = document.createElement('div');
+    const secondPortal = document.createElement('div');
+
+    document.body.append(firstPortal, secondPortal);
+
+    const geometry = mockPanelGeometry({
+      trigger: { left: 300, top: 100, width: 24, height: 24 },
+      panel: { width: 400, height: 300 },
+    });
+
+    const onPlacementChange = vi.fn();
+
+    const view = (portalContainer: HTMLElement) => (
+      <Provider locale="en-US">
+        <NotificationCenter
+          store={store}
+          timeZone="UTC"
+          portalContainer={portalContainer}
+          onPlacementChange={onPlacementChange}
+          control={bellControl}
+        />
+      </Provider>
+    );
+
+    const { rerender, unmount } = render(view(firstPortal));
+    const oldPanel = await openPanel(user);
+
+    expect(firstPortal.contains(oldPanel)).toBe(true);
+    expect(onPlacementChange).toHaveBeenCalledTimes(1);
+
+    geometry.trigger.left = 200;
+    rerender(view(secondPortal));
+
+    const newPanel = await screen.findByRole('dialog', {
+      name: 'Notifications',
+    });
+
+    expect(newPanel).not.toBe(oldPanel);
+    expect(secondPortal.contains(newPanel)).toBe(true);
+    expect(newPanel.style.left).toBe('232px');
+    expect(secondPortal).not.toHaveAttribute('aria-hidden');
+
+    const newBell = screen.getByTestId(
+      'kbq-notification-center-silent-mode-toggle'
+    );
+
+    await waitFor(() => expect(newBell).toHaveFocus());
+    expect(onPlacementChange).toHaveBeenCalledTimes(1);
+
+    unmount();
+    firstPortal.remove();
+    secondPortal.remove();
+    store.dispose();
+  });
+
   it('pins to the boundary edge independently of portalContainer and recalculates on resize', async () => {
     const user = userEvent.setup({ delay: 0 });
     const store = createNotificationCenterStore();
@@ -1557,6 +1683,47 @@ describe('NotificationCenter overlay and trigger', () => {
 
     fireEvent.scroll(document);
     expect(onOpenChange).toHaveBeenCalledTimes(4);
+  });
+
+  it('dismisses on scroll from a replacement element assigned to a registered ref', async () => {
+    const user = userEvent.setup({ delay: 0 });
+    const store = createNotificationCenterStore();
+    const onOpenChange = vi.fn();
+    const scrollRef = createRef<HTMLDivElement>();
+    const scrollRefs = [scrollRef as RefObject<HTMLElement | null>];
+
+    const view = (version: number) => (
+      <Provider locale="en-US">
+        <div key={version} ref={scrollRef} data-testid="registered-scroll" />
+        <NotificationCenter
+          store={store}
+          timeZone="UTC"
+          onOpenChange={onOpenChange}
+          scrollContainerRefs={scrollRefs}
+          control={bellControl}
+        />
+      </Provider>
+    );
+
+    const { rerender } = render(view(1));
+
+    await openPanel(user);
+
+    const oldElement = screen.getByTestId('registered-scroll');
+
+    rerender(view(2));
+
+    const replacement = screen.getByTestId('registered-scroll');
+
+    expect(replacement).not.toBe(oldElement);
+
+    fireEvent.scroll(replacement);
+
+    expect(
+      screen.queryByRole('dialog', { name: 'Notifications' })
+    ).not.toBeInTheDocument();
+
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
   });
 
   it('restores focus to the live trigger when closed after a programmatic open from a sibling', async () => {

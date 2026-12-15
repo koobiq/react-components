@@ -47,23 +47,28 @@ describe('NotificationCenter inline panel', () => {
 
     const ref = createRef<HTMLDivElement>();
 
-    render(
+    const view = (mounted: boolean) => (
       <>
         <button type="button">Outside</button>
         <Provider locale="ru-RU">
-          <NotificationCenter
-            ref={ref}
-            store={store}
-            timeZone="UTC"
-            data-testid="panel"
-            className="custom-panel"
-          />
+          {mounted && (
+            <NotificationCenter
+              ref={ref}
+              store={store}
+              timeZone="UTC"
+              data-testid="panel"
+              className="custom-panel"
+            />
+          )}
         </Provider>
       </>
     );
 
+    const { rerender } = render(view(false));
     const outside = screen.getByRole('button', { name: 'Outside' });
+
     act(() => outside.focus());
+    rerender(view(true));
 
     const dialog = screen.getByRole('dialog', { name: 'Уведомления' });
 
@@ -368,6 +373,11 @@ describe('NotificationCenter inline panel', () => {
           date: DATE,
           caption: 'Caption only',
         },
+        {
+          id: 'empty-function-title',
+          date: DATE,
+          title: () => null,
+        },
       ],
     });
 
@@ -375,7 +385,7 @@ describe('NotificationCenter inline panel', () => {
 
     const rows = screen.getAllByTestId('kbq-notification-item');
 
-    expect(rows).toHaveLength(3);
+    expect(rows).toHaveLength(4);
     expect(rows[0]).toHaveAttribute('data-status', 'warning');
 
     expect(
@@ -403,6 +413,39 @@ describe('NotificationCenter inline panel', () => {
     ).toBeNull();
 
     expect(within(rows[2]!).queryByText('Unread')).toBeNull();
+
+    expect(rows[3]).not.toHaveTextContent('Unread');
+
+    expect(
+      rows[3]?.querySelector('[data-testid="kbq-notification-item-time"]')
+    ).toBeNull();
+  });
+
+  it('skips rendering unaffected memoized rows when one row is marked read', () => {
+    const renders = new Map<string, number>();
+
+    const title = (item: NotificationCenterEntry) => {
+      renders.set(item.id, (renders.get(item.id) ?? 0) + 1);
+
+      return `Title ${item.id}`;
+    };
+
+    const store = createNotificationCenterStore({
+      initialItems: [
+        { id: 'first', date: DATE, title },
+        { id: 'second', date: DATE, title },
+      ],
+    });
+
+    renderPanel(store);
+
+    expect(renders.get('first')).toBe(1);
+    expect(renders.get('second')).toBe(1);
+
+    act(() => store.markRead('first'));
+
+    expect(renders.get('first')).toBe(2);
+    expect(renders.get('second')).toBe(1);
   });
 
   it('marks a row read once on title click and on row action click without hiding the time', async () => {

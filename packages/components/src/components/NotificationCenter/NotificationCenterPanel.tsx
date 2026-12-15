@@ -173,6 +173,13 @@ export const NotificationCenterPanel = forwardRef<
     disableAnimations,
   });
 
+  const handleReadItem = useCallback(
+    (item: NotificationCenterEntry) => {
+      store.markRead(item.id);
+    },
+    [store]
+  );
+
   const handleRemoveItem = useCallback(
     (item: NotificationCenterEntry) => {
       captureDeleteFocus();
@@ -364,8 +371,8 @@ export const NotificationCenterPanel = forwardRef<
                     item={item}
                     time={time}
                     strings={strings}
-                    onRead={() => store.markRead(item.id)}
-                    onRemove={() => handleRemoveItem(item)}
+                    onRead={handleReadItem}
+                    onRemove={handleRemoveItem}
                   />
                 ))}
               </section>

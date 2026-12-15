@@ -345,6 +345,61 @@ describe('useNotificationPagination', () => {
     expect(onNextPage).not.toHaveBeenCalled();
   });
 
+  it.each([
+    [
+      'loadingMode',
+      (store: NotificationCenterStore) => store.setLoadingMode(true),
+      (store: NotificationCenterStore) => store.setLoadingMode(false),
+    ],
+    [
+      'hasMore',
+      (store: NotificationCenterStore) => store.setHasMore(false),
+      (store: NotificationCenterStore) => store.setHasMore(true),
+    ],
+    [
+      'loadMoreErrorMode',
+      (store: NotificationCenterStore) => store.setLoadMoreErrorMode(true),
+      (store: NotificationCenterStore) => store.setLoadMoreErrorMode(false),
+    ],
+  ])(
+    're-arms pagination when %s restores eligibility on a settled short list',
+    (_label, block, clear) => {
+      const onNextPage = vi.fn();
+
+      const store = createStore({
+        initialItems: [{ id: 'n1', date: DATE, title: 'First' }],
+        onNextPage,
+      });
+
+      block(store);
+      render(<PaginationHarness store={store} />);
+      flushFrames();
+      expect(onNextPage).not.toHaveBeenCalled();
+
+      act(() => clear(store));
+      flushFrames();
+      expect(onNextPage).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  it('resets pagination history and cancels a pending frame when the store changes', () => {
+    const nextA = vi.fn();
+    const nextB = vi.fn();
+    const storeA = createStore({ onNextPage: nextA });
+    const storeB = createStore({ onNextPage: nextB });
+
+    const { rerender } = render(<PaginationHarness store={storeA} />);
+
+    flushFrames();
+    expect(nextA).toHaveBeenCalledTimes(1);
+
+    rerender(<PaginationHarness store={storeB} />);
+    flushFrames();
+
+    expect(nextA).toHaveBeenCalledTimes(1);
+    expect(nextB).toHaveBeenCalledTimes(1);
+  });
+
   it('stays idle without an onNextPage handler or before the list is laid out', () => {
     const noHandlerStore = createStore({
       initialItems: [{ id: 'n1', date: DATE, title: 'First' }],

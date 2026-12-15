@@ -136,6 +136,14 @@ describe('parseNotificationDate', () => {
     });
   });
 
+  it('rejects a date-only calendar value that the parser normalizes', () => {
+    expect(parseNotificationDate('0000-01-01', 'UTC')).toEqual({
+      dayKey: 'raw:0000-01-01',
+      instant: null,
+      raw: '0000-01-01',
+    });
+  });
+
   it('accepts Date instances in the display zone and rejects Invalid Date', () => {
     expect(
       parseNotificationDate(new Date('2025-10-01T23:30:00.000Z'), 'Asia/Tokyo')
@@ -316,6 +324,32 @@ describe('groupNotifications', () => {
     ]);
   });
 
+  it('keeps original calendar days and headings for a date skipped by the display zone', () => {
+    expect(
+      toSummary(
+        groupNotifications(
+          [makeEntry('2011-12-30', 'dec30'), makeEntry('2011-12-31', 'dec31')],
+          {
+            locale: 'en-US',
+            timeZone: 'Pacific/Apia',
+            now: new Date('2012-01-02T12:00:00.000Z'),
+          }
+        )
+      )
+    ).toEqual([
+      {
+        id: 'date:2011-12-31',
+        title: 'December 31, 2011',
+        rows: [{ id: 'dec31', time: '00:00' }],
+      },
+      {
+        id: 'date:2011-12-30',
+        title: 'December 30, 2011',
+        rows: [{ id: 'dec30', time: '00:00' }],
+      },
+    ]);
+  });
+
   it('formats midnight as 00:00 rather than 24:00', () => {
     for (const locale of ['en-US', 'ru-RU']) {
       const groups = groupNotifications([makeEntry('2025-10-01T00:00:00Z')], {
@@ -478,6 +512,35 @@ describe('useNotificationGroups', () => {
 
     expect(screen.getByTestId('heading').textContent).toBe('October 1');
     expect(parseDate).toHaveBeenCalledTimes(1);
+  });
+
+  it('refreshes the current-year heading decision after a year boundary on rerender', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-31T12:00:00.000Z'));
+
+    const entries = [makeEntry('2026-12-31T10:00:00.000Z', 'new-year')];
+
+    function HookHost() {
+      const groups = useNotificationGroups(entries, { timeZone: 'UTC' });
+
+      return createElement(
+        'div',
+        { 'data-testid': 'heading' },
+        groups[0]?.title
+      );
+    }
+
+    const view = () =>
+      createElement(Provider, { locale: 'en-US' }, createElement(HookHost));
+
+    const { rerender } = render(view());
+
+    expect(screen.getByTestId('heading').textContent).toBe('December 31');
+
+    vi.setSystemTime(new Date('2027-01-01T12:00:00.000Z'));
+    rerender(view());
+
+    expect(screen.getByTestId('heading').textContent).toBe('December 31, 2026');
   });
 
   it('uses UTC on the server and resolves the browser zone after hydration when timeZone is omitted', async () => {

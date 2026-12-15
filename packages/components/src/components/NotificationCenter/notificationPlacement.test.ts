@@ -290,6 +290,29 @@ describe('resolveNotificationPlacement', () => {
     });
   });
 
+  it('treats an inverted clipping rectangle as outside on both axes', () => {
+    expect(
+      resolveNotificationPlacement({
+        ...baseOptions,
+        stickToWindow: 'left',
+        panelClip: { left: 200, top: 0, right: 100, bottom: 720 },
+      }).change
+    ).toEqual({
+      ...visibleChange('end', 'center'),
+      panelOutside: true,
+    });
+
+    expect(
+      resolveNotificationPlacement({
+        ...baseOptions,
+        triggerClip: { left: 200, top: 0, right: 100, bottom: 720 },
+      }).change
+    ).toEqual({
+      ...visibleChange('end', 'center'),
+      triggerOutside: true,
+    });
+  });
+
   it('reports outside and clipped flags against each rectangle own clip bounds', () => {
     expect(
       resolveNotificationPlacement({
@@ -381,6 +404,39 @@ describe('getClippingRect', () => {
     }
   });
 
+  it('ignores overflow ancestors outside the fixed containing block chain', () => {
+    const outer = document.createElement('div');
+    const inner = document.createElement('div');
+    const panel = document.createElement('div');
+
+    outer.style.overflow = 'hidden';
+    inner.style.overflow = 'hidden';
+
+    mockRect(outer, { left: 10, top: 20, right: 900, bottom: 600 });
+    mockRect(inner, { left: 30, top: 40, right: 700, bottom: 500 });
+
+    inner.append(panel);
+    outer.append(inner);
+    document.body.append(outer);
+
+    try {
+      expect(getClippingRect(panel, viewport, { fixed: true })).toEqual(
+        viewport
+      );
+
+      inner.style.transform = 'translateZ(0)';
+
+      expect(getClippingRect(panel, viewport, { fixed: true })).toEqual({
+        left: 30,
+        top: 40,
+        right: 700,
+        bottom: 500,
+      });
+    } finally {
+      outer.remove();
+    }
+  });
+
   it('ignores overflow on the element itself and on the document body', () => {
     const element = document.createElement('div');
 
@@ -447,5 +503,48 @@ describe('getFixedContainingBlockOrigin', () => {
       left: 222,
       top: 144,
     });
+
+    Object.defineProperty(host, 'scrollLeft', {
+      configurable: true,
+      value: 100,
+    });
+
+    Object.defineProperty(host, 'scrollTop', {
+      configurable: true,
+      value: 40,
+    });
+
+    expect(getFixedContainingBlockOrigin(panel)).toEqual({
+      left: 122,
+      top: 104,
+    });
+  });
+
+  it('inspects body and root when they establish the fixed containing block', () => {
+    const panel = document.createElement('div');
+
+    document.body.append(panel);
+    document.body.style.transform = 'translateX(80px)';
+
+    try {
+      vi.spyOn(document.body, 'getBoundingClientRect').mockReturnValue({
+        x: 80,
+        y: 10,
+        left: 80,
+        top: 10,
+        right: 1080,
+        bottom: 810,
+        width: 1000,
+        height: 800,
+        toJSON: () => ({}),
+      });
+
+      expect(getFixedContainingBlockOrigin(panel)).toEqual({
+        left: 80,
+        top: 10,
+      });
+    } finally {
+      document.body.style.transform = '';
+    }
   });
 });

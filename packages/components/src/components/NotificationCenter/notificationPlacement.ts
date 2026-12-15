@@ -68,6 +68,8 @@ const isFullyContained = (rect: Rect, bounds: Rect): boolean =>
   rect.bottom <= bounds.bottom;
 
 const intersects = (rect: Rect, bounds: Rect): boolean =>
+  bounds.right > bounds.left &&
+  bounds.bottom > bounds.top &&
   rect.right > bounds.left &&
   rect.left < bounds.right &&
   rect.bottom > bounds.top &&
@@ -294,6 +296,23 @@ const isFixedContainingBlock = (style: CSSStyleDeclaration): boolean => {
     .some((value) => ['paint', 'layout', 'strict', 'content'].includes(value));
 };
 
+const findFixedContainingBlock = (
+  element: HTMLElement,
+  view: Window
+): HTMLElement | null => {
+  for (
+    let parent = element.parentElement;
+    parent;
+    parent = parent.parentElement
+  ) {
+    if (isFixedContainingBlock(view.getComputedStyle(parent))) {
+      return parent;
+    }
+  }
+
+  return null;
+};
+
 /**
  * Returns the viewport origin of the padding box of the ancestor that
  * establishes the fixed containing block for `element`, or `(0, 0)` when the
@@ -309,46 +328,66 @@ export const getFixedContainingBlockOrigin = (
     return { left: 0, top: 0 };
   }
 
-  const body = element.ownerDocument.body;
+  const parent = findFixedContainingBlock(element, view);
 
-  for (
-    let parent = element.parentElement;
-    parent && parent !== body;
-    parent = parent.parentElement
-  ) {
-    if (isFixedContainingBlock(view.getComputedStyle(parent))) {
-      const rect = parent.getBoundingClientRect();
-
-      return {
-        left: rect.left + parent.clientLeft,
-        top: rect.top + parent.clientTop,
-      };
-    }
+  if (!parent) {
+    return { left: 0, top: 0 };
   }
 
-  return { left: 0, top: 0 };
+  const rect = parent.getBoundingClientRect();
+
+  return {
+    left: rect.left + parent.clientLeft - parent.scrollLeft,
+    top: rect.top + parent.clientTop - parent.scrollTop,
+  };
 };
 
 /**
  * Intersects `viewport` with the border boxes of overflow-clipping ancestors
  * of `element` on the axes they clip, in viewport coordinates. The element's
  * own overflow and the document body do not shrink the returned rectangle.
+ * Fixed-positioned elements are clipped only by ancestors in their containing
+ * block chain.
  */
-export const getClippingRect = (element: HTMLElement, viewport: Rect): Rect => {
+export const getClippingRect = (
+  element: HTMLElement,
+  viewport: Rect,
+  options: { fixed?: boolean } = {}
+): Rect => {
   const view = element.ownerDocument.defaultView;
 
   if (!view) {
     return { ...viewport };
   }
 
-  const clip: Rect = { ...viewport };
   const body = element.ownerDocument.body;
+  const root = element.ownerDocument.documentElement;
+  let fixedBlock: HTMLElement | null = null;
+
+  if (options.fixed) {
+    fixedBlock = findFixedContainingBlock(element, view);
+
+    if (!fixedBlock || fixedBlock === body || fixedBlock === root) {
+      return { ...viewport };
+    }
+  }
+
+  const clip: Rect = { ...viewport };
+  let reachedContainingBlock = !options.fixed;
 
   for (
     let parent = element.parentElement;
     parent && parent !== body;
     parent = parent.parentElement
   ) {
+    if (!reachedContainingBlock) {
+      if (parent !== fixedBlock) {
+        continue;
+      }
+
+      reachedContainingBlock = true;
+    }
+
     const overflow = getOverflowAxes(view.getComputedStyle(parent));
     const clipsX = CLIPPING_OVERFLOW.test(overflow.x);
     const clipsY = CLIPPING_OVERFLOW.test(overflow.y);

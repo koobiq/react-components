@@ -272,11 +272,19 @@ test.describe('NotificationCenter', () => {
     await expect(panel).toBeVisible();
     expect((await readHarness(page)).silentMode).toBe(true);
 
+    const bell = page.getByTestId('kbq-notification-center-silent-mode-toggle');
+
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await expect(bell).toBeFocused();
+
     await page.keyboard.press('Enter');
 
-    await page
-      .getByTestId('kbq-notification-center-show-notifications-button')
-      .click();
+    const showNotifications = page.getByTestId(
+      'kbq-notification-center-show-notifications-button'
+    );
+
+    await expect(showNotifications).toBeVisible();
+    await showNotifications.click();
 
     await expect(panel).toBeVisible();
     expect((await readHarness(page)).silentMode).toBe(false);

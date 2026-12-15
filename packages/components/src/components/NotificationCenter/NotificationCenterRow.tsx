@@ -1,6 +1,6 @@
 'use client';
 
-import { memo } from 'react';
+import { memo, useCallback } from 'react';
 import type { ReactNode, SVGProps } from 'react';
 
 import { clsx } from '@koobiq/react-core';
@@ -47,8 +47,8 @@ export type NotificationCenterRowProps = {
   item: NotificationCenterEntry;
   time: string;
   strings: NotificationCenterStrings;
-  onRead(): void;
-  onRemove(): void;
+  onRead(item: NotificationCenterEntry): void;
+  onRemove(item: NotificationCenterEntry): void;
 };
 
 export const NotificationCenterRow = memo(function NotificationCenterRow({
@@ -68,9 +68,13 @@ export const NotificationCenterRow = memo(function NotificationCenterRow({
     status = 'info',
   } = item;
 
+  const resolvedTitle = resolveNotificationContent(title, item);
+
   const hasTitle =
-    typeof title === 'function' ||
-    (title !== null && title !== undefined && title !== false && title !== '');
+    resolvedTitle !== null &&
+    resolvedTitle !== undefined &&
+    resolvedTitle !== false &&
+    resolvedTitle !== '';
 
   const hasCaption =
     typeof caption === 'function' ||
@@ -93,7 +97,15 @@ export const NotificationCenterRow = memo(function NotificationCenterRow({
       actions !== false &&
       actions !== '');
 
-  const readHandlers = useReadInteraction(read ? undefined : onRead, {
+  const handleRead = useCallback(() => {
+    onRead(item);
+  }, [item, onRead]);
+
+  const handleRemove = useCallback(() => {
+    onRemove(item);
+  }, [item, onRemove]);
+
+  const readHandlers = useReadInteraction(read ? undefined : handleRead, {
     ignoreSelector: '[data-testid="kbq-notification-item-remove-button"]',
   });
 
@@ -131,15 +143,16 @@ export const NotificationCenterRow = memo(function NotificationCenterRow({
               (hasCaption || hasContent) && s.rowTitleWithContent
             )}
           >
-            {typeof title === 'string' || typeof title === 'number' ? (
+            {typeof resolvedTitle === 'string' ||
+            typeof resolvedTitle === 'number' ? (
               <p
                 data-testid="kbq-notification-item-title"
                 className={s.rowTitleText}
               >
-                {title}
+                {resolvedTitle}
               </p>
             ) : (
-              resolveNotificationContent(title, item)
+              resolvedTitle
             )}
 
             {!read && (
@@ -192,7 +205,7 @@ export const NotificationCenterRow = memo(function NotificationCenterRow({
         data-testid="kbq-notification-item-remove-button"
         className={s.rowRemoveButton}
         onClick={(event) => event.stopPropagation()}
-        onPress={onRemove}
+        onPress={handleRemove}
       >
         <IconTrash16 />
       </IconButton>

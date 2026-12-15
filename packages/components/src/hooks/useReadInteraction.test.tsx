@@ -171,6 +171,41 @@ describe('useReadInteraction', () => {
     expect(onRead).not.toHaveBeenCalled();
   });
 
+  it('resets keyboard deduplication when the read observer is disabled and re-enabled', () => {
+    const onRead = vi.fn();
+    const view = render(<TestHost onRead={onRead} />);
+    const first = screen.getByTestId('first');
+
+    fireEvent.click(first, { detail: 0 });
+    expect(onRead).toHaveBeenCalledTimes(1);
+    onRead.mockClear();
+
+    view.rerender(<TestHost />);
+    view.rerender(<TestHost onRead={onRead} />);
+
+    fireEvent.keyUp(first, { key: 'Enter' });
+    expect(onRead).toHaveBeenCalledTimes(1);
+  });
+
+  it('marks as read on keydown before a keyup action can run', () => {
+    const events: string[] = [];
+
+    render(
+      <TestHost
+        onRead={() => {
+          events.push('read');
+        }}
+      />
+    );
+
+    const first = screen.getByTestId('first');
+
+    fireEvent.keyDown(first, { key: ' ' });
+    events.push('action');
+
+    expect(events).toEqual(['read', 'action']);
+  });
+
   it('resets dwell timestamps when the read observer is disabled and re-enabled', () => {
     const onRead = vi.fn();
     const view = render(<TestHost onRead={onRead} />);

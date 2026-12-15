@@ -14,7 +14,7 @@ import type {
   ParsedNotificationDate,
 } from './types';
 
-const DATE_ONLY_RE = /^([+-]\d{6}|\d{4})-\d{2}-\d{2}$/;
+const DATE_ONLY_RE = /^([+-]\d{6}|\d{4})-(\d{2})-(\d{2})$/;
 const ABSOLUTE_DATE_TIME_RE = /(?:Z|[+-]\d{2}(?::?\d{2})?(?::?\d{2})?)$/;
 
 export type ParsedNotificationEntry = {
@@ -29,10 +29,18 @@ type NotificationGroupOptions = {
   now: Date;
 };
 
+type CalendarParts = {
+  year: number;
+  month: number;
+  day: number;
+};
+
 type MutableGroup = {
   id: string;
   raw: string;
   instant: number | null;
+  dayParts: CalendarParts | null;
+  dayOrder: number | null;
   rows: Array<{ entry: NotificationCenterEntry; instant: number | null }>;
 };
 
@@ -42,15 +50,39 @@ const invalidDate = (raw: string): ParsedNotificationDate => ({
   raw,
 });
 
-const dayKeyFromParts = (date: {
-  year: number;
-  month: number;
-  day: number;
-}): string =>
-  `date:${String(date.year).padStart(4, '0')}-${String(date.month).padStart(
+const formatYear = (year: number): string =>
+  year < 0
+    ? `-${String(-year).padStart(6, '0')}`
+    : String(year).padStart(4, '0');
+
+const dayKeyFromParts = (date: CalendarParts): string =>
+  `date:${formatYear(date.year)}-${String(date.month).padStart(
     2,
     '0'
   )}-${String(date.day).padStart(2, '0')}`;
+
+const parseDayKey = (dayKey: string): CalendarParts | null => {
+  const match = /^date:(-?\d+)-(\d{2})-(\d{2})$/.exec(dayKey);
+
+  if (!match) {
+    return null;
+  }
+
+  return {
+    year: Number(match[1]),
+    month: Number(match[2]),
+    day: Number(match[3]),
+  };
+};
+
+const dateFromParts = ({ year, month, day }: CalendarParts): Date => {
+  const date = new Date(0);
+
+  date.setUTCHours(12, 0, 0, 0);
+  date.setUTCFullYear(year, month - 1, day);
+
+  return date;
+};
 
 const validDate = (
   instant: number,
@@ -85,8 +117,20 @@ const parseIsoString = (
   raw: string,
   timeZone: string
 ): { dayKey: string; instant: number } | null => {
-  if (DATE_ONLY_RE.test(raw)) {
+  const dateOnlyMatch = DATE_ONLY_RE.exec(raw);
+
+  if (dateOnlyMatch) {
+    const [, yearText, monthText, dayText] = dateOnlyMatch;
     const calendarDate = parseDate(raw);
+
+    // `parseDate` normalizes some calendar values (for example year 0000 to 1).
+    if (
+      calendarDate.year !== Number(yearText) ||
+      calendarDate.month !== Number(monthText) ||
+      calendarDate.day !== Number(dayText)
+    ) {
+      return null;
+    }
 
     return {
       dayKey: dayKeyFromParts(calendarDate),
@@ -175,21 +219,25 @@ export function formatNotificationGroups(
         group.instant = Math.max(group.instant ?? -Infinity, parsed.instant);
       }
     } else {
+      const dayParts = parseDayKey(parsed.dayKey);
+
       groups.set(parsed.dayKey, {
         id: parsed.dayKey,
         raw: parsed.raw,
         instant: parsed.instant,
+        dayParts,
+        dayOrder: dayParts ? dateFromParts(dayParts).getTime() : null,
         rows: [{ entry, instant: parsed.instant }],
       });
     }
   });
 
   const sorted = Array.from(groups.values()).sort((a, b) => {
-    if (a.instant === null || b.instant === null) {
-      return Number(a.instant === null) - Number(b.instant === null);
+    if (a.dayOrder === null || b.dayOrder === null) {
+      return Number(a.dayOrder === null) - Number(b.dayOrder === null);
     }
 
-    return b.instant - a.instant;
+    return b.dayOrder - a.dayOrder;
   });
 
   const currentYear = fromDate(now, timeZone).year;
@@ -200,7 +248,7 @@ export function formatNotificationGroups(
       day: 'numeric',
       month: 'long',
       ...(withYear ? { year: 'numeric' } : {}),
-      timeZone,
+      timeZone: 'UTC',
     });
 
   const currentYearHeading = createHeadingFormatter(false);
@@ -223,12 +271,13 @@ export function formatNotificationGroups(
       };
     }
 
-    const headingDate = new Date(group.instant);
+    const headingParts =
+      group.dayParts ?? fromDate(new Date(group.instant), timeZone);
+
+    const headingDate = dateFromParts(headingParts);
 
     const headingFormatter =
-      fromDate(headingDate, timeZone).year === currentYear
-        ? currentYearHeading
-        : otherYearHeading;
+      headingParts.year === currentYear ? currentYearHeading : otherYearHeading;
 
     return {
       id: group.id,

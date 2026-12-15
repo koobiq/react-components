@@ -19,6 +19,7 @@ import type {
 import {
   clsx,
   mergeProps,
+  mergeRefs,
   useDOMRef,
   useIsomorphicEffect,
   useLocale,
@@ -106,6 +107,17 @@ const NotificationCenterOverlayContent = forwardRef<
 
   const { direction } = useLocale();
   const panelRef = useDOMRef<HTMLDivElement>(ref);
+  const [panelNode, setPanelNode] = useState<HTMLDivElement | null>(null);
+
+  const setPanelNodeRef = useCallback((node: HTMLDivElement | null) => {
+    setPanelNode(node);
+  }, []);
+
+  const mergedPanelRef = useMemo(
+    () => mergeRefs<HTMLDivElement>(panelRef, setPanelNodeRef),
+    [panelRef, setPanelNodeRef]
+  );
+
   const bellRef = useRef<HTMLButtonElement>(null);
   const mountedRef = useRef(false);
   const frameRef = useRef<number | null>(null);
@@ -152,7 +164,7 @@ const NotificationCenterOverlayContent = forwardRef<
       panel: { width: panelRect.width, height: panelRect.height },
       viewport,
       triggerClip: getClippingRect(trigger, viewport),
-      panelClip: getClippingRect(panel, viewport),
+      panelClip: getClippingRect(panel, viewport, { fixed: true }),
       direction,
       placement,
       popoverMode,
@@ -217,10 +229,15 @@ const NotificationCenterOverlayContent = forwardRef<
     frameRef.current = frameId;
   }, [updatePlacementRef]);
 
-  // Mount-only lifecycle, initial layout and focus to the bell; reactive
-  // placement changes below never steal focus from another panel control.
+  // Tie layout, initial focus and cleanup to the mounted portal panel node;
+  // reactive placement changes below never steal focus from another control.
   useIsomorphicEffect(() => {
+    if (!panelNode) {
+      return;
+    }
+
     mountedRef.current = true;
+    cancelScheduledPlacement();
     updatePlacementRef.current();
     bellRef.current?.focus({ preventScroll: true });
 
@@ -228,7 +245,7 @@ const NotificationCenterOverlayContent = forwardRef<
       mountedRef.current = false;
       cancelScheduledPlacement();
     };
-  }, [cancelScheduledPlacement, updatePlacementRef]);
+  }, [cancelScheduledPlacement, panelNode, updatePlacementRef]);
 
   useIsomorphicEffect(() => {
     cancelScheduledPlacement();
@@ -249,7 +266,7 @@ const NotificationCenterOverlayContent = forwardRef<
 
   // Size observers only re-measure placement; external scroll dismissal is wired separately.
   useEffect(() => {
-    const panel = panelRef.current;
+    const panel = panelNode;
     const trigger = triggerRef.current;
 
     if (!panel || !trigger) {
@@ -356,7 +373,7 @@ const NotificationCenterOverlayContent = forwardRef<
     };
   }, [
     boundaryRef,
-    panelRef,
+    panelNode,
     portalContainer,
     scheduleUpdatePlacement,
     triggerRef,
@@ -365,7 +382,7 @@ const NotificationCenterOverlayContent = forwardRef<
   // External page and explicitly registered scrolls dismiss the panel; the
   // panel's own list scroll never does.
   useEffect(() => {
-    const panel = panelRef.current;
+    const panel = panelNode;
 
     if (!panel) {
       return;
@@ -394,6 +411,17 @@ const NotificationCenterOverlayContent = forwardRef<
       }
 
       if (
+        event.target instanceof Element &&
+        scrollContainerRefs?.some(
+          (scrollRef) => scrollRef.current === event.target
+        )
+      ) {
+        onClose();
+
+        return;
+      }
+
+      if (
         !(event.target instanceof Element) ||
         event.target === doc.documentElement ||
         event.target === doc.body
@@ -417,44 +445,16 @@ const NotificationCenterOverlayContent = forwardRef<
       }
     };
 
-    // Registered scroll containers close the panel directly, while unrelated
-    // element scrolls (including portaled menus) observed on window are ignored.
-    const onRegisteredScroll = (event: Event) => {
-      if (!mountedRef.current) {
-        return;
-      }
-
-      if (event.target instanceof Node && panel.contains(event.target)) {
-        scheduleUpdatePlacement();
-
-        return;
-      }
-
-      onClose();
-    };
-
     view.addEventListener('scroll', onViewportScroll, true);
     doc.addEventListener('scroll', onViewportScroll, true);
     doc.addEventListener('click', onDocumentClick, true);
-
-    const scrollElements = (scrollContainerRefs ?? [])
-      .map((scrollRef) => scrollRef.current)
-      .filter((element): element is HTMLElement => element !== null);
-
-    scrollElements.forEach((element) =>
-      element.addEventListener('scroll', onRegisteredScroll)
-    );
 
     return () => {
       view.removeEventListener('scroll', onViewportScroll, true);
       doc.removeEventListener('scroll', onViewportScroll, true);
       doc.removeEventListener('click', onDocumentClick, true);
-
-      scrollElements.forEach((element) =>
-        element.removeEventListener('scroll', onRegisteredScroll)
-      );
     };
-  }, [onClose, panelRef, scheduleUpdatePlacement, scrollContainerRefs]);
+  }, [onClose, panelNode, scheduleUpdatePlacement, scrollContainerRefs]);
 
   const { overlayProps } = useOverlay(
     {
@@ -471,14 +471,12 @@ const NotificationCenterOverlayContent = forwardRef<
   // Compose with an enclosing modal's ariaHideOutside (e.g. SidePanel) without
   // making the background inert: outside pointer dismissal stays available.
   useIsomorphicEffect(() => {
-    const panel = panelRef.current;
-
-    if (!panel) {
+    if (!panelNode) {
       return;
     }
 
-    return ariaHideOutside([panel]);
-  }, [panelRef]);
+    return ariaHideOutside([panelNode]);
+  }, [panelNode]);
 
   const { onKeyDown: onOverlayKeyDown, ...restOverlayProps } =
     overlayProps as HTMLAttributes<HTMLDivElement>;
@@ -510,7 +508,7 @@ const NotificationCenterOverlayContent = forwardRef<
   return (
     <Overlay portalContainer={portalContainer} shouldContainFocus>
       <NotificationCenterPanel
-        ref={panelRef}
+        ref={mergedPanelRef}
         {...mergeProps(restOverlayProps, { onKeyDown })}
         store={store}
         panelHeight={panelHeight}

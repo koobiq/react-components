@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 
-import { getLocalTimeZone } from '@internationalized/date';
+import { fromDate, getLocalTimeZone } from '@internationalized/date';
 import { useLocale, useSsr } from '@koobiq/react-core';
 
 import {
@@ -42,6 +42,8 @@ export function useNotificationGroups(
     [entries, effectiveTimeZone, parseDate]
   );
 
+  const currentYear = fromDate(new Date(), effectiveTimeZone).year;
+
   return useMemo(
     () =>
       formatNotificationGroups(parsedEntries, {
@@ -49,6 +51,7 @@ export function useNotificationGroups(
         timeZone: effectiveTimeZone,
         now: new Date(),
       }),
-    [parsedEntries, locale, effectiveTimeZone]
+    // `currentYear` refreshes the year-omission decision across a year boundary.
+    [parsedEntries, locale, effectiveTimeZone, currentYear]
   );
 }

@@ -299,6 +299,50 @@ describe('NotificationCenter toast integration', () => {
     });
   });
 
+  it('marks an entry read before a keyboard-activated toast action clears the toast', async () => {
+    const onRead = vi.fn();
+
+    render(<ToastProvider />);
+
+    const store = createNotificationCenterStore({ onRead });
+
+    act(() => {
+      store.push({
+        id: 'dismiss-action',
+        date: DATE,
+        title: 'Keyboard dismiss',
+        actions: (
+          <Button variant="theme-transparent" onPress={() => toast.clear()}>
+            Dismiss
+          </Button>
+        ),
+      });
+    });
+
+    const dismiss = screen.getByRole('button', { name: 'Dismiss' });
+
+    act(() => dismiss.focus());
+    await user.keyboard(' ');
+
+    expect(onRead).toHaveBeenCalledTimes(1);
+    expect(store.getSnapshot().items[0]?.read).toBe(true);
+
+    expect(screen.getByRole('alertdialog')).toHaveAttribute(
+      'data-transition',
+      'exiting'
+    );
+
+    act(() => {
+      vi.runAllTimers();
+    });
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+
+    act(() => {
+      store.dispose();
+    });
+  });
+
   it('marks an explicitly dismissed toast as read before closing it', async () => {
     const onRead = vi.fn();
 

@@ -294,6 +294,7 @@ export const LocaleAndTimeZone: Story = {
 export const Pagination: Story = {
   render: function Render(args) {
     const pageRef = useRef(1);
+    const requestRef = useRef(0);
 
     const store = useStoryStore(() => {
       const instance = createNotificationCenterStore({
@@ -305,12 +306,17 @@ export const Pagination: Story = {
         })),
         onReload: () => console.info('Reload the first page'),
         onNextPage: () => {
+          const requestId = requestRef.current + 1;
           const page = pageRef.current + 1;
 
+          requestRef.current = requestId;
           instance.setLoadingMore(true);
 
           window.setTimeout(() => {
-            if (instance.getSnapshot().loadingMore) {
+            if (
+              requestRef.current === requestId &&
+              instance.getSnapshot().loadingMore
+            ) {
               pageRef.current = page;
 
               instance.replaceItems([
@@ -342,6 +348,7 @@ export const Pagination: Story = {
           <Button
             variant="fade-contrast-outline"
             onPress={() => {
+              requestRef.current += 1;
               store.setHasMore(true);
               store.setLoadingMore(false);
               store.setLoadMoreErrorMode(true);
