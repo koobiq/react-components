@@ -3278,7 +3278,9 @@ describe('AppSwitcher review regressions', () => {
     expect(screen.getByRole('menu')).toBeInTheDocument();
     expect(onOpenChange).toHaveBeenLastCalledWith(false);
 
-    screen.getByRole('menuitem', { name: 'Alpha' }).focus();
+    act(() => {
+      screen.getByRole('menuitem', { name: 'Alpha' }).focus();
+    });
 
     await user.tab({ shift: true });
 

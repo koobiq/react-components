@@ -387,7 +387,7 @@ describe('AppSwitcher flyout pointer geometry', () => {
   it('should let inline-end overtake a queued switch and enter the panel', () => {
     const { siteCRow } = scheduleSiteSwitch();
 
-    siteCRow.focus();
+    act(() => siteCRow.focus());
     fireEvent.keyDown(siteCRow, { key: 'ArrowRight' });
 
     expect(
@@ -468,7 +468,7 @@ describe('AppSwitcher nested flyouts', () => {
     {
       const { unmount } = renderSwitcher();
 
-      getSiteRow().focus();
+      act(() => getSiteRow().focus());
       await user.keyboard('{Enter}');
       expect(getSitePanel()).not.toBeNull();
 
@@ -478,7 +478,7 @@ describe('AppSwitcher nested flyouts', () => {
     {
       const { unmount } = renderSwitcher();
 
-      getSiteRow().focus();
+      act(() => getSiteRow().focus());
       await user.keyboard(' ');
       expect(getSitePanel()).not.toBeNull();
 
@@ -488,7 +488,7 @@ describe('AppSwitcher nested flyouts', () => {
     {
       renderSwitcher();
 
-      getSiteRow().focus();
+      act(() => getSiteRow().focus());
       fireEvent.keyDown(getSiteRow(), { key: 'ArrowRight' });
       expect(getSitePanel()).not.toBeNull();
 
@@ -520,7 +520,7 @@ describe('AppSwitcher nested flyouts', () => {
       name: 'Mail 1',
     });
 
-    mail1.focus();
+    act(() => mail1.focus());
     fireEvent.keyDown(mail1, { key: 'Escape' });
 
     expect(getGroupPanel()).toBeNull();
@@ -854,7 +854,7 @@ describe('AppSwitcher flyout selection and focus recovery', () => {
 
     const sharedBRow = getSiteBAppRow();
 
-    sharedBRow.focus();
+    act(() => sharedBRow.focus());
     await user.keyboard('{Enter}');
 
     expect(getSitePanel()).toBeNull();
