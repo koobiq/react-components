@@ -302,7 +302,21 @@ export const AppSwitcher = forwardRef<HTMLDivElement, AppSwitcherBaseProps>(
     const focusTrigger = useCallback(() => {
       const trigger = triggerRef.current;
 
-      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+      if (!trigger?.isConnected) return;
+
+      const doc = trigger.ownerDocument;
+      const active = doc.activeElement;
+
+      const focusInsideSwitcher =
+        !active ||
+        active === doc.body ||
+        active === doc.documentElement ||
+        active === trigger ||
+        trigger.contains(active) ||
+        Boolean(groupRef.current?.contains(active)) ||
+        (active instanceof Node && !active.isConnected);
+
+      if (focusInsideSwitcher) trigger.focus({ preventScroll: true });
     }, []);
 
     const onPanelKeyDown: KeyboardEventHandler<HTMLElement> = (event) => {

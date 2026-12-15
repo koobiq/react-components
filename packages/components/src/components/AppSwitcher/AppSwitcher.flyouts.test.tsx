@@ -1778,6 +1778,86 @@ describe('AppSwitcher live sites', () => {
     });
   });
 
+  it('restores focus to the root when the open site is removed while a flyout row is focused', async () => {
+    const user = userEvent.setup();
+
+    const { rerender } = render(
+      <AppSwitcher
+        defaultOpen
+        sites={flyoutSites}
+        defaultSelectedSite={siteA}
+        control={control}
+      />
+    );
+
+    await user.click(await screen.findByRole('menuitem', { name: 'Site B' }));
+
+    const focusedRow = within(getSitePanel()!).getByRole('menuitem', {
+      name: 'Shared B',
+    });
+
+    act(() => {
+      focusedRow.focus();
+    });
+
+    expect(focusedRow).toHaveFocus();
+
+    rerender(
+      <AppSwitcher
+        defaultOpen
+        sites={[siteA, siteC]}
+        defaultSelectedSite={siteA}
+        control={control}
+      />
+    );
+
+    await waitFor(() => {
+      expect(getSitePanel()).toBeNull();
+    });
+
+    const root = getRootPanel();
+
+    expect(root).not.toBeNull();
+    expect(root).toContainElement(document.activeElement as HTMLElement);
+  });
+
+  it('preserves focus moved by onOpenChange when tabbing out of a flyout', async () => {
+    const user = userEvent.setup();
+    const outside = document.createElement('button');
+
+    outside.type = 'button';
+    outside.textContent = 'Outside control';
+    document.body.append(outside);
+
+    const onOpenChange = vi.fn((open: boolean) => {
+      if (!open) outside.focus();
+    });
+
+    renderSwitcher({ onOpenChange });
+
+    await openSiteFlyout(user);
+
+    await user.click(
+      within(getSitePanel()!).getByRole('menuitem', { name: 'Mail' })
+    );
+
+    const mailRow = await within(getGroupPanel()!).findByRole('menuitem', {
+      name: 'Mail 1',
+    });
+
+    act(() => {
+      mailRow.focus();
+    });
+
+    expect(mailRow).toHaveFocus();
+
+    await user.keyboard('{Tab}');
+
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(outside).toHaveFocus();
+    outside.remove();
+  });
+
   it('resolves a queued site switch against refreshed sites when the timer fires', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     stubRects();
@@ -1815,6 +1895,10 @@ describe('AppSwitcher live sites', () => {
     ).toBeInTheDocument();
 
     rerender(tree([siteA, siteB, refreshedSiteC]));
+
+    expect(
+      within(getSitePanel()!).getByRole('menuitem', { name: 'Shared B' })
+    ).toBeInTheDocument();
 
     act(() => {
       vi.advanceTimersByTime(50);
@@ -1937,6 +2021,10 @@ describe('AppSwitcher live sites', () => {
     ).toBeInTheDocument();
 
     rerender(tree(makeGroupSite('Fresh two')));
+
+    expect(
+      within(getGroupPanel()!).getByRole('menuitem', { name: 'One A' })
+    ).toBeInTheDocument();
 
     act(() => {
       vi.advanceTimersByTime(50);

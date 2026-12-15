@@ -158,7 +158,13 @@ const findMatches = (text: string, query: string): MatchRange[] => {
     const originalEnd = endBoundaries?.[end] ?? end;
 
     if (start < originalEnd) {
-      ranges.push({ start, end: originalEnd });
+      const previous = ranges[ranges.length - 1];
+
+      if (previous && start < previous.end) {
+        previous.end = Math.max(previous.end, originalEnd);
+      } else {
+        ranges.push({ start, end: originalEnd });
+      }
     }
 
     from = end;

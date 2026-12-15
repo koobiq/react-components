@@ -150,10 +150,12 @@ export const useAppSwitcherFlyouts = ({
   const recoveryRef = useRef<FocusRecovery | null>(null);
   const lastFocusedInPanelsRef = useRef<HTMLElement | null>(null);
 
-  enabledRef.current = enabled;
-  onSelectRef.current = onSelect;
-  sitesRef.current = sites;
-  groupedRef.current = grouped;
+  useIsomorphicEffect(() => {
+    enabledRef.current = enabled;
+    onSelectRef.current = onSelect;
+    sitesRef.current = sites;
+    groupedRef.current = grouped;
+  });
 
   const trackPanelFocus = useCallback((target: EventTarget | null) => {
     lastFocusedInPanelsRef.current =
@@ -540,12 +542,6 @@ export const useAppSwitcherFlyouts = ({
         (candidate) => candidate.id === currentSite.site.id
       );
 
-      if (!freshSite) {
-        closeAll();
-
-        return;
-      }
-
       const sitePanel = panelsRef.current.site.element;
       const groupPanel = panelsRef.current.group.element;
 
@@ -559,6 +555,7 @@ export const useAppSwitcherFlyouts = ({
         );
 
       if (
+        !freshSite ||
         !root?.isConnected ||
         !currentSite.anchor.isConnected ||
         !root.contains(currentSite.anchor)
@@ -586,7 +583,9 @@ export const useAppSwitcherFlyouts = ({
         commitSite(undefined);
 
         if (lostOpenerFocus || focusInRemovedPanels) {
-          const target = root ? (findRootRow(root, () => true) ?? root) : null;
+          const target = root?.isConnected
+            ? (findRootRow(root, () => true) ?? root)
+            : null;
 
           focusElement(target);
         }

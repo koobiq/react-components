@@ -396,5 +396,9 @@ describe('search and highlighting', () => {
     expect(splitAppSwitcherMatch('İb', '̇b')).toEqual([
       { text: 'İb', isMatch: true },
     ]);
+
+    expect(splitAppSwitcherMatch('İİİ', '̇i')).toEqual([
+      { text: 'İİİ', isMatch: true },
+    ]);
   });
 });

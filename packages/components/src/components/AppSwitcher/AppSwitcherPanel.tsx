@@ -132,6 +132,46 @@ export const AppSwitcherPanel = (props: AppSwitcherPanelProps) => {
       });
     };
 
+    const readAnchorRect = () => anchorRef.current?.getBoundingClientRect();
+
+    let anchorRect = readAnchorRect();
+    let trackingFrame = 0;
+    let isDisposed = false;
+
+    const trackAnchor = () => {
+      if (isDisposed) return;
+
+      trackingFrame = view.requestAnimationFrame(() => {
+        trackingFrame = 0;
+
+        if (isDisposed) return;
+
+        const nextRect = readAnchorRect();
+
+        if (
+          nextRect &&
+          (!anchorRect ||
+            nextRect.top !== anchorRect.top ||
+            nextRect.left !== anchorRect.left ||
+            nextRect.width !== anchorRect.width ||
+            nextRect.height !== anchorRect.height)
+        ) {
+          anchorRect = nextRect;
+
+          if (frame) {
+            view.cancelAnimationFrame(frame);
+            frame = 0;
+          }
+
+          updatePosition();
+        }
+
+        trackAnchor();
+      });
+    };
+
+    trackAnchor();
+
     // Non-dismissing scrolls (inside the root panel or an unregistered
     // ancestor) still move the anchor or change clipping.
     doc.addEventListener('scroll', syncGeometry, true);
@@ -149,7 +189,10 @@ export const AppSwitcherPanel = (props: AppSwitcherPanelProps) => {
     }
 
     return () => {
+      isDisposed = true;
+
       if (frame) view.cancelAnimationFrame(frame);
+      if (trackingFrame) view.cancelAnimationFrame(trackingFrame);
 
       intersectionObserver?.disconnect();
       doc.removeEventListener('scroll', syncGeometry, true);

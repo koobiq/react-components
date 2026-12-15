@@ -6,23 +6,12 @@ type Side = AppSwitcherPlacementInfo['side'];
 type Alignment = AppSwitcherPlacementInfo['alignment'];
 
 const CLIPPING_OVERFLOW = new Set(['auto', 'clip', 'hidden', 'scroll']);
-const SCROLLING_OVERFLOW = new Set(['auto', 'overlay', 'scroll']);
 
 const parsePixels = (value: string): number => {
   const parsed = Number.parseFloat(value);
 
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
 };
-
-const getScrollbarSize = (
-  outer: number,
-  inner: number,
-  borderStart: number,
-  borderEnd: number
-): number =>
-  outer > 0
-    ? Math.max(0, Math.round(outer - inner - borderStart - borderEnd))
-    : 0;
 
 const getClippingBounds = (
   ancestor: Element,
@@ -42,38 +31,46 @@ const getClippingBounds = (
 
   const scaleX = layoutWidth > 0 ? rect.width / layoutWidth : 1;
   const scaleY = layoutHeight > 0 ? rect.height / layoutHeight : 1;
-  const overflowX = style.overflowX || style.overflow;
-  const overflowY = style.overflowY || style.overflow;
 
-  const verticalScrollbar =
-    ancestor instanceof HTMLElement && SCROLLING_OVERFLOW.has(overflowY)
-      ? getScrollbarSize(
-          layoutWidth,
-          ancestor.clientWidth,
-          borderLeft,
-          borderRight
-        )
-      : 0;
+  let leftExtra = 0;
+  let rightExtra = 0;
+  let topExtra = 0;
+  let bottomExtra = 0;
 
-  const horizontalScrollbar =
-    ancestor instanceof HTMLElement && SCROLLING_OVERFLOW.has(overflowX)
-      ? getScrollbarSize(
-          layoutHeight,
-          ancestor.clientHeight,
-          borderTop,
-          borderBottom
-        )
-      : 0;
+  if (ancestor instanceof HTMLElement && layoutWidth > 0) {
+    leftExtra = Math.max(0, ancestor.clientLeft - borderLeft);
 
-  const isRtl = style.direction === 'rtl';
-  const inlineStartScrollbar = isRtl ? verticalScrollbar : 0;
-  const inlineEndScrollbar = isRtl ? 0 : verticalScrollbar;
+    rightExtra = Math.max(
+      0,
+      layoutWidth - ancestor.clientLeft - ancestor.clientWidth - borderRight
+    );
+
+    topExtra = Math.max(0, ancestor.clientTop - borderTop);
+
+    bottomExtra = Math.max(
+      0,
+      layoutHeight - ancestor.clientTop - ancestor.clientHeight - borderBottom
+    );
+
+    const scrollbarGutter =
+      style.scrollbarGutter || style.getPropertyValue('scrollbar-gutter');
+
+    if (scrollbarGutter.includes('both-edges')) {
+      const horizontalGutter = leftExtra + rightExtra;
+      const verticalGutter = topExtra + bottomExtra;
+
+      leftExtra = horizontalGutter / 2;
+      rightExtra = horizontalGutter / 2;
+      topExtra = verticalGutter / 2;
+      bottomExtra = verticalGutter / 2;
+    }
+  }
 
   return {
-    top: rect.top + borderTop * scaleY,
-    right: rect.right - (borderRight + inlineEndScrollbar) * scaleX,
-    bottom: rect.bottom - (borderBottom + horizontalScrollbar) * scaleY,
-    left: rect.left + (borderLeft + inlineStartScrollbar) * scaleX,
+    top: rect.top + (borderTop + topExtra) * scaleY,
+    right: rect.right - (borderRight + rightExtra) * scaleX,
+    bottom: rect.bottom - (borderBottom + bottomExtra) * scaleY,
+    left: rect.left + (borderLeft + leftExtra) * scaleX,
   };
 };
 

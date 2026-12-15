@@ -70,12 +70,18 @@ const appContainsId = (app: AppSwitcherApp, id: AppSwitcherId): boolean =>
   app.id === id ||
   Boolean(app.aliases?.some((alias) => appContainsId(alias, id)));
 
-const findSelectedAppOwnerSiteId = (
+const findExactAppOwnerSiteId = (
   sites: readonly AppSwitcherSite[],
   selectedSite: AppSwitcherSite | null | undefined,
-  selectedApp: AppSwitcherApp | null | undefined
+  selectedApp: AppSwitcherApp
 ): AppSwitcherId | undefined => {
-  if (!selectedApp) return undefined;
+  const currentSite = selectedSite
+    ? (sites.find((site) => site.id === selectedSite.id) ?? selectedSite)
+    : undefined;
+
+  if (currentSite?.apps.some((app) => appContainsTarget(app, selectedApp))) {
+    return currentSite.id;
+  }
 
   for (const site of sites) {
     if (site.apps.some((app) => appContainsTarget(app, selectedApp))) {
@@ -83,17 +89,27 @@ const findSelectedAppOwnerSiteId = (
     }
   }
 
-  const fallbackSite = selectedSite
-    ? (sites.find((site) => site.id === selectedSite.id) ?? selectedSite)
-    : sites.length === 1
-      ? sites[0]
+  return undefined;
+};
+
+const findKnownAppOwnerSiteId = (
+  sites: readonly AppSwitcherSite[],
+  selectedApp: AppSwitcherApp,
+  knownOwnerSiteId: AppSwitcherId | undefined
+): AppSwitcherId | undefined => {
+  if (knownOwnerSiteId !== undefined) {
+    const ownerSite = sites.find((site) => site.id === knownOwnerSiteId);
+
+    return ownerSite?.apps.some((app) => appContainsId(app, selectedApp.id))
+      ? ownerSite.id
       : undefined;
+  }
 
-  if (!fallbackSite) return undefined;
+  const matchingSites = sites.filter((site) =>
+    site.apps.some((app) => appContainsId(app, selectedApp.id))
+  );
 
-  return fallbackSite.apps.some((app) => appContainsId(app, selectedApp.id))
-    ? fallbackSite.id
-    : undefined;
+  return matchingSites.length === 1 ? matchingSites[0]?.id : undefined;
 };
 
 export type AppSwitcherContentProps = {
@@ -153,6 +169,11 @@ export const AppSwitcherContent = (props: AppSwitcherContentProps) => {
   const didFocusInitialRef = useRef(false);
   const searchHadFocusRef = useRef(false);
 
+  const lastSelectedOwnerRef = useRef<{
+    selectedApp: AppSwitcherApp;
+    siteId: AppSwitcherId | undefined;
+  } | null>(null);
+
   const searchPlaceholder =
     strings?.searchPlaceholder ?? t.format('searchPlaceholder');
 
@@ -167,11 +188,21 @@ export const AppSwitcherContent = (props: AppSwitcherContentProps) => {
   const isSearching = showSearch && query.length > 0;
   const currentApps = getCurrentApps(sites, grouped, selectedSite);
 
-  const selectedAppOwnerSiteId = findSelectedAppOwnerSiteId(
-    sites,
-    selectedSite,
-    selectedApp
-  );
+  const cachedSelectedOwner = lastSelectedOwnerRef.current;
+
+  const knownOwnerSiteId =
+    selectedApp && cachedSelectedOwner?.selectedApp === selectedApp
+      ? cachedSelectedOwner.siteId
+      : undefined;
+
+  const exactOwnerSiteId = selectedApp
+    ? findExactAppOwnerSiteId(sites, selectedSite, selectedApp)
+    : undefined;
+
+  const selectedAppOwnerSiteId = selectedApp
+    ? (exactOwnerSiteId ??
+      findKnownAppOwnerSiteId(sites, selectedApp, knownOwnerSiteId))
+    : undefined;
 
   const isSelectedInSite = (
     siteId: AppSwitcherId,
@@ -354,6 +385,35 @@ export const AppSwitcherContent = (props: AppSwitcherContentProps) => {
   }, [query, onMainInteraction]);
 
   useIsomorphicEffect(() => {
+    if (!selectedApp) {
+      lastSelectedOwnerRef.current = null;
+
+      return;
+    }
+
+    const previous = lastSelectedOwnerRef.current;
+
+    if (previous?.selectedApp !== selectedApp) {
+      lastSelectedOwnerRef.current = {
+        selectedApp,
+        siteId: selectedAppOwnerSiteId,
+      };
+
+      return;
+    }
+
+    const nextSiteId =
+      exactOwnerSiteId ?? previous.siteId ?? selectedAppOwnerSiteId;
+
+    if (nextSiteId !== previous.siteId) {
+      lastSelectedOwnerRef.current = {
+        selectedApp,
+        siteId: nextSiteId,
+      };
+    }
+  }, [selectedApp, exactOwnerSiteId, selectedAppOwnerSiteId]);
+
+  useIsomorphicEffect(() => {
     focusRowRef.current = focusRow;
   }, [focusRow]);
 
@@ -496,15 +556,20 @@ export const AppSwitcherContent = (props: AppSwitcherContentProps) => {
         <div
           className={cn('search-bar')}
           data-slot="search-bar"
-          onFocus={(event) => {
-            if (event.target === searchRef.current) {
-              searchHadFocusRef.current = true;
-            }
+          onFocus={() => {
+            searchHadFocusRef.current = true;
           }}
           onBlur={(event) => {
-            if (event.target === searchRef.current) {
-              searchHadFocusRef.current = false;
+            const nextTarget = event.relatedTarget;
+
+            if (
+              nextTarget instanceof Node &&
+              event.currentTarget.contains(nextTarget)
+            ) {
+              return;
             }
+
+            searchHadFocusRef.current = false;
           }}
         >
           <div
