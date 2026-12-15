@@ -44,6 +44,7 @@
     "Menu",
     "Modal",
     "Navbar",
+    "NotificationCenter",
     "Popover",
     "ProgressBar",
     "ProgressSpinner",

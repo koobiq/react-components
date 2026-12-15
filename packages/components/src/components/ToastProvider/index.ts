@@ -1,2 +1,2 @@
-export * from './ToastProvider';
+export { ToastProvider, getToastQueue, toast } from './ToastProvider';
 export * from './types';

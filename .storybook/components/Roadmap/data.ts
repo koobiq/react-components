@@ -478,4 +478,10 @@ export const rows: Rows = [
     stage: '🔵 experimental',
     planned: 'Q3 2026',
   },
+  {
+    component: 'NotificationCenter',
+    status: '✅ Done',
+    stage: '🔵 experimental',
+    planned: 'Q4 2026',
+  },
 ];

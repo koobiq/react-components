@@ -1,5 +1,7 @@
 'use client';
 
+import { useCallback, useRef } from 'react';
+
 import {
   clsx,
   isNotNil,
@@ -10,9 +12,11 @@ import {
 import { IconXmarkS16 } from '@koobiq/react-icons';
 import { useToast } from '@koobiq/react-primitives';
 
+import { useReadInteraction } from '../../../../hooks/useReadInteraction';
 import { utilClasses } from '../../../../styles/utility';
 import { IconButton } from '../../../IconButton';
 import { Typography } from '../../../Typography';
+import { getToastReadHandler } from '../../toastReadHandlers';
 
 import s from './Toast.module.css';
 import { ToastStatusIcon } from './ToastStatusIcon';
@@ -55,8 +59,21 @@ export function Toast({
   } = props.toast.content;
 
   const toastRef = useMultiRef([domRef, ref]);
+  const onRead = getToastReadHandler(props.toast.content);
+  const hasRead = useRef(false);
 
-  const toastProps = mergeProps(toastPropsAria, componentProps, {
+  const readToast = useCallback(() => {
+    if (hasRead.current) {
+      return;
+    }
+
+    hasRead.current = true;
+    onRead?.();
+  }, [onRead]);
+
+  const readHandlers = useReadInteraction(onRead ? readToast : undefined);
+
+  const toastProps = mergeProps(toastPropsAria, componentProps, readHandlers, {
     style: { ...componentStyle, ...style },
     ref: toastRef,
     'data-status': status,
@@ -72,6 +89,8 @@ export function Toast({
   );
 
   const closeButtonProps = mergeProps(
+    // Read before state.close detaches the toast from its owner.
+    onRead ? { onPress: readToast } : undefined,
     closeButtonPropsAria,
     { variant: 'theme-contrast', className: s.closeIcon },
     slotProps?.closeIcon

@@ -66,8 +66,8 @@ export const toastStackDirection: readonly ["ascending", "descending"];
 
 // Warnings were encountered during analysis:
 //
-// packages/components/dist/components/ToastProvider/ToastProvider.d.ts:7:5 - (ae-forgotten-export) The symbol "ToastOptions" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/ToastProvider/ToastProvider.d.ts:13:5 - (ae-forgotten-export) The symbol "QueuedToast" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/ToastProvider/ToastProvider.d.ts:11:5 - (ae-forgotten-export) The symbol "ToastOptions" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/ToastProvider/ToastProvider.d.ts:17:5 - (ae-forgotten-export) The symbol "QueuedToast" needs to be exported by the entry point index.d.ts
 
 // (No @packageDocumentation comment for this package)
 

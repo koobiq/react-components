@@ -1,0 +1,215 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { useReadInteraction } from './useReadInteraction';
+
+function TestHost({ onRead }: { onRead?: () => void }) {
+  const readProps = useReadInteraction(onRead);
+
+  return (
+    <div data-testid="host" {...readProps}>
+      <button data-testid="first">First</button>
+      <button data-testid="second">Second</button>
+    </div>
+  );
+}
+
+class PointerEventMock extends MouseEvent {
+  pointerType: string;
+
+  constructor(type: string, init: PointerEventInit = {}) {
+    super(type, init);
+    this.pointerType = init.pointerType ?? 'mouse';
+  }
+}
+
+describe('useReadInteraction', () => {
+  beforeEach(() => {
+    vi.stubGlobal('PointerEvent', PointerEventMock);
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-01-15T12:00:00.000Z'));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('marks as read on click', () => {
+    const onRead = vi.fn();
+
+    render(<TestHost onRead={onRead} />);
+    fireEvent.click(screen.getByTestId('host'));
+
+    expect(onRead).toHaveBeenCalledTimes(1);
+  });
+
+  it('requires a pointer dwell strictly longer than 500 ms', () => {
+    const onRead = vi.fn();
+
+    render(<TestHost onRead={onRead} />);
+    const host = screen.getByTestId('host');
+
+    fireEvent.pointerEnter(host, { pointerType: 'mouse' });
+
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+
+    fireEvent.pointerLeave(host, { pointerType: 'mouse' });
+    expect(onRead).not.toHaveBeenCalled();
+
+    fireEvent.pointerEnter(host, { pointerType: 'mouse' });
+
+    act(() => {
+      vi.advanceTimersByTime(501);
+    });
+
+    fireEvent.pointerLeave(host, { pointerType: 'mouse' });
+    expect(onRead).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not combine pointer and focus durations across a handoff', () => {
+    const onRead = vi.fn();
+
+    render(<TestHost onRead={onRead} />);
+    const host = screen.getByTestId('host');
+    const first = screen.getByTestId('first');
+
+    fireEvent.pointerEnter(host, { pointerType: 'mouse' });
+
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+
+    fireEvent.focus(first);
+    fireEvent.pointerLeave(host, { pointerType: 'mouse' });
+
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+
+    fireEvent.blur(first, { relatedTarget: document.body });
+    expect(onRead).not.toHaveBeenCalled();
+
+    // The other channel leaving last measures from its own start.
+    fireEvent.pointerEnter(host, { pointerType: 'mouse' });
+
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
+
+    fireEvent.focus(first);
+
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
+
+    fireEvent.pointerLeave(host, { pointerType: 'mouse' });
+
+    act(() => {
+      vi.advanceTimersByTime(501);
+    });
+
+    fireEvent.blur(first, { relatedTarget: document.body });
+    expect(onRead).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the focus dwell running when focus moves between descendants', () => {
+    const onRead = vi.fn();
+
+    render(<TestHost onRead={onRead} />);
+    const first = screen.getByTestId('first');
+    const second = screen.getByTestId('second');
+
+    fireEvent.focus(first);
+
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+
+    fireEvent.blur(first, { relatedTarget: second });
+    fireEvent.focus(second);
+
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
+
+    fireEvent.blur(second, { relatedTarget: document.body });
+    expect(onRead).not.toHaveBeenCalled();
+
+    fireEvent.focus(first);
+
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+
+    fireEvent.blur(first, { relatedTarget: second });
+    fireEvent.focus(second);
+
+    act(() => {
+      vi.advanceTimersByTime(501);
+    });
+
+    fireEvent.blur(second, { relatedTarget: document.body });
+    expect(onRead).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores touch hover', () => {
+    const onRead = vi.fn();
+
+    render(<TestHost onRead={onRead} />);
+    const host = screen.getByTestId('host');
+
+    fireEvent.pointerEnter(host, { pointerType: 'touch' });
+
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+
+    fireEvent.pointerLeave(host, { pointerType: 'touch' });
+    expect(onRead).not.toHaveBeenCalled();
+  });
+
+  it('resets dwell timestamps when the read observer is disabled and re-enabled', () => {
+    const onRead = vi.fn();
+    const view = render(<TestHost onRead={onRead} />);
+    const host = screen.getByTestId('host');
+
+    fireEvent.pointerEnter(host, { pointerType: 'mouse' });
+
+    act(() => {
+      vi.advanceTimersByTime(600);
+    });
+
+    view.rerender(<TestHost />);
+    view.rerender(<TestHost onRead={onRead} />);
+
+    fireEvent.pointerLeave(host, { pointerType: 'mouse' });
+    expect(onRead).not.toHaveBeenCalled();
+
+    fireEvent.pointerEnter(host, { pointerType: 'mouse' });
+
+    act(() => {
+      vi.advanceTimersByTime(501);
+    });
+
+    fireEvent.pointerLeave(host, { pointerType: 'mouse' });
+    expect(onRead).toHaveBeenCalledTimes(1);
+  });
+
+  it('is a safe no-op without an onRead callback', () => {
+    render(<TestHost />);
+    const host = screen.getByTestId('host');
+
+    fireEvent.click(host);
+    fireEvent.pointerEnter(host, { pointerType: 'mouse' });
+
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+
+    fireEvent.pointerLeave(host, { pointerType: 'mouse' });
+    expect(host).toBeInTheDocument();
+  });
+});

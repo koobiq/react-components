@@ -1,0 +1,262 @@
+'use client';
+
+import { useCallback, useEffect, useRef } from 'react';
+import type { RefObject } from 'react';
+
+import { useIsomorphicEffect, useMutableRef } from '@koobiq/react-core';
+
+import { getStoreActions } from './store';
+import type {
+  NotificationCenterEntry,
+  NotificationCenterSnapshot,
+  NotificationCenterStore,
+} from './types';
+
+/** Absorbs sub-pixel rounding of `scrollHeight` / `clientHeight` at fractional zoom. */
+const SCROLL_BOTTOM_TOLERANCE = 2;
+const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+
+export type UseNotificationPaginationOptions = {
+  listRef: RefObject<HTMLDivElement | null>;
+  store: NotificationCenterStore;
+  snapshot: NotificationCenterSnapshot;
+  offset: number;
+  disableAnimations: boolean;
+};
+
+export type NotificationPaginationHandlers = {
+  onScroll(): void;
+  retry(): void;
+};
+
+export function isNearEnd(
+  metrics: Pick<HTMLElement, 'scrollHeight' | 'scrollTop' | 'clientHeight'>,
+  offset: number
+): boolean {
+  // An unlaid-out container has no bottom to reach.
+  if (metrics.clientHeight <= 0) {
+    return false;
+  }
+
+  return (
+    metrics.scrollHeight - metrics.scrollTop - metrics.clientHeight <=
+    offset + SCROLL_BOTTOM_TOLERANCE
+  );
+}
+
+const getScrollBehavior = (disableAnimations: boolean): ScrollBehavior => {
+  if (disableAnimations) {
+    return 'instant';
+  }
+
+  return typeof window !== 'undefined' &&
+    window.matchMedia?.(REDUCED_MOTION_QUERY).matches
+    ? 'instant'
+    : 'smooth';
+};
+
+/**
+ * Measures the list viewport after mount, committed state updates, resizes and
+ * scrolls, coalescing paired triggers into one animation-frame measurement.
+ * Hook lifetime belongs to the mounted panel, not the store.
+ */
+const hasOnlyReadChanged = (
+  previous: NotificationCenterEntry,
+  next: NotificationCenterEntry
+): boolean =>
+  previous.id === next.id &&
+  previous.date === next.date &&
+  previous.status === next.status &&
+  previous.icon === next.icon &&
+  previous.title === next.title &&
+  previous.caption === next.caption &&
+  previous.content === next.content &&
+  previous.actions === next.actions;
+
+// Reading or toggling silent mode publishes a new snapshot without advancing
+// the page; only item/loading progress or a cleared full error re-arms.
+const hasPaginationProgress = (
+  previous: NotificationCenterSnapshot | null,
+  next: NotificationCenterSnapshot
+): boolean => {
+  if (!previous) {
+    return true;
+  }
+
+  if (previous.items !== next.items) {
+    const readOnlyChange =
+      previous.items.length === next.items.length &&
+      next.items.every((entry, index) => {
+        const before = previous.items[index];
+
+        return before !== undefined && hasOnlyReadChanged(before, entry);
+      });
+
+    if (!readOnlyChange) {
+      return true;
+    }
+  }
+
+  return (
+    (previous.loadingMore && !next.loadingMore) ||
+    (previous.errorMode && !next.errorMode)
+  );
+};
+
+export function useNotificationPagination({
+  listRef,
+  store,
+  snapshot,
+  offset,
+  disableAnimations,
+}: UseNotificationPaginationOptions): NotificationPaginationHandlers {
+  const actions = getStoreActions(store);
+  const offsetRef = useMutableRef(offset);
+  const frameRef = useRef<number | null>(null);
+  const mountedRef = useRef(false);
+  const wasNearEndRef = useRef(false);
+  const handledSnapshotRef = useRef<NotificationCenterSnapshot | null>(null);
+  const claimedSnapshotRef = useRef<NotificationCenterSnapshot | null>(null);
+
+  const previousFooterRef = useRef({
+    loadingMore: snapshot.loadingMore,
+    loadMoreErrorMode: snapshot.loadMoreErrorMode,
+  });
+
+  const measure = useCallback(() => {
+    frameRef.current = null;
+
+    if (!mountedRef.current) {
+      return;
+    }
+
+    const list = listRef.current;
+
+    if (!list) {
+      return;
+    }
+
+    const nearEnd = isNearEnd(list, offsetRef.current);
+    const enteredThreshold = nearEnd && !wasNearEndRef.current;
+
+    wasNearEndRef.current = nearEnd;
+
+    const currentSnapshot = store.getSnapshot();
+
+    const hasProgress = hasPaginationProgress(
+      handledSnapshotRef.current,
+      currentSnapshot
+    );
+
+    handledSnapshotRef.current = currentSnapshot;
+
+    // Bottom retry already requested this page while clearing the error. Only
+    // the exact clearing snapshot is claimed: a later snapshot committed in
+    // the same frame (e.g. a synchronously settled short page) must re-arm.
+    if (claimedSnapshotRef.current !== null) {
+      const claimedSnapshot = claimedSnapshotRef.current;
+
+      claimedSnapshotRef.current = null;
+
+      if (currentSnapshot === claimedSnapshot) {
+        return;
+      }
+    }
+
+    if (!nearEnd || (!enteredThreshold && !hasProgress)) {
+      return;
+    }
+
+    actions.requestNextPage();
+  }, [actions, listRef, offsetRef, store]);
+
+  const scheduleMeasure = useCallback(() => {
+    if (!mountedRef.current || frameRef.current !== null) {
+      return;
+    }
+
+    frameRef.current = requestAnimationFrame(measure);
+  }, [measure]);
+
+  useEffect(() => {
+    mountedRef.current = true;
+
+    const list = listRef.current;
+
+    const observer =
+      list && typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(scheduleMeasure)
+        : null;
+
+    if (list) {
+      observer?.observe(list);
+    }
+
+    scheduleMeasure();
+
+    return () => {
+      mountedRef.current = false;
+      observer?.disconnect();
+
+      if (frameRef.current !== null) {
+        cancelAnimationFrame(frameRef.current);
+        frameRef.current = null;
+      }
+    };
+  }, [listRef, scheduleMeasure]);
+
+  // A freshly loaded short page can still sit at the bottom without a scroll
+  // event, so each committed state update gets one coalesced re-measurement.
+  useEffect(() => {
+    scheduleMeasure();
+  }, [snapshot, offset, scheduleMeasure]);
+
+  // Reveal only a fresh false -> true bottom footer transition. Opening with
+  // a pre-existing flag, clearing a flag, or unmasking an already-set error
+  // while the spinner stops never scrolls away from the top.
+  useIsomorphicEffect(() => {
+    const previous = previousFooterRef.current;
+
+    const appeared =
+      (!previous.loadingMore && snapshot.loadingMore) ||
+      (!previous.loadMoreErrorMode && snapshot.loadMoreErrorMode);
+
+    previousFooterRef.current = {
+      loadingMore: snapshot.loadingMore,
+      loadMoreErrorMode: snapshot.loadMoreErrorMode,
+    };
+
+    const list = listRef.current;
+
+    if (!appeared || !list || snapshot.errorMode || snapshot.loadingMode) {
+      return;
+    }
+
+    list.scrollTo?.({
+      top: list.scrollHeight,
+      behavior: getScrollBehavior(disableAnimations),
+    });
+  }, [snapshot, listRef, disableAnimations]);
+
+  const onScroll = useCallback(() => {
+    scheduleMeasure();
+  }, [scheduleMeasure]);
+
+  const retry = useCallback(() => {
+    const list = listRef.current;
+
+    list?.focus({ preventScroll: true });
+
+    const hadError = store.getSnapshot().loadMoreErrorMode;
+
+    store.setLoadMoreErrorMode(false);
+
+    if (hadError) {
+      claimedSnapshotRef.current = store.getSnapshot();
+    }
+
+    actions.requestNextPage();
+  }, [actions, listRef, store]);
+
+  return { onScroll, retry };
+}

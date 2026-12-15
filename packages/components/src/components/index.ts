@@ -72,6 +72,7 @@ export * from './DropdownMenu';
 export * from './Highlight';
 export * from './FileTrigger';
 export * from './DescriptionList';
+export * from './NotificationCenter';
 export * from './layout';
 export {
   useListData,
