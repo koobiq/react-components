@@ -30,6 +30,14 @@ type NotificationGroupOptions = {
 };
 
 type CalendarParts = {
+  /** Signed Gregorian year: 0 is 1 BC, -1 is 2 BC. */
+  year: number;
+  month: number;
+  day: number;
+};
+
+type DatePartsSource = {
+  era: string;
   year: number;
   month: number;
   day: number;
@@ -42,6 +50,67 @@ type MutableGroup = {
   dayParts: CalendarParts | null;
   dayOrder: number | null;
   rows: Array<{ entry: NotificationCenterEntry; instant: number | null }>;
+};
+
+const partsFormatters = new Map<string, Intl.DateTimeFormat>();
+
+const getPartsFormatter = (timeZone: string): Intl.DateTimeFormat => {
+  let formatter = partsFormatters.get(timeZone);
+
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-US', {
+      calendar: 'gregory',
+      day: 'numeric',
+      era: 'short',
+      month: 'numeric',
+      timeZone,
+      year: 'numeric',
+    });
+
+    partsFormatters.set(timeZone, formatter);
+  }
+
+  return formatter;
+};
+
+const toSignedYear = (era: string, year: number): number =>
+  era === 'BC' ? 1 - year : year;
+
+const calendarPartsFrom = ({
+  era,
+  year,
+  month,
+  day,
+}: DatePartsSource): CalendarParts => ({
+  year: toSignedYear(era, year),
+  month,
+  day,
+});
+
+const calendarPartsFromInstant = (
+  instant: number,
+  timeZone: string
+): CalendarParts => {
+  let era = 'AD';
+  let year = 0;
+  let month = 0;
+  let day = 0;
+
+  for (const part of getPartsFormatter(timeZone).formatToParts(
+    new Date(instant)
+  )) {
+    if (part.type === 'era') {
+      era = part.value;
+    } else if (part.type === 'year') {
+      year = Number(part.value);
+    } else if (part.type === 'month') {
+      month = Number(part.value);
+    } else if (part.type === 'day') {
+      day = Number(part.value);
+    }
+  }
+
+  return calendarPartsFrom({ era, year, month, day });
 };
 
 const invalidDate = (raw: string): ParsedNotificationDate => ({
@@ -89,7 +158,7 @@ const validDate = (
   raw: string,
   timeZone: string
 ): ParsedNotificationDate => ({
-  dayKey: dayKeyFromParts(fromDate(new Date(instant), timeZone)),
+  dayKey: dayKeyFromParts(calendarPartsFromInstant(instant, timeZone)),
   instant,
   raw,
 });
@@ -133,7 +202,7 @@ const parseIsoString = (
     }
 
     return {
-      dayKey: dayKeyFromParts(calendarDate),
+      dayKey: dayKeyFromParts(calendarPartsFrom(calendarDate)),
       instant: calendarDate.toDate(timeZone).getTime(),
     };
   }
@@ -142,7 +211,7 @@ const parseIsoString = (
     const zoned = parseAbsolute(raw, timeZone);
 
     return {
-      dayKey: dayKeyFromParts(zoned),
+      dayKey: dayKeyFromParts(calendarPartsFrom(zoned)),
       instant: zoned.toDate().getTime(),
     };
   }
@@ -157,7 +226,10 @@ const parseIsoString = (
     return null;
   }
 
-  return { dayKey: dayKeyFromParts(zoned), instant: jsDate.getTime() };
+  return {
+    dayKey: dayKeyFromParts(calendarPartsFrom(zoned)),
+    instant: jsDate.getTime(),
+  };
 };
 
 export function parseNotificationDate(
@@ -240,7 +312,7 @@ export function formatNotificationGroups(
     return b.dayOrder - a.dayOrder;
   });
 
-  const currentYear = fromDate(now, timeZone).year;
+  const currentYear = calendarPartsFromInstant(now.getTime(), timeZone).year;
 
   const createHeadingFormatter = (withYear: boolean) =>
     new Intl.DateTimeFormat(locale, {
@@ -272,7 +344,7 @@ export function formatNotificationGroups(
     }
 
     const headingParts =
-      group.dayParts ?? fromDate(new Date(group.instant), timeZone);
+      group.dayParts ?? calendarPartsFromInstant(group.instant, timeZone);
 
     const headingDate = dateFromParts(headingParts);
 

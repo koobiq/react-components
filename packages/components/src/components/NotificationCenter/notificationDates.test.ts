@@ -144,6 +144,40 @@ describe('parseNotificationDate', () => {
     });
   });
 
+  it('preserves the full calendar year for Date instances beyond 9999', () => {
+    expect(
+      parseNotificationDate(new Date('+010000-06-15T12:00:00.000Z'), 'UTC')
+    ).toEqual({
+      dayKey: 'date:10000-06-15',
+      instant: Date.parse('+010000-06-15T12:00:00.000Z'),
+      raw: '+010000-06-15T12:00:00.000Z',
+    });
+
+    expect(
+      groupNotifications(
+        [makeEntry(new Date('+010000-06-15T12:00:00.000Z'), 'future')],
+        { locale: 'en-US', timeZone: 'UTC', now: NOW }
+      ).map((group) => [group.id, group.title])
+    ).toEqual([['date:10000-06-15', 'June 15, 10000']]);
+  });
+
+  it('sorts AD dates after BC dates using the signed calendar year', () => {
+    const groups = groupNotifications(
+      [
+        makeEntry(new Date('-000001-06-15T12:00:00.000Z'), 'bc'),
+        makeEntry(new Date('0001-06-15T12:00:00.000Z'), 'ad'),
+      ],
+      { locale: 'en-US', timeZone: 'UTC', now: NOW }
+    );
+
+    expect(
+      groups.map((group) => [group.id, group.rows.map((row) => row.item.id)])
+    ).toEqual([
+      ['date:0001-06-15', ['ad']],
+      ['date:-000001-06-15', ['bc']],
+    ]);
+  });
+
   it('accepts Date instances in the display zone and rejects Invalid Date', () => {
     expect(
       parseNotificationDate(new Date('2025-10-01T23:30:00.000Z'), 'Asia/Tokyo')

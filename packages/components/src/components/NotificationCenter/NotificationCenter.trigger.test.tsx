@@ -1726,6 +1726,50 @@ describe('NotificationCenter overlay and trigger', () => {
     expect(onOpenChange).toHaveBeenLastCalledWith(false);
   });
 
+  it('dismisses on scroll inside a registered container within a shadow root', async () => {
+    const user = userEvent.setup({ delay: 0 });
+
+    const store = createNotificationCenterStore({
+      initialItems: [{ id: 'n1', date: DATE, title: 'First' }],
+    });
+
+    const onOpenChange = vi.fn();
+    const host = document.createElement('div');
+    const shadow = host.attachShadow({ mode: 'open' });
+    const scroller = document.createElement('div');
+
+    shadow.append(scroller);
+    document.body.append(host);
+
+    const scrollRef: RefObject<HTMLDivElement | null> = { current: scroller };
+
+    try {
+      render(
+        <Provider locale="en-US">
+          <NotificationCenter
+            store={store}
+            timeZone="UTC"
+            onOpenChange={onOpenChange}
+            scrollContainerRefs={[scrollRef as RefObject<HTMLElement | null>]}
+            control={bellControl}
+          />
+        </Provider>
+      );
+
+      await openPanel(user);
+
+      fireEvent.scroll(scroller);
+
+      expect(
+        screen.queryByRole('dialog', { name: 'Notifications' })
+      ).not.toBeInTheDocument();
+
+      expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    } finally {
+      host.remove();
+    }
+  });
+
   it('restores focus to the live trigger when closed after a programmatic open from a sibling', async () => {
     const user = userEvent.setup({ delay: 0 });
     const store = createNotificationCenterStore();

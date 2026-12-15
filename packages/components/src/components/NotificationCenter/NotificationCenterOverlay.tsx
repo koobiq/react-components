@@ -445,11 +445,28 @@ const NotificationCenterOverlayContent = forwardRef<
       }
     };
 
+    const shadowRoots = new Set<ShadowRoot>();
+
+    // Scroll events do not cross shadow boundaries, so observe the root of
+    // each registered container that lives inside a shadow tree.
+    scrollContainerRefs?.forEach((scrollRef) => {
+      const root = scrollRef.current?.getRootNode();
+
+      if (root instanceof ShadowRoot && !shadowRoots.has(root)) {
+        shadowRoots.add(root);
+        root.addEventListener('scroll', onViewportScroll, true);
+      }
+    });
+
     view.addEventListener('scroll', onViewportScroll, true);
     doc.addEventListener('scroll', onViewportScroll, true);
     doc.addEventListener('click', onDocumentClick, true);
 
     return () => {
+      shadowRoots.forEach((root) =>
+        root.removeEventListener('scroll', onViewportScroll, true)
+      );
+
       view.removeEventListener('scroll', onViewportScroll, true);
       doc.removeEventListener('scroll', onViewportScroll, true);
       doc.removeEventListener('click', onDocumentClick, true);
