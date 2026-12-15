@@ -261,6 +261,47 @@ describe('useReadInteraction', () => {
     expect(onRead).toHaveBeenCalledTimes(1);
   });
 
+  it('does not read again on keyup after an Enter click consumed the activation', () => {
+    const onRead = vi.fn();
+
+    render(<TestHost onRead={onRead} />);
+    const first = screen.getByTestId('first');
+
+    fireEvent.keyDown(first, { key: 'Enter' });
+    fireEvent.click(first, { detail: 0 });
+
+    act(() => {
+      vi.runAllTimers();
+    });
+
+    expect(onRead).toHaveBeenCalledTimes(1);
+
+    fireEvent.keyUp(first, { key: 'Enter' });
+
+    act(() => {
+      vi.runAllTimers();
+    });
+
+    expect(onRead).toHaveBeenCalledTimes(1);
+  });
+
+  it('skips a deferred keyboard read after the row element was removed', () => {
+    const onRead = vi.fn();
+    const view = render(<TestHost onRead={onRead} />);
+    const first = screen.getByTestId('first');
+
+    fireEvent.keyDown(first, { key: ' ' });
+    view.unmount();
+
+    fireEvent.keyUp(document.body, { key: ' ' });
+
+    act(() => {
+      vi.runAllTimers();
+    });
+
+    expect(onRead).not.toHaveBeenCalled();
+  });
+
   it('resets dwell timestamps when the read callback changes', () => {
     const firstRead = vi.fn();
     const secondRead = vi.fn();

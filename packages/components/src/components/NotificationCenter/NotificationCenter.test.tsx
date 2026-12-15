@@ -632,6 +632,42 @@ describe('NotificationCenter inline panel', () => {
     expect(store.getSnapshot().items).toHaveLength(0);
   });
 
+  it('does not mark a replacement row with the same ID from a deferred read', async () => {
+    const onRead = vi.fn();
+
+    const store = createNotificationCenterStore({
+      initialItems: [
+        {
+          id: 'n1',
+          date: DATE,
+          title: 'Original',
+          actions: <button type="button">Review</button>,
+        },
+      ],
+      onRead,
+    });
+
+    renderPanel(store);
+
+    const action = screen.getByRole('button', { name: 'Review' });
+
+    fireEvent.keyDown(action, { key: ' ' });
+
+    act(() => {
+      store.remove('n1');
+      store.push({ id: 'n1', date: DATE, title: 'Replacement' });
+    });
+
+    fireEvent.keyUp(document.body, { key: ' ' });
+
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    expect(store.getSnapshot().items[0]?.read).toBe(false);
+    expect(onRead).not.toHaveBeenCalled();
+  });
+
   it('lets a keyboard-activated row action run before marking the row read', async () => {
     const user = userEvent.setup({ delay: 0 });
     const onRead = vi.fn();

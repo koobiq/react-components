@@ -28,7 +28,10 @@ const isKeyboardActivatable = (target: EventTarget): boolean =>
 type PendingKeyboardRead = {
   key: string;
   read: () => void;
+  element: Element;
   timer: ReturnType<typeof setTimeout> | null;
+  done: boolean;
+  keyUpSeen: boolean;
   cancel: () => void;
 };
 
@@ -109,12 +112,17 @@ export function useReadInteraction(
 
   const createPendingKeyboardRead = (
     key: string,
-    read: () => void
+    read: () => void,
+    element: Element,
+    keyUpSeen: boolean
   ): PendingKeyboardRead => {
     const pending: PendingKeyboardRead = {
       key,
       read,
+      element,
       timer: null,
+      done: false,
+      keyUpSeen,
       cancel: () => {
         if (pending.timer !== null) {
           clearTimeout(pending.timer);
@@ -130,8 +138,16 @@ export function useReadInteraction(
     return pending;
   };
 
+  const releaseKeyboardRead = (pending: PendingKeyboardRead) => {
+    setTimeout(() => {
+      if (pendingKeyboardReadRef.current === pending) {
+        pendingKeyboardReadRef.current = null;
+      }
+    }, 0);
+  };
+
   const scheduleKeyboardRead = (pending: PendingKeyboardRead) => {
-    if (pending.timer !== null) {
+    if (pending.timer !== null || pending.done) {
       return;
     }
 
@@ -142,7 +158,16 @@ export function useReadInteraction(
         return;
       }
 
-      pendingKeyboardReadRef.current = null;
+      pending.done = true;
+
+      if (pending.keyUpSeen) {
+        pendingKeyboardReadRef.current = null;
+      }
+
+      if (!pending.element.isConnected) {
+        return;
+      }
+
       pending.read();
     }, 0);
   };
@@ -164,7 +189,7 @@ export function useReadInteraction(
 
       const pending = pendingKeyboardReadRef.current;
 
-      if (pending) {
+      if (pending && !pending.done) {
         scheduleKeyboardRead(pending);
 
         return;
@@ -197,7 +222,7 @@ export function useReadInteraction(
       const key = event.key;
 
       const pending = replacePendingKeyboardRead(
-        createPendingKeyboardRead(key, read)
+        createPendingKeyboardRead(key, read, event.currentTarget, false)
       );
 
       const removeListeners = () => {
@@ -224,6 +249,14 @@ export function useReadInteraction(
           isIgnoredControl(upEvent.target, ignoreSelectorRef.current)
         ) {
           pending.cancel();
+
+          return;
+        }
+
+        pending.keyUpSeen = true;
+
+        if (pending.done) {
+          releaseKeyboardRead(pending);
 
           return;
         }
@@ -262,7 +295,7 @@ export function useReadInteraction(
       }
 
       const pending = replacePendingKeyboardRead(
-        createPendingKeyboardRead(event.key, read)
+        createPendingKeyboardRead(event.key, read, event.currentTarget, true)
       );
 
       scheduleKeyboardRead(pending);

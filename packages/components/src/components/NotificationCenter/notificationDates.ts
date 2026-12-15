@@ -147,7 +147,7 @@ const parseDayKey = (dayKey: string): CalendarParts | null => {
 const dateFromParts = ({ year, month, day }: CalendarParts): Date => {
   const date = new Date(0);
 
-  date.setUTCHours(12, 0, 0, 0);
+  // UTC midnight stays representable at the upper Date boundary.
   date.setUTCFullYear(year, month - 1, day);
 
   return date;

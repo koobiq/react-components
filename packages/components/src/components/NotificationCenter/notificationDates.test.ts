@@ -161,6 +161,32 @@ describe('parseNotificationDate', () => {
     ).toEqual([['date:10000-06-15', 'June 15, 10000']]);
   });
 
+  it('preserves the maximum Date value and formats its heading at the boundary', () => {
+    const maxInstant = 8640000000000000;
+    const maxDate = new Date(maxInstant);
+    const previousDate = new Date(maxInstant - 86400000);
+
+    expect(parseNotificationDate(maxDate, 'UTC')).toEqual({
+      dayKey: 'date:275760-09-13',
+      instant: maxInstant,
+      raw: '+275760-09-13T00:00:00.000Z',
+    });
+
+    expect(
+      groupNotifications(
+        [makeEntry(previousDate, 'previous'), makeEntry(maxDate, 'maximum')],
+        { locale: 'en-US', timeZone: 'UTC', now: NOW }
+      ).map((group) => [
+        group.id,
+        group.title,
+        group.rows.map((row) => row.item.id),
+      ])
+    ).toEqual([
+      ['date:275760-09-13', 'September 13, 275760', ['maximum']],
+      ['date:275760-09-12', 'September 12, 275760', ['previous']],
+    ]);
+  });
+
   it('sorts AD dates after BC dates using the signed calendar year', () => {
     const groups = groupNotifications(
       [

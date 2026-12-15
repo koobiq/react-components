@@ -160,6 +160,47 @@ describe('NotificationCenter store', () => {
     expect(onRead).toHaveBeenCalledTimes(1);
   });
 
+  it('reads by live entry ownership rather than a reused ID', () => {
+    const onRead = vi.fn();
+
+    const store = createStore({
+      initialItems: [{ id: 'n1', date: DATE, title: 'Original' }],
+      onRead,
+    });
+
+    const original = store.getSnapshot().items[0] as NotificationCenterEntry;
+
+    store.remove('n1');
+    store.push({ id: 'n1', date: DATE, title: 'Replacement' });
+
+    const replacement = store.getSnapshot().items[0] as NotificationCenterEntry;
+
+    expect(replacement).not.toBe(original);
+
+    getStoreActions(store).readItem(original);
+    expect(store.getSnapshot().items[0]?.read).toBe(false);
+    expect(onRead).not.toHaveBeenCalled();
+
+    getStoreActions(store).readItem(replacement);
+    expect(store.getSnapshot().items[0]?.read).toBe(true);
+    expect(onRead).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads the live record when its captured entry was refreshed', () => {
+    const store = createStore({
+      initialItems: [{ id: 'n1', date: DATE, title: 'Original' }],
+    });
+
+    const original = store.getSnapshot().items[0] as NotificationCenterEntry;
+
+    store.replaceItems([{ id: 'n1', date: DATE, title: 'Updated' }]);
+
+    expect(store.getSnapshot().items[0]).not.toBe(original);
+
+    getStoreActions(store).readItem(original);
+    expect(store.getSnapshot().items[0]?.read).toBe(true);
+  });
+
   it('keeps snapshot and row identity when a refresh omits read after markRead', () => {
     const item = { id: 'n1', date: DATE, title: 'Title' };
     const store = createStore({ initialItems: [item] });

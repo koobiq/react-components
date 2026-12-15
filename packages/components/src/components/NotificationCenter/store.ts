@@ -18,6 +18,7 @@ export type NotificationCenterStoreActions = {
   canRequestNextPage: boolean;
   requestNextPage(): void;
   requestReload(): void;
+  readItem(item: NotificationCenterEntry): void;
   readAndRemove(item: NotificationCenterEntry): void;
 };
 
@@ -641,6 +642,15 @@ export function createStore(
       if (!disposed) {
         onReload?.();
       }
+    },
+    readItem(item) {
+      const record = entryOwners.get(item);
+
+      if (disposed || !record?.live) {
+        return;
+      }
+
+      markRecordRead(record);
     },
     readAndRemove(item) {
       const record = entryOwners.get(item);

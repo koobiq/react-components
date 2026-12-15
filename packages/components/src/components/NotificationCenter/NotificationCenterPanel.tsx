@@ -192,7 +192,7 @@ export const NotificationCenterPanel = forwardRef<
 
   const handleReadItem = useCallback(
     (item: NotificationCenterEntry) => {
-      store.markRead(item.id);
+      getStoreActions(store).readItem(item);
     },
     [store]
   );
