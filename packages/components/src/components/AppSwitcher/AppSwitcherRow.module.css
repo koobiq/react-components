@@ -32,9 +32,9 @@
     --app-switcher-row-bg-color: var(--kbq-states-background-transparent-hover);
   }
 
-  /* Keyboard focus ring; pointer focus keeps only the background tint. */
+  /* Keyboard focus ring; the default focus token falls below 3:1 on light row backgrounds. */
   &[data-focus-visible] {
-    outline: var(--kbq-size-3xs) solid var(--kbq-states-line-focus-theme);
+    outline: var(--kbq-size-3xs) solid var(--kbq-foreground-theme);
     outline-offset: calc(-1 * var(--kbq-size-3xs));
   }
 

@@ -68,19 +68,19 @@ export type AppSwitcherStrings = {
   clearSearch: string;
 };
 
-/** Resolved placement and viewport/clipping state of an `AppSwitcher` panel. */
+/** Resolved placement and viewport/overflow-clipping state of an `AppSwitcher` panel. */
 export type AppSwitcherPlacementInfo = {
   /** Resolved physical side of the panel relative to its anchor. */
   side: 'top' | 'right' | 'bottom' | 'left';
   /** Logical cross-axis alignment policy before any cross-axis fit shift. */
   alignment: 'start' | 'center' | 'end';
-  /** Whether the trigger's border box is partially or fully clipped by its clipping ancestors or the viewport. */
+  /** Whether the trigger's border box is partially or fully clipped by the viewport or an overflow-clipping ancestor. CSS `clip-path` shapes are not measured. */
   isTriggerClipped: boolean;
-  /** Whether the trigger's border box does not intersect its clipping ancestors or the viewport. */
+  /** Whether the trigger's border box does not intersect the viewport or an overflow-clipping ancestor. */
   isTriggerOutside: boolean;
-  /** Whether the panel's border box is partially or fully clipped by its clipping ancestors or the viewport. */
+  /** Whether the panel's border box is partially or fully clipped by the viewport or an overflow-clipping ancestor. CSS `clip-path` shapes are not measured. */
   isPanelClipped: boolean;
-  /** Whether the panel's border box does not intersect its clipping ancestors or the viewport. */
+  /** Whether the panel's border box does not intersect the viewport or an overflow-clipping ancestor. */
   isPanelOutside: boolean;
 };
 
@@ -132,7 +132,7 @@ export type AppSwitcherBaseProps = {
    * @default 8
    */
   offset?: number;
-  /** Handler called with the resolved placement and clipping info on first layout per open and when it changes. */
+  /** Handler called with the resolved placement and viewport/overflow-clipping info on first layout per open and when it changes. CSS `clip-path` shapes are not measured. */
   onPlacementChange?: (info: AppSwitcherPlacementInfo) => void;
   /** External scroll containers that close the switcher when scrolled. */
   scrollContainerRefs?: readonly RefObject<HTMLElement | null>[];

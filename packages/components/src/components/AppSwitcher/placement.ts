@@ -165,7 +165,8 @@ const getVisibility = (
 
 /**
  * Measures the trigger and the portaled panel independently against the
- * viewport and each element's own clipping ancestors.
+ * viewport and each element's overflow-clipping ancestors. CSS `clip-path`
+ * shapes are outside this contract.
  */
 export const readAppSwitcherPlacement = (
   trigger: Element,

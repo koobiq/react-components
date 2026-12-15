@@ -132,6 +132,8 @@ export const AppSwitcherPanel = (props: AppSwitcherPanelProps) => {
       });
     };
 
+    // A CSS transform moves the anchor without scroll, resize, or React
+    // renders, so track its rect every frame while the panel is open.
     const readAnchorRect = () => anchorRef.current?.getBoundingClientRect();
 
     let anchorRect = readAnchorRect();

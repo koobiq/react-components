@@ -3212,6 +3212,20 @@ describe('AppSwitcher review regressions', () => {
     expect(
       screen.getByRole('menuitem', { name: 'Shared A' })
     ).not.toHaveAttribute('aria-current');
+
+    rerender(
+      <AppSwitcher
+        defaultOpen
+        sites={[siteA, refreshedSiteB]}
+        selectedSite={refreshedSiteB}
+        selectedApp={sharedB}
+        control={renderButton}
+      />
+    );
+
+    expect(
+      await screen.findByRole('menuitem', { name: 'Shared B refreshed' })
+    ).toHaveAttribute('aria-current', 'true');
   });
 
   it('does not infer an owner from the displayed site when an unknown app id matches multiple sites', async () => {
