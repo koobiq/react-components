@@ -208,6 +208,50 @@ describe('AppSwitcher', () => {
     expect(onOpenChange).toHaveBeenLastCalledWith(true);
   });
 
+  it('marks native button and IconButton triggers disabled for assistive technology', async () => {
+    const user = userEvent.setup();
+
+    const { rerender } = render(
+      <AppSwitcher
+        isDisabled
+        sites={sites}
+        control={(props) => (
+          <button type="button" {...props}>
+            Native apps
+          </button>
+        )}
+      />
+    );
+
+    const nativeTrigger = screen.getByRole('button', { name: 'Native apps' });
+
+    expect(nativeTrigger).toHaveAttribute('aria-disabled', 'true');
+    expect(nativeTrigger).toHaveAttribute('data-disabled', 'true');
+
+    await user.click(nativeTrigger);
+
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+
+    rerender(
+      <Provider locale="en-US">
+        <AppSwitcher
+          isDisabled
+          sites={sites}
+          control={(props) => (
+            <IconButton {...props} aria-label="Icon apps">
+              <IconChevronRightS16 />
+            </IconButton>
+          )}
+        />
+      </Provider>
+    );
+
+    const iconTrigger = screen.getByRole('button', { name: 'Icon apps' });
+
+    expect(iconTrigger).toHaveAttribute('aria-disabled', 'true');
+    expect(iconTrigger).toHaveAttribute('data-disabled', 'true');
+  });
+
   it('should open a non-button trigger on Enter or Space on the next task', async () => {
     const onOpenChange = vi.fn();
 
@@ -1392,6 +1436,89 @@ describe('AppSwitcherRow', () => {
     expect(group).toHaveAttribute('aria-expanded', 'false');
     expect(group.querySelector('svg[aria-hidden="true"]')).toBeInTheDocument();
   });
+
+  it('mirrors site and flyout-group chevrons in RTL', () => {
+    const rows = (
+      <div role="menu">
+        <AppSwitcherRow
+          kind="site"
+          rowKey="site:site-a"
+          site={{ id: 'site-a', name: 'Site A', apps: [] }}
+        />
+        <AppSwitcherRow
+          kind="flyout-group"
+          rowKey="group:group"
+          app={{
+            id: 'group',
+            name: 'Group',
+            aliases: [{ id: 'a', name: 'A' }],
+          }}
+        />
+        <AppSwitcherRow
+          kind="inline-group"
+          rowKey="inline:inline"
+          app={{
+            id: 'inline',
+            name: 'Inline',
+            aliases: [{ id: 'b', name: 'B' }],
+          }}
+        />
+      </div>
+    );
+
+    const getChevron = (name: string | RegExp) =>
+      screen
+        .getByRole('menuitem', { name })
+        .querySelector('[data-slot="chevron"]');
+
+    const { rerender } = render(<Provider locale="en-US">{rows}</Provider>);
+
+    expect(getChevron(/Site A/)).toHaveAttribute('data-direction', 'ltr');
+    expect(getChevron('Group')).toHaveAttribute('data-direction', 'ltr');
+    expect(getChevron('Inline')).not.toHaveAttribute('data-direction');
+
+    rerender(<Provider locale="ar-AE">{rows}</Provider>);
+
+    expect(getChevron(/Site A/)).toHaveAttribute('data-direction', 'rtl');
+    expect(getChevron('Group')).toHaveAttribute('data-direction', 'rtl');
+  });
+
+  it('scopes inline SVG ids and local references per rendered icon instance', () => {
+    const icon = (color: string) =>
+      `<svg viewBox="0 0 24 24"><defs><linearGradient id="grad">` +
+      `<stop offset="0" stop-color="${color}" /></linearGradient></defs>` +
+      `<path d="M0 0h24v24H0z" fill="url(#grad)" /></svg>`;
+
+    const { container } = render(
+      <div role="menu">
+        <AppSwitcherRow
+          kind="app"
+          rowKey="app:first"
+          app={{ id: 'first', name: 'First', icon: icon('#ff0000') }}
+        />
+        <AppSwitcherRow
+          kind="app"
+          rowKey="app:second"
+          app={{ id: 'second', name: 'Second', icon: icon('#0000ff') }}
+        />
+      </div>
+    );
+
+    const gradients = Array.from(container.querySelectorAll('linearGradient'));
+
+    expect(gradients).toHaveLength(2);
+
+    const ids = gradients.map((gradient) => gradient.getAttribute('id'));
+
+    expect(ids[0]).toBeTruthy();
+    expect(ids[1]).toBeTruthy();
+    expect(ids[0]).not.toBe(ids[1]);
+
+    const paths = Array.from(container.querySelectorAll('path'));
+
+    expect(paths[0]).toHaveAttribute('fill', `url(#${ids[0]})`);
+    expect(paths[1]).toHaveAttribute('fill', `url(#${ids[1]})`);
+  });
 });
 
 describe('AppSwitcher content', () => {
@@ -1562,6 +1689,63 @@ describe('AppSwitcher content', () => {
 
     expect(group).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getAllByRole('menuitem')).toHaveLength(6);
+  });
+
+  it('makes nested custom groups expandable and reachable in the current apps list', async () => {
+    const user = userEvent.setup();
+
+    const nestedSite: AppSwitcherSite = {
+      id: 'custom',
+      name: 'Custom',
+      apps: [
+        {
+          id: 'workspace',
+          name: 'Workspace',
+          caption: 'Tools',
+          aliases: [
+            { id: 'alpha', name: 'Alpha' },
+            {
+              id: 'nested',
+              name: 'Nested group',
+              aliases: [{ id: 'beta', name: 'Beta', caption: 'Sentinel' }],
+            },
+          ],
+        },
+      ],
+    };
+
+    render(
+      <AppSwitcher defaultOpen sites={[nestedSite]} control={renderButton} />
+    );
+
+    const workspace = await screen.findByRole('menuitem', {
+      name: /Workspace/,
+    });
+
+    expect(workspace).toHaveAttribute('aria-expanded', 'true');
+
+    const nested = screen.getByRole('menuitem', { name: 'Nested group' });
+
+    expect(nested).toHaveAttribute('aria-expanded', 'true');
+
+    expect(screen.getByRole('menuitem', { name: /Beta/ })).toBeInTheDocument();
+
+    await user.click(nested);
+
+    expect(nested).toHaveAttribute('aria-expanded', 'false');
+
+    expect(
+      screen.queryByRole('menuitem', { name: /Beta/ })
+    ).not.toBeInTheDocument();
+
+    await user.click(nested);
+
+    const beta = screen.getByRole('menuitem', { name: /Beta/ });
+
+    act(() => beta.focus());
+    await user.keyboard('{ArrowLeft}');
+
+    expect(nested).toHaveFocus();
   });
 
   it('should not fire selection callbacks when clicking a current app', async () => {
@@ -3257,6 +3441,105 @@ describe('AppSwitcher review regressions', () => {
     expect(
       await screen.findByRole('menuitem', { name: 'Shared A' })
     ).not.toHaveAttribute('aria-current');
+  });
+
+  it('does not mark another site app current after the selected site leaves the list', async () => {
+    const sharedA: AppSwitcherApp = { id: 'shared', name: 'Shared A' };
+    const sharedB: AppSwitcherApp = { id: 'shared', name: 'Shared B' };
+
+    const siteA: AppSwitcherSite = {
+      id: 'site-a',
+      name: 'Site A',
+      apps: [sharedA],
+    };
+
+    const siteB: AppSwitcherSite = {
+      id: 'site-b',
+      name: 'Site B',
+      apps: [sharedB],
+    };
+
+    const { rerender } = render(
+      <AppSwitcher
+        defaultOpen
+        sites={[siteA, siteB]}
+        selectedSite={siteA}
+        selectedApp={sharedA}
+        control={renderButton}
+      />
+    );
+
+    expect(
+      await screen.findByRole('menuitem', { name: 'Shared A' })
+    ).toHaveAttribute('aria-current', 'true');
+
+    rerender(
+      <AppSwitcher
+        defaultOpen
+        sites={[siteB]}
+        selectedSite={siteA}
+        selectedApp={sharedA}
+        control={renderButton}
+      />
+    );
+
+    const sharedBRow = await screen.findByRole('menuitem', {
+      name: 'Shared B',
+    });
+
+    expect(sharedBRow).not.toHaveAttribute('aria-current');
+    expect(sharedBRow).not.toHaveAttribute('data-selected');
+  });
+
+  it('moves focus to a surviving row when a refresh removes the focused root app', async () => {
+    const user = userEvent.setup();
+
+    const makeSite = (names: string[]): AppSwitcherSite => ({
+      id: 'site',
+      name: 'Site',
+      apps: names.map((name) => ({ id: name.toLowerCase(), name })),
+    });
+
+    const { rerender } = render(
+      <AppSwitcher
+        defaultOpen
+        data-testid="panel"
+        sites={[makeSite(['Alpha', 'Beta', 'Gamma'])]}
+        control={renderButton}
+      />
+    );
+
+    expect(
+      await screen.findByRole('menuitem', { name: 'Alpha' })
+    ).toHaveFocus();
+
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('menuitem', { name: 'Beta' })).toHaveFocus();
+
+    rerender(
+      <AppSwitcher
+        defaultOpen
+        data-testid="panel"
+        sites={[makeSite(['Alpha', 'Gamma'])]}
+        control={renderButton}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('menuitem', { name: 'Gamma' })).toHaveFocus();
+    });
+
+    await user.keyboard('{ArrowUp}');
+    expect(screen.getByRole('menuitem', { name: 'Alpha' })).toHaveFocus();
+
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('menuitem', { name: 'Gamma' })).toHaveFocus();
+
+    await user.keyboard('{Escape}');
+
+    await waitFor(() => {
+      expect(screen.queryByTestId('panel')).not.toBeInTheDocument();
+    });
   });
 
   it('moves focus from a removed search input to the first surviving row', async () => {

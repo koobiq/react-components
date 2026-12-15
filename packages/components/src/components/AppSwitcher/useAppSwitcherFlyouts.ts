@@ -7,6 +7,7 @@ import { useIsomorphicEffect } from '@koobiq/react-core';
 import { findSafeTriangle, isInSafeTriangle } from './safeArea';
 import type { SafeAreaPoint } from './safeArea';
 import type { AppSwitcherApp, AppSwitcherId, AppSwitcherSite } from './types';
+import { revealRowInMenu } from './useAppSwitcherMenu';
 
 const NESTED_HOVER_SWITCH_DELAY = 50;
 
@@ -724,6 +725,8 @@ export const useAppSwitcherFlyouts = ({
       root;
 
     if (active !== target) target.focus({ preventScroll: true });
+
+    revealRowInMenu(target, root);
 
     recoveryRef.current = null;
   });

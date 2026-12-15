@@ -535,6 +535,69 @@ describe('AppSwitcher nested flyouts', () => {
     expect(getSiteRow()).toHaveFocus();
   });
 
+  it('should render nested custom groups inside the group flyout', async () => {
+    const user = userEvent.setup();
+
+    const nestedSite: AppSwitcherSite = {
+      id: 'site-nested',
+      name: 'Nested site',
+      apps: [
+        {
+          id: 'workspace',
+          name: 'Workspace',
+          aliases: [
+            { id: 'alpha', name: 'Alpha' },
+            {
+              id: 'nested',
+              name: 'Nested group',
+              aliases: [{ id: 'beta', name: 'Beta' }],
+            },
+          ],
+        },
+      ],
+    };
+
+    renderSwitcher({ sites: [siteA, nestedSite] });
+
+    await user.click(screen.getByRole('menuitem', { name: 'Nested site' }));
+
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Workspace' })
+    );
+
+    const groupPanel = getGroupPanel()!;
+
+    const nestedRow = within(groupPanel).getByRole('menuitem', {
+      name: 'Nested group',
+    });
+
+    expect(nestedRow).toHaveAttribute('aria-expanded', 'true');
+
+    expect(
+      within(groupPanel).getByRole('menuitem', { name: 'Beta' })
+    ).toBeInTheDocument();
+
+    await user.click(nestedRow);
+
+    expect(nestedRow).toHaveAttribute('aria-expanded', 'false');
+
+    expect(
+      within(groupPanel).queryByRole('menuitem', { name: 'Beta' })
+    ).not.toBeInTheDocument();
+
+    await user.click(nestedRow);
+
+    await user.click(
+      within(groupPanel).getByRole('menuitem', { name: 'Beta' })
+    );
+
+    expect(getGroupPanel()).toBeNull();
+
+    await waitFor(() => {
+      expect(screen.getByRole('menuitem', { name: 'Beta' })).toHaveFocus();
+    });
+  });
+
   it('should enter a hover-opened site flyout on inline-end without recreating it', () => {
     renderSwitcher();
 
@@ -862,6 +925,85 @@ describe('AppSwitcher flyout selection and focus recovery', () => {
     await waitFor(() => {
       expect(screen.getByRole('menuitem', { name: 'Shared B' })).toHaveFocus();
     });
+  });
+
+  it('reveals a recovered root row after picking an app near the end of a long site list', async () => {
+    const user = userEvent.setup();
+
+    const longSiteB: AppSwitcherSite = {
+      id: 'site-b',
+      name: 'Site B',
+      apps: Array.from({ length: 6 }, (_, index) => ({
+        id: `long-${index + 1}`,
+        name: `Long ${index + 1}`,
+      })),
+    };
+
+    renderSwitcher({ sites: [siteA, longSiteB] });
+
+    const panel = getRootPanel()!;
+
+    Object.defineProperty(panel, 'scrollHeight', {
+      configurable: true,
+      value: 600,
+    });
+
+    Object.defineProperty(panel, 'clientHeight', {
+      configurable: true,
+      value: 260,
+    });
+
+    panel.style.overflowY = 'auto';
+    panel.scrollTop = 0;
+
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: HTMLElement) {
+        if (this === panel || this.dataset.slot === 'app-switcher') {
+          return mockRect({
+            top: 40,
+            bottom: 300,
+            height: 260,
+            left: 0,
+            right: 320,
+            width: 320,
+          });
+        }
+
+        if (this.dataset.appSwitcherRow?.includes('long-6')) {
+          return mockRect({
+            top: 400,
+            bottom: 450,
+            height: 50,
+            left: 0,
+            right: 320,
+            width: 320,
+          });
+        }
+
+        return mockRect({
+          top: 40,
+          bottom: 60,
+          height: 20,
+          left: 0,
+          right: 320,
+          width: 320,
+        });
+      }
+    );
+
+    await user.click(getSiteRow());
+
+    await user.click(
+      await within(getSitePanel()!).findByRole('menuitem', {
+        name: 'Long 6',
+      })
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('menuitem', { name: 'Long 6' })).toHaveFocus();
+    });
+
+    expect(panel.scrollTop).toBe(150);
   });
 
   it('should rehome focus after a delayed controlled selection removes the opener', async () => {
@@ -1317,7 +1459,14 @@ describe('AppSwitcher keyboard flyout entry', () => {
 
     const siteRow = await screen.findByRole('menuitem', { name: 'Site B' });
     act(() => siteRow.focus());
-    await user.keyboard('{Enter}');
+
+    await user.keyboard('{ArrowRight}');
+
+    expect(
+      screen.queryByRole('menuitem', { name: 'Mail' })
+    ).not.toBeInTheDocument();
+
+    await user.keyboard('{ArrowLeft}');
 
     const mailGroup = await screen.findByRole('menuitem', { name: 'Mail' });
     expect(mailGroup).toHaveFocus();

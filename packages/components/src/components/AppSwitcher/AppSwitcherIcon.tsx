@@ -2,6 +2,8 @@
 
 import type { ReactElement } from 'react';
 
+import { useId } from '@koobiq/react-core';
+
 import { safeAppSwitcherUrl, sanitizeAppSwitcherSvg } from './icons';
 import type { AppSwitcherApp } from './types';
 
@@ -10,8 +12,10 @@ export const AppSwitcherIcon = ({
   icon,
   iconSrc,
 }: Pick<AppSwitcherApp, 'icon' | 'iconSrc'>): ReactElement | null => {
+  const rawId = useId();
+  const idPrefix = `app-switcher-${rawId.replace(/[^A-Za-z0-9_-]/g, '')}-`;
   const doc = typeof document === 'undefined' ? undefined : document;
-  const sanitized = sanitizeAppSwitcherSvg(icon, doc);
+  const sanitized = sanitizeAppSwitcherSvg(icon, doc, idPrefix);
 
   if (sanitized) {
     return (

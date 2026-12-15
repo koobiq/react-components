@@ -181,7 +181,12 @@ const ALLOWED_STYLE_PROPERTIES = new Set([
   'visibility',
 ]);
 
-const LOCAL_FRAGMENT = /^#[A-Za-z_][\w:.-]*$/;
+const LOCAL_FRAGMENT = /^#([A-Za-z_][\w:.-]*)$/;
+const SAFE_ID_PREFIX = /^[A-Za-z][\w-]*$/;
+
+const LOCAL_URL_FUNCTION_GLOBAL =
+  /(url\(\s*(['"]?))#([A-Za-z_][\w:.-]*)(\2\s*\))/gi;
+
 const HEX_COLOR = /^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i;
 const LOCAL_URL_FUNCTION = /^url\(\s*(['"]?)(#[A-Za-z_][\w:.-]*)\1\s*\)$/i;
 const URL_FUNCTION_PREFIX = /^url\(/i;
@@ -301,7 +306,53 @@ const sanitizeChildren = (node: Node): void => {
   }
 };
 
-const parseOnce = (markup: string, doc: Document): string | null => {
+const rewriteLocalUrlFunctions = (value: string, prefix: string): string =>
+  value.replace(
+    LOCAL_URL_FUNCTION_GLOBAL,
+    (_match, head: string, _quote: string, id: string, tail: string) =>
+      `${head}#${prefix}${id}${tail}`
+  );
+
+/**
+ * Namespaces every ID and same-document reference in a sanitized SVG so multiple
+ * inline icons can coexist in one document without sharing gradient/filter IDs.
+ */
+const scopeSvgIds = (root: Element, prefix: string): void => {
+  const elements = [root, ...Array.from(root.querySelectorAll<Element>('*'))];
+
+  for (const element of elements) {
+    const id = element.getAttribute('id');
+
+    if (id) element.setAttribute('id', `${prefix}${id}`);
+  }
+
+  for (const element of elements) {
+    for (const { name, value } of Array.from(element.attributes)) {
+      const attribute = name.toLowerCase();
+
+      if (URL_ATTRIBUTES.has(attribute)) {
+        const match = LOCAL_FRAGMENT.exec(value.trim());
+
+        if (match?.[1]) {
+          element.setAttribute(name, `#${prefix}${match[1]}`);
+        }
+      } else if (
+        URL_FUNCTION_ATTRIBUTES.has(attribute) ||
+        attribute === 'style'
+      ) {
+        const nextValue = rewriteLocalUrlFunctions(value, prefix);
+
+        if (nextValue !== value) element.setAttribute(name, nextValue);
+      }
+    }
+  }
+};
+
+const parseOnce = (
+  markup: string,
+  doc: Document,
+  idPrefix?: string
+): string | null => {
   const template = doc.createElement('template');
 
   template.innerHTML = markup;
@@ -332,6 +383,8 @@ const parseOnce = (markup: string, doc: Document): string | null => {
 
   if (!root.querySelector('*')) return null;
 
+  if (idPrefix) scopeSvgIds(root, idPrefix);
+
   return template.innerHTML;
 };
 
@@ -342,11 +395,13 @@ const parseOnce = (markup: string, doc: Document): string | null => {
  */
 export const sanitizeAppSwitcherSvg = (
   icon: string | null | undefined,
-  document: Document | undefined
+  document: Document | undefined,
+  idPrefix?: string
 ): string | null => {
   if (!icon || !document) return null;
+  if (idPrefix !== undefined && !SAFE_ID_PREFIX.test(idPrefix)) return null;
 
-  const sanitized = parseOnce(icon, document);
+  const sanitized = parseOnce(icon, document, idPrefix);
 
   if (!sanitized) return null;
 

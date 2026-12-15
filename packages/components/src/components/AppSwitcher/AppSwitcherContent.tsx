@@ -1,6 +1,7 @@
 'use client';
 
 import type {
+  FocusEvent,
   KeyboardEventHandler,
   MouseEvent,
   MutableRefObject,
@@ -35,7 +36,7 @@ import type {
   AppSwitcherSite,
   AppSwitcherStrings,
 } from './types';
-import { useAppSwitcherMenu } from './useAppSwitcherMenu';
+import { getVisibleRows, useAppSwitcherMenu } from './useAppSwitcherMenu';
 
 const classes = s as Record<string, string | undefined>;
 
@@ -56,8 +57,8 @@ type FlyoutActivation = 'hover' | 'press' | 'keyboard';
 /** React keys must keep numeric and string IDs distinct (`1` vs `'1'`). */
 const idKey = (id: AppSwitcherId): string => JSON.stringify([typeof id, id]);
 
-const groupRowKey = (siteId: AppSwitcherId, groupId: AppSwitcherId): string =>
-  `group:${idKey(siteId)}:${idKey(groupId)}`;
+const groupRowKey = (siteId: AppSwitcherId, path: readonly string[]): string =>
+  `group:${idKey(siteId)}:${path.join(':')}`;
 
 const appContainsTarget = (
   app: AppSwitcherApp,
@@ -76,7 +77,7 @@ const findExactAppOwnerSiteId = (
   selectedApp: AppSwitcherApp
 ): AppSwitcherId | undefined => {
   const currentSite = selectedSite
-    ? (sites.find((site) => site.id === selectedSite.id) ?? selectedSite)
+    ? sites.find((site) => site.id === selectedSite.id)
     : undefined;
 
   if (currentSite?.apps.some((app) => appContainsTarget(app, selectedApp))) {
@@ -168,6 +169,7 @@ export const AppSwitcherContent = (props: AppSwitcherContentProps) => {
   const focusRowRef = useRef<(row: HTMLElement) => void>(() => undefined);
   const didFocusInitialRef = useRef(false);
   const searchHadFocusRef = useRef(false);
+  const focusedRowRef = useRef<{ key: string; index: number } | null>(null);
 
   const lastSelectedOwnerRef = useRef<{
     selectedApp: AppSwitcherApp;
@@ -186,7 +188,12 @@ export const AppSwitcherContent = (props: AppSwitcherContentProps) => {
   const isMultiSite = sites.length > 1;
   const showSearch = hasAppSwitcherSearch(sites);
   const isSearching = showSearch && query.length > 0;
-  const currentApps = getCurrentApps(sites, grouped, selectedSite);
+
+  const resolvedSelectedSite = selectedSite
+    ? (sites.find((site) => site.id === selectedSite.id) ?? null)
+    : null;
+
+  const currentApps = getCurrentApps(sites, grouped, resolvedSelectedSite);
 
   const cachedSelectedOwner = lastSelectedOwnerRef.current;
 
@@ -209,12 +216,8 @@ export const AppSwitcherContent = (props: AppSwitcherContentProps) => {
     app: AppSwitcherApp
   ): boolean => selectedAppOwnerSiteId === siteId && app.id === selectedApp?.id;
 
-  const resolvedSelectedSite = selectedSite
-    ? (sites.find((site) => site.id === selectedSite.id) ?? selectedSite)
-    : null;
-
-  const otherSites = selectedSite
-    ? sites.filter((site) => site.id !== selectedSite.id)
+  const otherSites = resolvedSelectedSite
+    ? sites.filter((site) => site.id !== resolvedSelectedSite.id)
     : sites;
 
   const filteredSites = isSearching ? filterAppSwitcherSites(sites, query) : [];
@@ -453,6 +456,97 @@ export const AppSwitcherContent = (props: AppSwitcherContentProps) => {
     }
   }, [showSearch, query, focusInitial, panelRef]);
 
+  useIsomorphicEffect(() => {
+    const focused = focusedRowRef.current;
+
+    if (!focused) return;
+
+    const menu = menuRef.current;
+    const panel = panelRef.current;
+
+    if (!menu || !panel?.isConnected) {
+      focusedRowRef.current = null;
+
+      return;
+    }
+
+    const rows = getVisibleRows(menu);
+
+    const existingIndex = rows.findIndex(
+      (row) => row.dataset.appSwitcherRow === focused.key
+    );
+
+    if (existingIndex !== -1) {
+      if (existingIndex !== focused.index) {
+        focusedRowRef.current = { key: focused.key, index: existingIndex };
+      }
+
+      return;
+    }
+
+    const doc = panel.ownerDocument;
+    const active = doc.activeElement;
+
+    const focusLost =
+      !active ||
+      active === doc.body ||
+      active === doc.documentElement ||
+      (active instanceof Node && !active.isConnected);
+
+    if (!focusLost) {
+      focusedRowRef.current = null;
+
+      return;
+    }
+
+    focusedRowRef.current = null;
+
+    const nextIndex = Math.min(Math.max(focused.index, 0), rows.length - 1);
+    const target = rows[nextIndex] ?? rows[0];
+
+    if (target) {
+      const key = target.dataset.appSwitcherRow;
+
+      if (key) focusedRowRef.current = { key, index: rows.indexOf(target) };
+
+      focusRow(target);
+
+      return;
+    }
+
+    focusInitial();
+  });
+
+  const handleRootFocus = (event: FocusEvent<HTMLDivElement>) => {
+    const target = event.target;
+
+    if (!(target instanceof HTMLElement)) return;
+
+    const row = target.closest<HTMLElement>('[data-app-switcher-row]');
+
+    if (row && menuRef.current?.contains(row)) {
+      const key = row.dataset.appSwitcherRow;
+      const rows = getVisibleRows(menuRef.current);
+      const index = rows.indexOf(row);
+
+      if (key && index !== -1) {
+        focusedRowRef.current = { key, index };
+
+        return;
+      }
+    }
+
+    focusedRowRef.current = null;
+  };
+
+  const handleRootBlur = (event: FocusEvent<HTMLDivElement>) => {
+    const next = event.relatedTarget;
+
+    if (next instanceof Node && !event.currentTarget.contains(next)) {
+      focusedRowRef.current = null;
+    }
+  };
+
   const handleMenuPointerOver = (event: PointerEvent<HTMLDivElement>) => {
     if (event.pointerType === 'touch') return;
 
@@ -497,8 +591,12 @@ export const AppSwitcherContent = (props: AppSwitcherContentProps) => {
     });
   };
 
-  const renderCurrentApps = (siteId: AppSwitcherId): ReactNode =>
-    currentApps.map((app) => {
+  const renderCurrentApps = (
+    siteId: AppSwitcherId,
+    apps: readonly AppSwitcherApp[] = currentApps,
+    parentPath: readonly string[] = []
+  ): ReactNode =>
+    apps.map((app) => {
       if (!app.aliases?.length) {
         return (
           <AppSwitcherRow
@@ -511,11 +609,12 @@ export const AppSwitcherContent = (props: AppSwitcherContentProps) => {
         );
       }
 
-      const key = groupRowKey(siteId, app.id);
+      const path = [...parentPath, idKey(app.id)];
+      const key = groupRowKey(siteId, path);
       const expanded = !collapsedGroups.has(key);
 
       return (
-        <Fragment key={`group:${idKey(app.id)}`}>
+        <Fragment key={`group-node:${path.join(':')}`}>
           <AppSwitcherRow
             kind="inline-group"
             rowKey={key}
@@ -529,15 +628,7 @@ export const AppSwitcherContent = (props: AppSwitcherContentProps) => {
           />
           {expanded && (
             <div role="none" data-slot="nested" className={cn('nested')}>
-              {app.aliases.map((alias) => (
-                <AppSwitcherRow
-                  key={idKey(alias.id)}
-                  kind="app"
-                  rowKey={`app:${idKey(siteId)}:${idKey(alias.id)}`}
-                  app={alias}
-                  selected={isSelectedInSite(siteId, alias)}
-                />
-              ))}
+              {renderCurrentApps(siteId, app.aliases, path)}
             </div>
           )}
         </Fragment>
@@ -549,6 +640,8 @@ export const AppSwitcherContent = (props: AppSwitcherContentProps) => {
   return (
     <div
       className={s.base}
+      onFocus={handleRootFocus}
+      onBlur={handleRootBlur}
       onPointerOver={handleMenuPointerOver}
       onPointerOut={handleMenuPointerOut}
     >

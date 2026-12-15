@@ -135,6 +135,7 @@ const TooltipOnControl = (
             ...triggerProps,
             ...gatedTooltipTrigger,
             'aria-expanded': triggerProps['aria-expanded'],
+            'aria-disabled': triggerProps['aria-disabled'],
             ref: (element: FocusableElement | null) => {
               tooltipRef?.(element);
               triggerProps.ref(element);

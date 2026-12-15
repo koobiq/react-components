@@ -405,6 +405,7 @@ export const AppSwitcher = forwardRef<HTMLDivElement, AppSwitcherBaseProps>(
             onClick: onTriggerClick,
             onKeyDown: onTriggerKeyDown,
             'aria-expanded': isOpen,
+            'aria-disabled': isDisabled || undefined,
             'data-open': isOpen || undefined,
             'data-disabled': isDisabled || undefined,
           }}

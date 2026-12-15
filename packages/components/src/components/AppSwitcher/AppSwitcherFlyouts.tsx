@@ -3,11 +3,13 @@
 import type {
   KeyboardEventHandler,
   PointerEvent as ReactPointerEvent,
+  ReactNode,
 } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 
 import { useIsomorphicEffect, useLocale } from '@koobiq/react-core';
 
+import contentStyles from './AppSwitcherContent.module.css';
 import { AppSwitcherPanel } from './AppSwitcherPanel';
 import { AppSwitcherRow } from './AppSwitcherRow';
 import type { AppSwitcherApp, AppSwitcherId } from './types';
@@ -245,12 +247,33 @@ const GroupFlyout = ({
   const anchorRef = useRef<HTMLElement | null>(owner.anchor);
   const mountedRef = useRef(false);
   const handledFocusRequestRef = useRef(controller.focusRequest.group);
+  const focusRowRef = useRef<(row: HTMLElement) => void>(() => undefined);
   const [side, setSide] = useState<PanelSide>();
+
+  const [collapsedGroups, setCollapsedGroups] = useState<ReadonlySet<string>>(
+    () => new Set()
+  );
 
   anchorRef.current = owner.anchor;
 
   const { direction } = useLocale();
   const apps = owner.app.aliases ?? [];
+
+  const setGroupCollapsed = (key: string, collapsed: boolean) => {
+    setCollapsedGroups((previous) => {
+      if (previous.has(key) === collapsed) return previous;
+
+      const next = new Set(previous);
+
+      if (collapsed) {
+        next.add(key);
+      } else {
+        next.delete(key);
+      }
+
+      return next;
+    });
+  };
 
   const { onKeyDown, focusInitial, focusRow } = useAppSwitcherMenu({
     panelRef,
@@ -258,12 +281,57 @@ const GroupFlyout = ({
     direction,
     onClose: onDismissRoot,
     onTabExit,
-    onBackByKey: () => {
+    onOpenByKey: (row) => {
+      if (
+        row.dataset.kind === 'inline-group' &&
+        row.getAttribute('aria-expanded') === 'false'
+      ) {
+        const key = row.dataset.appSwitcherRow;
+
+        if (key) {
+          setGroupCollapsed(key, false);
+
+          return true;
+        }
+      }
+
+      return false;
+    },
+    onBackByKey: (row) => {
+      if (
+        row.dataset.kind === 'inline-group' &&
+        row.getAttribute('aria-expanded') === 'true'
+      ) {
+        const key = row.dataset.appSwitcherRow;
+
+        if (key) {
+          setGroupCollapsed(key, true);
+
+          return true;
+        }
+      }
+
+      const nested = row.closest('[data-slot="nested"]');
+      const groupRow = nested?.previousElementSibling;
+
+      if (
+        groupRow instanceof HTMLElement &&
+        groupRow.dataset.kind === 'inline-group'
+      ) {
+        focusRowRef.current(groupRow);
+
+        return true;
+      }
+
       controller.closeLevel('group');
 
       return true;
     },
   });
+
+  useIsomorphicEffect(() => {
+    focusRowRef.current = focusRow;
+  }, [focusRow]);
 
   const { registerPanel } = controller;
 
@@ -317,6 +385,57 @@ const GroupFlyout = ({
     if (row.ownerDocument.activeElement !== row) focusRow(row);
   };
 
+  const renderApps = (
+    list: readonly AppSwitcherApp[],
+    parentPath: readonly string[] = []
+  ): ReactNode =>
+    list.map((app) => {
+      if (!app.aliases?.length) {
+        const rowKey = parentPath.length
+          ? `flyout-app:${[...parentPath, idKey(app.id)].join(':')}`
+          : appRowKey(app);
+
+        return (
+          <AppSwitcherRow
+            key={rowKey}
+            kind="app"
+            rowKey={rowKey}
+            app={app}
+            onActivate={() => controller.pick(app)}
+          />
+        );
+      }
+
+      const path = [...parentPath, idKey(app.id)];
+      const key = `flyout-inline-group:${path.join(':')}`;
+      const expanded = !collapsedGroups.has(key);
+
+      return (
+        <Fragment key={`flyout-group-node:${path.join(':')}`}>
+          <AppSwitcherRow
+            kind="inline-group"
+            rowKey={key}
+            app={app}
+            expanded={expanded}
+            onActivate={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              setGroupCollapsed(key, expanded);
+            }}
+          />
+          {expanded && (
+            <div
+              role="none"
+              data-slot="nested"
+              className={contentStyles.nested}
+            >
+              {renderApps(app.aliases, path)}
+            </div>
+          )}
+        </Fragment>
+      );
+    });
+
   return (
     <AppSwitcherPanel
       kind="group"
@@ -334,15 +453,7 @@ const GroupFlyout = ({
         aria-orientation="vertical"
         onPointerOver={handlePointerOver}
       >
-        {apps.map((app) => (
-          <AppSwitcherRow
-            key={appRowKey(app)}
-            kind="app"
-            rowKey={appRowKey(app)}
-            app={app}
-            onActivate={() => controller.pick(app)}
-          />
-        ))}
+        {renderApps(apps)}
       </div>
     </AppSwitcherPanel>
   );

@@ -80,6 +80,10 @@
     margin-inline-start: auto;
     color: var(--kbq-icon-contrast-fade);
   }
+
+  & > [data-slot='chevron'][data-direction='rtl'] {
+    transform: scaleX(-1);
+  }
 }
 
 .site {

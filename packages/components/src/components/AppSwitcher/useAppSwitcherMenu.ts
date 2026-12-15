@@ -24,7 +24,7 @@ export type UseAppSwitcherMenuResult = {
   focusRow: (row: HTMLElement) => void;
 };
 
-const getVisibleRows = (menu: HTMLElement | null): HTMLElement[] => {
+export const getVisibleRows = (menu: HTMLElement | null): HTMLElement[] => {
   if (!menu) return [];
 
   return Array.from(menu.querySelectorAll<HTMLElement>(ROW_SELECTOR)).filter(
@@ -86,7 +86,10 @@ const findTypeAheadMatch = (
  * Scrolls only the nearest vertically scrollable container within `panel`
  * (inclusive) so `row` is visible, without touching `window` or outer ancestors.
  */
-const revealRowInMenu = (row: HTMLElement, panel: HTMLElement | null): void => {
+export const revealRowInMenu = (
+  row: HTMLElement,
+  panel: HTMLElement | null
+): void => {
   if (!panel || !panel.contains(row)) return;
 
   const view = row.ownerDocument.defaultView;

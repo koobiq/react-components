@@ -190,6 +190,31 @@ describe('sanitizeAppSwitcherSvg', () => {
     expect(paths[4]?.hasAttribute('fill')).toBe(false);
     expect(paths[5]?.hasAttribute('fill')).toBe(false);
   });
+
+  it('should scope ids and same-document references when an id prefix is provided', () => {
+    const icon =
+      '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 24 24">' +
+      '<defs><linearGradient id="grad"><stop offset="0" stop-color="#fff" /></linearGradient>' +
+      '<clipPath id="clip"><rect width="24" height="24" /></clipPath></defs>' +
+      '<path d="M0 0" fill="url(#grad)" clip-path="url(#clip)" style="stroke: url(\'#grad\') #fff" />' +
+      '<use href="#grad" /><use xlink:href="#clip" /></svg>';
+
+    const sanitized = sanitizeAppSwitcherSvg(icon, document, 'icon-a-');
+
+    expect(sanitized).not.toBeNull();
+    if (!sanitized) throw new Error('Expected sanitized SVG');
+
+    expect(sanitized).toContain('id="icon-a-grad"');
+    expect(sanitized).toContain('id="icon-a-clip"');
+    expect(sanitized).toContain('fill="url(#icon-a-grad)"');
+    expect(sanitized).toContain('clip-path="url(#icon-a-clip)"');
+    expect(sanitized).toContain("stroke: url('#icon-a-grad') #fff;");
+    expect(sanitized).toContain('href="#icon-a-grad"');
+    expect(sanitized).toContain('xlink:href="#icon-a-clip"');
+    expect(sanitizeAppSwitcherSvg(sanitized, document)).toBe(sanitized);
+
+    expect(sanitizeAppSwitcherSvg(icon, document, '1invalid')).toBeNull();
+  });
 });
 
 describe('safeAppSwitcherUrl', () => {

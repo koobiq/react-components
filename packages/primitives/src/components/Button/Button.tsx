@@ -82,6 +82,10 @@ export const Button = polymorphicForwardRef<'button', ButtonBaseProps>(
     const DOMProps = filterDOMProps(props, { global: true });
     delete DOMProps.onClick;
 
+    const passedDataDisabled = (
+      ctxProps as { 'data-disabled'?: boolean | string }
+    )['data-disabled'];
+
     return (
       <Tag
         {...{
@@ -100,7 +104,7 @@ export const Button = polymorphicForwardRef<'button', ButtonBaseProps>(
         data-pressed={isPressed || undefined}
         data-focused={isFocused || undefined}
         data-loading={isLoading || undefined}
-        data-disabled={isDisabled || undefined}
+        data-disabled={isDisabled || passedDataDisabled || undefined}
         data-focus-visible={isFocusVisible || undefined}
         {...('tabIndex' in ctxProps && { tabIndex })}
         aria-hidden={ctxProps['aria-hidden']}

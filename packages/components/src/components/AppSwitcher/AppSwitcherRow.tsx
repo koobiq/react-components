@@ -2,7 +2,7 @@
 
 import type { MouseEventHandler, ReactNode } from 'react';
 
-import { clsx, useFocusRing } from '@koobiq/react-core';
+import { clsx, useFocusRing, useLocale } from '@koobiq/react-core';
 import { IconChevronDownS16, IconChevronRightS16 } from '@koobiq/react-icons';
 
 import { Badge } from '../Badge';
@@ -63,6 +63,7 @@ const renderName = (name: string, query?: string): ReactNode => {
 /** Single menu row: an application link, an inline group toggle, or a flyout trigger. */
 export const AppSwitcherRow = (props: AppSwitcherRowProps) => {
   const { kind, rowKey, onActivate } = props;
+  const { direction } = useLocale();
   const { focusProps, isFocusVisible } = useFocusRing();
 
   const commonProps = {
@@ -127,6 +128,7 @@ export const AppSwitcherRow = (props: AppSwitcherRowProps) => {
         ) : null}
         <IconChevronRightS16
           data-slot="chevron"
+          data-direction={direction}
           aria-hidden="true"
           className={s.chevron}
         />
@@ -164,6 +166,7 @@ export const AppSwitcherRow = (props: AppSwitcherRowProps) => {
       ) : (
         <IconChevronRightS16
           data-slot="chevron"
+          data-direction={direction}
           aria-hidden="true"
           className={s.chevron}
         />
