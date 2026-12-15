@@ -87,6 +87,7 @@ export type AppSwitcherControlProps = {
     ref: (element: FocusableElement | null) => void;
     onClick: MouseEventHandler<FocusableElement>;
     onKeyDown: KeyboardEventHandler<FocusableElement>;
+    'aria-expanded'?: boolean;
     'data-open'?: boolean;
     'data-disabled'?: boolean;
 };

@@ -193,7 +193,7 @@ const LENGTH_OR_NUMBER =
   /^-?(?:\d+(?:\.\d+)?|\.\d+)(?:px|pt|em|rem|%|deg|s|ms)?$/i;
 
 const IDENTIFIER = /^[a-zA-Z][\w-]*$/;
-const UNSAFE_CSS_LEXICON = /[\\@;:<>]|\/\*|\*\//;
+const UNSAFE_CSS_LEXICON = /[\\@;<>]|\/\*|\*\//;
 
 const hasControlChars = (value: string): boolean => {
   for (let index = 0; index < value.length; index += 1) {

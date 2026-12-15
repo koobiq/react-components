@@ -149,7 +149,7 @@ describe('AppSwitcher', () => {
     expect(panel).toHaveStyle({ zIndex: '7' });
   });
 
-  it('should open a native button trigger on click, Enter and Space without ARIA attributes', async () => {
+  it('should open a native button trigger on click, Enter and Space with expanded state and without extra ARIA attributes', async () => {
     const user = userEvent.setup();
     const onOpenChange = vi.fn();
 
@@ -168,7 +168,7 @@ describe('AppSwitcher', () => {
     const trigger = screen.getByRole('button', { name: 'Applications' });
 
     expect(trigger).not.toHaveAttribute('aria-haspopup');
-    expect(trigger).not.toHaveAttribute('aria-expanded');
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
     expect(trigger).not.toHaveAttribute('aria-controls');
     expect(trigger).not.toHaveAttribute('aria-disabled');
     expect(trigger).not.toHaveAttribute('data-open');
@@ -176,10 +176,12 @@ describe('AppSwitcher', () => {
     await user.click(trigger);
     expect(onOpenChange).toHaveBeenLastCalledWith(true);
     expect(trigger).toHaveAttribute('data-open', 'true');
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('button', { name: 'Applications' })).toBe(trigger);
 
     await user.click(trigger);
     expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
 
     await waitFor(() => {
       expect(screen.queryByTestId('panel')).not.toBeInTheDocument();
@@ -2808,5 +2810,808 @@ describe('AppSwitcher tooltip', () => {
     advance(200);
 
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+  });
+
+  it('does not resurrect a stale tooltip request after a controlled open', async () => {
+    const tree = (isOpen: boolean) => (
+      <Provider locale="en-US">
+        <button type="button" data-testid="outside">
+          outside
+        </button>
+        <AppSwitcher
+          isOpen={isOpen}
+          onOpenChange={() => undefined}
+          sites={sites}
+          data-testid="panel"
+          tooltip="Switch between apps"
+          control={(controlProps) => (
+            <button type="button" {...controlProps}>
+              Apps
+            </button>
+          )}
+        />
+      </Provider>
+    );
+
+    const { rerender } = render(tree(false));
+    const trigger = getTrigger();
+
+    fireEvent.mouseMove(document.body);
+    await user.hover(trigger);
+    advance(200);
+
+    expect(screen.getByRole('tooltip')).toBeInTheDocument();
+
+    rerender(tree(true));
+
+    await screen.findByTestId('panel');
+
+    advance(200);
+
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+
+    await user.hover(screen.getByTestId('outside'));
+
+    rerender(tree(false));
+
+    advance(200);
+
+    act(() => {
+      trigger.blur();
+    });
+
+    fireEvent.mouseMove(document.body);
+
+    act(() => {
+      trigger.focus();
+    });
+
+    advance(200);
+
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+  });
+});
+
+describe('AppSwitcher review regressions', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  const buttonControl: AppSwitcherBaseProps['control'] = (props, state) => (
+    <button type="button" {...props}>
+      {state.isOpen ? 'Open' : 'Closed'}
+    </button>
+  );
+
+  it('forwards supported data attributes to the root panel only', async () => {
+    render(
+      <AppSwitcher
+        defaultOpen
+        sites={sites}
+        data-testid="panel"
+        data-analytics-id="apps"
+        control={renderButton}
+      />
+    );
+
+    const panel = await screen.findByTestId('panel');
+
+    expect(panel).toHaveAttribute('data-analytics-id', 'apps');
+    expect(panel.hasAttribute('sites')).toBe(false);
+    expect(panel.hasAttribute('isOpen')).toBe(false);
+    expect(panel.hasAttribute('control')).toBe(false);
+  });
+
+  it('dismisses when a registered scroll container ref is replaced while open', async () => {
+    const onOpenChange = vi.fn();
+    const scrollRef = createRef<HTMLDivElement>();
+    const scrollContainerRefs = [scrollRef];
+
+    const tree = (first: boolean) => (
+      <div>
+        {first ? (
+          <div ref={scrollRef} data-testid="first-scroller" />
+        ) : (
+          <div ref={scrollRef} data-testid="second-scroller" />
+        )}
+        <AppSwitcher
+          defaultOpen
+          sites={sites}
+          scrollContainerRefs={scrollContainerRefs}
+          onOpenChange={onOpenChange}
+          control={renderButton}
+        />
+      </div>
+    );
+
+    const { rerender } = render(tree(true));
+
+    await screen.findByRole('menuitem', { name: 'App 1' });
+
+    rerender(tree(false));
+
+    fireEvent.scroll(screen.getByTestId('second-scroller'));
+
+    await waitFor(() => {
+      expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    });
+
+    expect(screen.queryByRole('menuitem', { name: 'App 1' })).toBeNull();
+  });
+
+  it('handles Space on an anchor trigger while preserving native Enter', async () => {
+    const onOpenChange = vi.fn();
+
+    render(
+      <AppSwitcher
+        sites={sites}
+        onOpenChange={onOpenChange}
+        control={(props, state) => (
+          <a href="#apps" role="button" {...props}>
+            {state.isOpen ? 'Open' : 'Closed'}
+          </a>
+        )}
+      />
+    );
+
+    const trigger = screen.getByRole('button', { name: 'Closed' });
+
+    const enterResult = fireEvent.keyDown(trigger, { key: 'Enter' });
+
+    expect(enterResult).toBe(true);
+
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    });
+
+    expect(onOpenChange).not.toHaveBeenCalled();
+
+    const spaceResult = fireEvent.keyDown(trigger, { key: ' ' });
+
+    expect(spaceResult).toBe(false);
+
+    await waitFor(() => {
+      expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    });
+  });
+
+  it('focuses an initially open portal mounted after the root open effect', async () => {
+    const tree = (portalContainer: Element | null) => (
+      <AppSwitcher
+        defaultOpen
+        sites={sites}
+        portalContainer={portalContainer as Element}
+        control={renderButton}
+      />
+    );
+
+    const { rerender } = render(tree(null));
+
+    expect(screen.queryByRole('menuitem', { name: 'App 1' })).toBeNull();
+
+    rerender(tree(document.body));
+
+    await waitFor(() => {
+      expect(screen.getByRole('menuitem', { name: 'App 1' })).toHaveFocus();
+    });
+  });
+
+  it('does not repeat initial focus on content updates', async () => {
+    const tree = (appName: string) => (
+      <AppSwitcher
+        defaultOpen
+        sites={[
+          { id: 'site', name: 'Site', apps: [{ id: 'app', name: appName }] },
+        ]}
+        control={renderButton}
+      />
+    );
+
+    const { rerender } = render(tree('Alpha'));
+
+    const firstRow = await screen.findByRole('menuitem', { name: 'Alpha' });
+
+    expect(firstRow).toHaveFocus();
+
+    const trigger = screen.getByRole('button', { name: 'Apps' });
+
+    act(() => {
+      trigger.focus();
+    });
+
+    rerender(tree('Beta'));
+
+    expect(trigger).toHaveFocus();
+  });
+
+  it('matches selected apps only within their owning site and across aliases', () => {
+    const sharedA: AppSwitcherApp = { id: 'shared', name: 'Shared A' };
+    const sharedB: AppSwitcherApp = { id: 'shared', name: 'Shared B' };
+
+    const siteA: AppSwitcherSite = {
+      id: 'site-a',
+      name: 'Site A',
+      apps: [sharedA],
+    };
+
+    const siteB: AppSwitcherSite = {
+      id: 'site-b',
+      name: 'Site B',
+      apps: [sharedB],
+    };
+
+    const { rerender } = render(
+      <AppSwitcher
+        defaultOpen
+        sites={[siteA, siteB]}
+        selectedSite={siteA}
+        selectedApp={sharedB}
+        control={renderButton}
+      />
+    );
+
+    expect(
+      screen.getByRole('menuitem', { name: 'Shared A' })
+    ).not.toHaveAttribute('aria-current');
+
+    const aliasSiteA: AppSwitcherSite = {
+      id: 'site-a',
+      name: 'Site A',
+      apps: [{ id: 'group-a', name: 'Group A', aliases: [sharedA] }],
+    };
+
+    const aliasSiteB: AppSwitcherSite = {
+      id: 'site-b',
+      name: 'Site B',
+      apps: [{ id: 'group-b', name: 'Group B', aliases: [sharedB] }],
+    };
+
+    rerender(
+      <AppSwitcher
+        defaultOpen
+        sites={[aliasSiteA, aliasSiteB]}
+        selectedSite={aliasSiteA}
+        selectedApp={sharedA}
+        control={renderButton}
+      />
+    );
+
+    expect(screen.getByRole('menuitem', { name: 'Shared A' })).toHaveAttribute(
+      'aria-current',
+      'true'
+    );
+
+    const refreshedSiteA: AppSwitcherSite = {
+      id: 'site-a',
+      name: 'Site A',
+      apps: [
+        {
+          id: 'group-a',
+          name: 'Group A',
+          aliases: [{ id: 'shared', name: 'Shared A refreshed' }],
+        },
+      ],
+    };
+
+    rerender(
+      <AppSwitcher
+        defaultOpen
+        sites={[refreshedSiteA, aliasSiteB]}
+        selectedSite={aliasSiteA}
+        selectedApp={sharedA}
+        control={renderButton}
+      />
+    );
+
+    expect(
+      screen.getByRole('menuitem', { name: 'Shared A refreshed' })
+    ).toHaveAttribute('aria-current', 'true');
+
+    rerender(
+      <AppSwitcher
+        defaultOpen
+        sites={[refreshedSiteA, aliasSiteB]}
+        selectedSite={aliasSiteA}
+        selectedApp={sharedB}
+        control={renderButton}
+      />
+    );
+
+    expect(
+      screen.getByRole('menuitem', { name: 'Shared A refreshed' })
+    ).not.toHaveAttribute('aria-current');
+  });
+
+  it('moves focus from a removed search input to the first surviving row', async () => {
+    const makeApps = (count: number): AppSwitcherApp[] =>
+      Array.from({ length: count }, (_, index) => ({
+        id: `app-${index + 1}`,
+        name: `App ${index + 1}`,
+      }));
+
+    const { rerender } = render(
+      <AppSwitcher
+        defaultOpen
+        sites={[{ id: 'site', name: 'Site', apps: makeApps(8) }]}
+        control={renderButton}
+      />
+    );
+
+    expect(await screen.findByRole('searchbox')).toHaveFocus();
+
+    rerender(
+      <AppSwitcher
+        defaultOpen
+        sites={[{ id: 'site', name: 'Site', apps: makeApps(7) }]}
+        control={renderButton}
+      />
+    );
+
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(screen.getByRole('menuitem', { name: 'App 1' })).toHaveFocus();
+    });
+
+    rerender(
+      <AppSwitcher
+        defaultOpen
+        sites={[{ id: 'site', name: 'Site', apps: makeApps(8) }]}
+        control={renderButton}
+      />
+    );
+
+    const nextInput = await screen.findByRole('searchbox');
+
+    expect(nextInput).not.toHaveFocus();
+  });
+
+  it('preserves focus on another control when the search input is removed', async () => {
+    const makeApps = (count: number): AppSwitcherApp[] =>
+      Array.from({ length: count }, (_, index) => ({
+        id: `app-${index + 1}`,
+        name: `App ${index + 1}`,
+      }));
+
+    const tree = (count: number) => (
+      <AppSwitcher
+        defaultOpen
+        sites={[{ id: 'site', name: 'Site', apps: makeApps(count) }]}
+        control={renderButton}
+      />
+    );
+
+    const { rerender } = render(tree(8));
+
+    expect(await screen.findByRole('searchbox')).toHaveFocus();
+
+    const chosenRow = screen.getByRole('menuitem', { name: 'App 3' });
+
+    act(() => {
+      chosenRow.focus();
+    });
+
+    expect(chosenRow).toHaveFocus();
+
+    rerender(tree(7));
+
+    expect(screen.getByRole('menuitem', { name: 'App 3' })).toHaveFocus();
+  });
+
+  it('keeps a controlled panel dismissed after disable until isOpen resets', async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+
+    const tree = (isOpen: boolean, isDisabled: boolean) => (
+      <AppSwitcher
+        isOpen={isOpen}
+        isDisabled={isDisabled}
+        sites={sites}
+        onOpenChange={onOpenChange}
+        data-testid="panel"
+        control={buttonControl}
+      />
+    );
+
+    const { rerender } = render(tree(true, false));
+
+    await screen.findByTestId('panel');
+
+    rerender(tree(true, true));
+
+    await waitFor(() => {
+      expect(screen.queryByTestId('panel')).not.toBeInTheDocument();
+    });
+
+    expect(onOpenChange).toHaveBeenCalledTimes(1);
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+
+    rerender(tree(true, false));
+
+    expect(screen.queryByTestId('panel')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Closed' }));
+
+    expect(onOpenChange).toHaveBeenCalledTimes(2);
+    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    expect(screen.queryByTestId('panel')).not.toBeInTheDocument();
+
+    rerender(tree(false, false));
+    rerender(tree(true, false));
+
+    expect(await screen.findByTestId('panel')).toBeInTheDocument();
+  });
+
+  it('lets Tab and Shift+Tab leave a controlled open switcher', async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+
+    render(
+      <AppSwitcher
+        isOpen
+        onOpenChange={onOpenChange}
+        sites={[
+          {
+            id: 'site',
+            name: 'Site',
+            apps: [
+              { id: 'alpha', name: 'Alpha' },
+              { id: 'beta', name: 'Beta' },
+            ],
+          },
+        ]}
+        control={buttonControl}
+      />
+    );
+
+    const trigger = screen.getByRole('button', { name: 'Open' });
+
+    await waitFor(() => {
+      expect(screen.getByRole('menuitem', { name: 'Alpha' })).toHaveFocus();
+    });
+
+    await user.tab();
+
+    expect(trigger).toHaveFocus();
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+
+    screen.getByRole('menuitem', { name: 'Alpha' }).focus();
+
+    await user.tab({ shift: true });
+
+    expect(trigger).toHaveFocus();
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+  });
+
+  it('reports clipping changes to a replacement placement callback in the same commit', async () => {
+    const first = vi.fn<(info: AppSwitcherPlacementInfo) => void>();
+    const second = vi.fn<(info: AppSwitcherPlacementInfo) => void>();
+    let clipperBottom = 60;
+
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: HTMLElement) {
+        if (this.tagName === 'BUTTON') {
+          return mockRect({
+            bottom: 32,
+            height: 32,
+            left: 100,
+            right: 200,
+            top: 0,
+            width: 100,
+          });
+        }
+
+        if (this.dataset.testid === 'clipper') {
+          return mockRect({
+            bottom: clipperBottom,
+            height: clipperBottom,
+            left: 0,
+            right: 300,
+            top: 0,
+            width: 300,
+          });
+        }
+
+        if (this.dataset.slot === 'app-switcher') {
+          return mockRect({
+            bottom: 240,
+            height: 200,
+            left: 100,
+            right: 420,
+            top: 40,
+            width: 320,
+          });
+        }
+
+        return mockRect({});
+      }
+    );
+
+    const tree = (
+      onPlacementChange: (info: AppSwitcherPlacementInfo) => void
+    ) => (
+      <div data-testid="clipper" style={{ overflow: 'hidden' }}>
+        <AppSwitcher
+          defaultOpen
+          sites={sites}
+          placement="bottom start"
+          offset={8}
+          onPlacementChange={onPlacementChange}
+          control={renderButton}
+        />
+      </div>
+    );
+
+    const { rerender } = render(tree(first));
+
+    await waitFor(() => {
+      expect(first).toHaveBeenCalledWith(
+        expect.objectContaining({ isTriggerClipped: false })
+      );
+    });
+
+    first.mockClear();
+    clipperBottom = 20;
+
+    rerender(tree(second));
+
+    await waitFor(() => {
+      expect(second).toHaveBeenCalledWith(
+        expect.objectContaining({ isTriggerClipped: true })
+      );
+    });
+
+    expect(first).not.toHaveBeenCalled();
+  });
+
+  it('resyncs clipping when an observed intersection changes without scroll or resize', async () => {
+    const observerCallbacks: IntersectionObserverCallback[] = [];
+
+    class MockIntersectionObserver {
+      root = null;
+      rootMargin = '';
+      thresholds = [0, 1];
+
+      constructor(callback: IntersectionObserverCallback) {
+        observerCallbacks.push(callback);
+      }
+
+      observe() {}
+
+      unobserve() {}
+
+      disconnect() {}
+
+      takeRecords() {
+        return [];
+      }
+    }
+
+    vi.stubGlobal('IntersectionObserver', MockIntersectionObserver);
+
+    const onPlacementChange = vi.fn<(info: AppSwitcherPlacementInfo) => void>();
+    let clipperBottom = 60;
+
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: HTMLElement) {
+        if (this.tagName === 'BUTTON') {
+          return mockRect({
+            bottom: 32,
+            height: 32,
+            left: 100,
+            right: 200,
+            top: 0,
+            width: 100,
+          });
+        }
+
+        if (this.dataset.testid === 'clipper') {
+          return mockRect({
+            bottom: clipperBottom,
+            height: clipperBottom,
+            left: 0,
+            right: 300,
+            top: 0,
+            width: 300,
+          });
+        }
+
+        if (this.dataset.slot === 'app-switcher') {
+          return mockRect({
+            bottom: 240,
+            height: 200,
+            left: 100,
+            right: 420,
+            top: 40,
+            width: 320,
+          });
+        }
+
+        return mockRect({});
+      }
+    );
+
+    render(
+      <div data-testid="clipper" style={{ overflow: 'hidden' }}>
+        <AppSwitcher
+          defaultOpen
+          sites={sites}
+          placement="bottom start"
+          offset={8}
+          onPlacementChange={onPlacementChange}
+          control={renderButton}
+        />
+      </div>
+    );
+
+    await waitFor(() => {
+      expect(onPlacementChange).toHaveBeenCalledWith(
+        expect.objectContaining({ isTriggerClipped: false })
+      );
+    });
+
+    expect(observerCallbacks.length).toBeGreaterThan(0);
+
+    onPlacementChange.mockClear();
+    clipperBottom = 20;
+
+    act(() => {
+      observerCallbacks.forEach((callback) =>
+        callback([], {} as IntersectionObserver)
+      );
+    });
+
+    await waitFor(() => {
+      expect(onPlacementChange).toHaveBeenCalledWith(
+        expect.objectContaining({ isTriggerClipped: true })
+      );
+    });
+  });
+
+  it('uses ancestor padding boxes and scrollbars as clipping bounds', () => {
+    const trigger = document.createElement('div');
+    const bordered = document.createElement('div');
+    const panel = document.createElement('div');
+
+    bordered.style.overflow = 'hidden';
+    bordered.style.borderWidth = '10px';
+    bordered.style.borderStyle = 'solid';
+    bordered.appendChild(trigger);
+    document.body.append(bordered, panel);
+
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: HTMLElement) {
+        if (this === bordered) {
+          return mockRect({
+            top: 0,
+            bottom: 100,
+            left: 0,
+            right: 100,
+            width: 100,
+            height: 100,
+          });
+        }
+
+        if (this === trigger) {
+          return mockRect({
+            top: 2,
+            bottom: 7,
+            left: 2,
+            right: 7,
+            width: 5,
+            height: 5,
+          });
+        }
+
+        if (this === panel) {
+          return mockRect({
+            top: 200,
+            bottom: 300,
+            left: 100,
+            right: 200,
+            width: 100,
+            height: 100,
+          });
+        }
+
+        return mockRect({});
+      }
+    );
+
+    const borderedInfo = readAppSwitcherPlacement(
+      trigger,
+      panel,
+      'bottom',
+      'start'
+    );
+
+    expect(borderedInfo.isTriggerClipped).toBe(true);
+    expect(borderedInfo.isTriggerOutside).toBe(true);
+
+    const scrollTrigger = document.createElement('div');
+    const scroller = document.createElement('div');
+    const scrollPanel = document.createElement('div');
+
+    scroller.style.overflowX = 'auto';
+    scroller.style.overflowY = 'auto';
+    scroller.appendChild(scrollTrigger);
+    document.body.append(scroller, scrollPanel);
+
+    Object.defineProperty(scroller, 'offsetWidth', {
+      configurable: true,
+      value: 100,
+    });
+
+    Object.defineProperty(scroller, 'clientWidth', {
+      configurable: true,
+      value: 80,
+    });
+
+    Object.defineProperty(scroller, 'offsetHeight', {
+      configurable: true,
+      value: 100,
+    });
+
+    Object.defineProperty(scroller, 'clientHeight', {
+      configurable: true,
+      value: 100,
+    });
+
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: HTMLElement) {
+        if (this === scroller) {
+          return mockRect({
+            top: 0,
+            bottom: 100,
+            left: 0,
+            right: 100,
+            width: 100,
+            height: 100,
+          });
+        }
+
+        if (this === scrollTrigger) {
+          return mockRect({
+            top: 10,
+            bottom: 20,
+            left: 85,
+            right: 95,
+            width: 10,
+            height: 10,
+          });
+        }
+
+        if (this === scrollPanel) {
+          return mockRect({
+            top: 200,
+            bottom: 300,
+            left: 100,
+            right: 200,
+            width: 100,
+            height: 100,
+          });
+        }
+
+        return mockRect({});
+      }
+    );
+
+    const scrollerInfo = readAppSwitcherPlacement(
+      scrollTrigger,
+      scrollPanel,
+      'bottom',
+      'start'
+    );
+
+    expect(scrollerInfo.isTriggerClipped).toBe(true);
+    expect(scrollerInfo.isTriggerOutside).toBe(true);
+
+    bordered.remove();
+    panel.remove();
+    scroller.remove();
+    scrollPanel.remove();
   });
 });

@@ -119,21 +119,29 @@ const findMatches = (text: string, query: string): MatchRange[] => {
   if (!text || !needle) return [];
 
   const lower = text.toLowerCase();
-  let boundaries: number[] | undefined;
+  let startBoundaries: number[] | undefined;
+  let endBoundaries: number[] | undefined;
 
   if (lower.length !== text.length) {
-    boundaries = [0];
+    startBoundaries = [];
+    endBoundaries = [0];
 
     let originalIndex = 0;
+    let foldedIndex = 0;
 
     for (const char of text) {
-      const foldedLength = char.toLowerCase().length;
+      const start = originalIndex;
 
       originalIndex += char.length;
 
+      const foldedLength = char.toLowerCase().length;
+
       for (let i = 0; i < foldedLength; i += 1) {
-        boundaries.push(originalIndex);
+        startBoundaries[foldedIndex + i] = start;
+        endBoundaries[foldedIndex + i + 1] = originalIndex;
       }
+
+      foldedIndex += foldedLength;
     }
   }
 
@@ -146,8 +154,8 @@ const findMatches = (text: string, query: string): MatchRange[] => {
     if (index === -1) break;
 
     const end = index + needle.length;
-    const start = boundaries?.[index] ?? index;
-    const originalEnd = boundaries?.[end] ?? end;
+    const start = startBoundaries?.[index] ?? index;
+    const originalEnd = endBoundaries?.[end] ?? end;
 
     if (start < originalEnd) {
       ranges.push({ start, end: originalEnd });
@@ -192,7 +200,32 @@ export const splitAppSwitcherMatch = (
   return parts;
 };
 
-/** Filters original sites by a case-insensitive substring match on app name or caption. */
+const matchesApp = (app: AppSwitcherApp, query: string): boolean =>
+  matchesQuery(app.name, query) ||
+  (app.caption !== undefined && matchesQuery(app.caption, query));
+
+const flattenLeafApps = (apps: readonly AppSwitcherApp[]): AppSwitcherApp[] =>
+  apps.flatMap((app) =>
+    app.aliases?.length ? flattenLeafApps(app.aliases) : [app]
+  );
+
+const filterApps = (
+  apps: readonly AppSwitcherApp[],
+  query: string
+): AppSwitcherApp[] =>
+  apps.flatMap((app) => {
+    if (!app.aliases?.length) {
+      return matchesApp(app, query) ? [app] : [];
+    }
+
+    if (matchesApp(app, query)) {
+      return flattenLeafApps(app.aliases);
+    }
+
+    return filterApps(app.aliases, query);
+  });
+
+/** Filters original sites by a case-insensitive substring match on app name or caption, including apps nested in custom groups. */
 export const filterAppSwitcherSites = (
   sites: readonly AppSwitcherSite[],
   query: string
@@ -202,11 +235,7 @@ export const filterAppSwitcherSites = (
   return sites
     .map((site) => ({
       ...site,
-      apps: site.apps.filter(
-        (app) =>
-          matchesQuery(app.name, query) ||
-          (app.caption !== undefined && matchesQuery(app.caption, query))
-      ),
+      apps: filterApps(site.apps, query),
     }))
     .filter((site) => site.apps.length > 0);
 };

@@ -12,6 +12,7 @@ export type UseAppSwitcherMenuOptions = {
   searchRef?: RefObject<HTMLInputElement | null>;
   direction: 'ltr' | 'rtl';
   onClose: () => void;
+  onTabExit?: () => void;
   onOpenByKey?: (row: HTMLElement) => boolean;
   onBackByKey?: (row: HTMLElement) => boolean;
   onClearSearch?: () => boolean;
@@ -149,6 +150,7 @@ export const useAppSwitcherMenu = (
     searchRef,
     direction,
     onClose,
+    onTabExit,
     onOpenByKey,
     onBackByKey,
     onClearSearch,
@@ -194,7 +196,13 @@ export const useAppSwitcherMenu = (
       return;
     }
 
-    panelRef.current?.focus({ preventScroll: true });
+    const panel =
+      panelRef.current ??
+      menuRef.current?.closest<HTMLElement>(
+        '[data-slot="app-switcher"], [data-slot="app-switcher-site-flyout"], [data-slot="app-switcher-group-flyout"]'
+      );
+
+    panel?.focus({ preventScroll: true });
   }, [focusRow, menuRef, panelRef, searchRef]);
 
   const onKeyDown: KeyboardEventHandler<HTMLElement> = useCallback(
@@ -250,6 +258,7 @@ export const useAppSwitcherMenu = (
         event.stopPropagation();
         resetTypeAhead();
         onClose();
+        onTabExit?.();
 
         return;
       }
@@ -413,6 +422,7 @@ export const useAppSwitcherMenu = (
       onClearSearch,
       onClose,
       onOpenByKey,
+      onTabExit,
       panelRef,
       resetTypeAhead,
       searchRef,

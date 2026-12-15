@@ -272,6 +272,62 @@ describe('search and highlighting', () => {
     expect(filterAppSwitcherSites(sites, 'grouped')[0]?.apps).toHaveLength(4);
   });
 
+  it('searches nested apps inside custom groups and returns matching leaves', () => {
+    const groupedSites: AppSwitcherSite[] = [
+      {
+        id: 'custom',
+        name: 'Custom',
+        apps: [
+          {
+            id: 'workspace',
+            name: 'Workspace',
+            caption: 'Tools',
+            aliases: [
+              { id: 'alpha', name: 'Alpha' },
+              {
+                id: 'nested',
+                name: 'Nested group',
+                aliases: [{ id: 'beta', name: 'Beta', caption: 'Sentinel' }],
+              },
+            ],
+          },
+        ],
+      },
+    ];
+
+    expect(
+      filterAppSwitcherSites(groupedSites, 'alpha')[0]?.apps.map(
+        (app) => app.id
+      )
+    ).toEqual(['alpha']);
+
+    expect(
+      filterAppSwitcherSites(groupedSites, 'sentinel')[0]?.apps.map(
+        (app) => app.id
+      )
+    ).toEqual(['beta']);
+
+    expect(
+      filterAppSwitcherSites(groupedSites, 'workspace')[0]?.apps.map(
+        (app) => app.id
+      )
+    ).toEqual(['alpha', 'beta']);
+
+    expect(
+      filterAppSwitcherSites(groupedSites, 'tools')[0]?.apps.map(
+        (app) => app.id
+      )
+    ).toEqual(['alpha', 'beta']);
+
+    expect(
+      filterAppSwitcherSites(groupedSites, 'nested')[0]?.apps.map(
+        (app) => app.id
+      )
+    ).toEqual(['beta']);
+
+    expect(filterAppSwitcherSites(groupedSites, 'missing')).toEqual([]);
+  });
+
   it('preserves site and app order and drops empty sites', () => {
     const result = filterAppSwitcherSites(sites, 'app');
 
@@ -331,6 +387,14 @@ describe('search and highlighting', () => {
     expect(splitAppSwitcherMatch('İstanbul', 'i')).toEqual([
       { text: 'İ', isMatch: true },
       { text: 'stanbul', isMatch: false },
+    ]);
+
+    expect(splitAppSwitcherMatch('İ', '̇')).toEqual([
+      { text: 'İ', isMatch: true },
+    ]);
+
+    expect(splitAppSwitcherMatch('İb', '̇b')).toEqual([
+      { text: 'İb', isMatch: true },
     ]);
   });
 });

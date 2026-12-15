@@ -255,17 +255,11 @@ test.describe('AppSwitcher interactions', () => {
     await page.keyboard.press('Escape');
     await expect(siteFlyout(page)).toHaveCount(0);
     await expect(panel).toBeVisible();
-
-    await expect(
-      page.getByRole('button', { name: 'Host popover' })
-    ).toBeVisible();
+    await expect(page.getByRole('dialog')).toBeVisible();
 
     await page.keyboard.press('Escape');
     await expect(panel).toBeHidden();
-
-    await expect(
-      page.getByRole('button', { name: 'Host popover' })
-    ).toBeVisible();
+    await expect(page.getByRole('dialog')).toBeVisible();
 
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -392,11 +386,10 @@ const expectHoverSwitch = async (
 
   // Freeze time completely before hovering the sibling row so scheduling the
   // 50 ms switch is not affected by real-time CDP roundtrips or timer buckets.
+  // Use a fixed target safely after the fake clock's install time so real-time
+  // progress since install cannot put it in the past.
+  await page.clock.pauseAt(new Date(baseTime.getTime() + 60_000));
   await page.mouse.move(origin.x, origin.y);
-  // Aim slightly ahead of the live fake clock so its internal real-time tick
-  // between roundtrips cannot make the target timestamp fall into the past.
-  const pausedAt = await page.evaluate(() => Date.now() + 50);
-  await page.clock.pauseAt(pausedAt);
   await page.mouse.move(outside.x, outside.y);
   await page.mouse.move(inside.x, inside.y);
 

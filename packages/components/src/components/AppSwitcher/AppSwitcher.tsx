@@ -6,7 +6,7 @@ import type {
   KeyboardEventHandler,
   MouseEventHandler,
 } from 'react';
-import { forwardRef, useEffect, useMemo, useRef } from 'react';
+import { forwardRef, useCallback, useEffect, useMemo, useRef } from 'react';
 
 import {
   isElementInChildOfActiveScope,
@@ -37,13 +37,16 @@ const NATIVE_ACTIVATION_INPUT_TYPES = new Set([
 ]);
 
 const hasNativeKeyboardActivation = (
-  element: FocusableElement | null
+  element: FocusableElement | null,
+  key: string
 ): boolean => {
   if (!element) return false;
 
   if (element.tagName === 'BUTTON') return true;
 
-  if (element.tagName === 'A' && element.hasAttribute('href')) return true;
+  if (element.tagName === 'A' && element.hasAttribute('href')) {
+    return key === 'Enter';
+  }
 
   return (
     element.tagName === 'INPUT' &&
@@ -112,13 +115,13 @@ export const AppSwitcher = forwardRef<HTMLDivElement, AppSwitcherBaseProps>(
       portalContainer,
       className,
       style,
-      'data-testid': testId,
       selectedSite: selectedSiteProp,
       defaultSelectedSite,
       onSelectedSiteChange,
       selectedApp: selectedAppProp,
       defaultSelectedApp,
       onSelectedAppChange,
+      ...dataProps
     } = props;
 
     const { isOpen, requestOpen } = useAppSwitcherOpen({
@@ -164,7 +167,6 @@ export const AppSwitcher = forwardRef<HTMLDivElement, AppSwitcherBaseProps>(
       null
     );
 
-    const focusInitialRef = useRef<(() => void) | null>(null);
     const wasOpenRef = useRef(isOpen);
     const openTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -224,13 +226,7 @@ export const AppSwitcher = forwardRef<HTMLDivElement, AppSwitcherBaseProps>(
     );
 
     useIsomorphicEffect(() => {
-      if (isOpen) {
-        if (focusInitialRef.current) {
-          focusInitialRef.current();
-        } else {
-          panelRef.current?.focus({ preventScroll: true });
-        }
-      } else if (wasOpenRef.current) {
+      if (!isOpen && wasOpenRef.current) {
         const trigger = triggerRef.current;
         const active = trigger?.ownerDocument.activeElement;
 
@@ -252,17 +248,13 @@ export const AppSwitcher = forwardRef<HTMLDivElement, AppSwitcherBaseProps>(
       }
 
       wasOpenRef.current = isOpen;
-    }, [isOpen, panelRef]);
+    }, [isOpen]);
 
     useEffect(() => {
       if (!isOpen) return undefined;
 
       const doc = triggerRef.current?.ownerDocument ?? document;
       const view = doc.defaultView ?? window;
-
-      const containers = (scrollContainerRefs ?? [])
-        .map((ref) => ref.current)
-        .filter((element): element is HTMLElement => Boolean(element));
 
       const onScroll = (event: Event) => {
         const target = event.target;
@@ -278,11 +270,12 @@ export const AppSwitcher = forwardRef<HTMLDivElement, AppSwitcherBaseProps>(
           return;
         }
 
+        const containers = (scrollContainerRefs ?? [])
+          .map((ref) => ref.current)
+          .filter((element): element is HTMLElement => Boolean(element));
+
         const isScrollContainer =
           target instanceof HTMLElement && containers.includes(target);
-
-        // Registered containers have their own listener; skip the window capture pass.
-        if (isScrollContainer && event.currentTarget === view) return;
 
         if (
           isScrollContainer ||
@@ -297,22 +290,20 @@ export const AppSwitcher = forwardRef<HTMLDivElement, AppSwitcherBaseProps>(
 
       view.addEventListener('scroll', onScroll, true);
 
-      containers.forEach((element) => {
-        element.addEventListener('scroll', onScroll, { passive: true });
-      });
-
       return () => {
         view.removeEventListener('scroll', onScroll, true);
-
-        containers.forEach((element) => {
-          element.removeEventListener('scroll', onScroll);
-        });
       };
     }, [isOpen, groupRef, scrollContainerRefs]);
 
     const onTriggerClick: MouseEventHandler<FocusableElement> = () => {
       requestOpen(!isOpen);
     };
+
+    const focusTrigger = useCallback(() => {
+      const trigger = triggerRef.current;
+
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+    }, []);
 
     const onPanelKeyDown: KeyboardEventHandler<HTMLElement> = (event) => {
       panelKeyDownRef.current?.(event);
@@ -338,8 +329,8 @@ export const AppSwitcher = forwardRef<HTMLDivElement, AppSwitcherBaseProps>(
         event.defaultPrevented ||
         event.repeat ||
         event.nativeEvent.isComposing ||
-        hasNativeKeyboardActivation(event.currentTarget) ||
-        (event.key !== 'Enter' && event.key !== ' ')
+        (event.key !== 'Enter' && event.key !== ' ') ||
+        hasNativeKeyboardActivation(event.currentTarget, event.key)
       ) {
         return;
       }
@@ -399,6 +390,7 @@ export const AppSwitcher = forwardRef<HTMLDivElement, AppSwitcherBaseProps>(
             },
             onClick: onTriggerClick,
             onKeyDown: onTriggerKeyDown,
+            'aria-expanded': isOpen,
             'data-open': isOpen || undefined,
             'data-disabled': isDisabled || undefined,
           }}
@@ -424,7 +416,7 @@ export const AppSwitcher = forwardRef<HTMLDivElement, AppSwitcherBaseProps>(
                 onPlacementChange={onPlacementChange}
                 className={className}
                 style={style}
-                data-testid={testId}
+                {...dataProps}
                 onKeyDown={onPanelKeyDown}
               >
                 <AppSwitcherContent
@@ -436,7 +428,6 @@ export const AppSwitcher = forwardRef<HTMLDivElement, AppSwitcherBaseProps>(
                   panelRef={panelRef}
                   searchRef={searchRef}
                   panelKeyDownRef={panelKeyDownRef}
-                  focusInitialRef={focusInitialRef}
                   openSiteKey={flyouts.site?.site.id}
                   onOpenSite={flyouts.openSite}
                   onLeaveSiteTrigger={(point) =>
@@ -445,12 +436,14 @@ export const AppSwitcher = forwardRef<HTMLDivElement, AppSwitcherBaseProps>(
                   onCloseFlyout={closeFlyout}
                   onMainInteraction={flyouts.closeAll}
                   onClose={close}
+                  onTabExit={focusTrigger}
                 />
               </AppSwitcherPanel>
               <AppSwitcherFlyouts
                 controller={flyouts}
                 grouped={grouped}
                 onDismissRoot={close}
+                onTabExit={focusTrigger}
               />
             </div>
           </Overlay>

@@ -26,6 +26,7 @@ export type AppSwitcherFlyoutsProps = {
   controller: AppSwitcherFlyoutsController;
   grouped: ReadonlyMap<AppSwitcherId, readonly AppSwitcherApp[]>;
   onDismissRoot: () => void;
+  onTabExit?: () => void;
 };
 
 const idKey = (id: AppSwitcherId): string => JSON.stringify([typeof id, id]);
@@ -52,6 +53,7 @@ type SiteFlyoutProps = {
   controller: AppSwitcherFlyoutsController;
   grouped: ReadonlyMap<AppSwitcherId, readonly AppSwitcherApp[]>;
   onDismissRoot: () => void;
+  onTabExit?: () => void;
 };
 
 const SiteFlyout = ({
@@ -59,6 +61,7 @@ const SiteFlyout = ({
   controller,
   grouped,
   onDismissRoot,
+  onTabExit,
 }: SiteFlyoutProps) => {
   const panelRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -77,6 +80,7 @@ const SiteFlyout = ({
     menuRef,
     direction,
     onClose: onDismissRoot,
+    onTabExit,
     onOpenByKey: (row) => {
       if (row.dataset.kind !== 'flyout-group') return false;
 
@@ -227,12 +231,14 @@ type GroupFlyoutProps = {
   owner: AppSwitcherGroupFlyoutOwner;
   controller: AppSwitcherFlyoutsController;
   onDismissRoot: () => void;
+  onTabExit?: () => void;
 };
 
 const GroupFlyout = ({
   owner,
   controller,
   onDismissRoot,
+  onTabExit,
 }: GroupFlyoutProps) => {
   const panelRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -251,6 +257,7 @@ const GroupFlyout = ({
     menuRef,
     direction,
     onClose: onDismissRoot,
+    onTabExit,
     onBackByKey: () => {
       controller.closeLevel('group');
 
@@ -350,6 +357,7 @@ export const AppSwitcherFlyouts = ({
   controller,
   grouped,
   onDismissRoot,
+  onTabExit,
 }: AppSwitcherFlyoutsProps) => {
   const siteOwner = controller.site;
   const groupOwner = controller.group;
@@ -363,6 +371,7 @@ export const AppSwitcherFlyouts = ({
           controller={controller}
           grouped={grouped}
           onDismissRoot={onDismissRoot}
+          onTabExit={onTabExit}
         />
       ) : null}
       {groupOwner ? (
@@ -371,6 +380,7 @@ export const AppSwitcherFlyouts = ({
           owner={groupOwner}
           controller={controller}
           onDismissRoot={onDismissRoot}
+          onTabExit={onTabExit}
         />
       ) : null}
     </>

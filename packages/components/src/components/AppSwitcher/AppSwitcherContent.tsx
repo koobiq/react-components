@@ -59,6 +59,43 @@ const idKey = (id: AppSwitcherId): string => JSON.stringify([typeof id, id]);
 const groupRowKey = (siteId: AppSwitcherId, groupId: AppSwitcherId): string =>
   `group:${idKey(siteId)}:${idKey(groupId)}`;
 
+const appContainsTarget = (
+  app: AppSwitcherApp,
+  target: AppSwitcherApp
+): boolean =>
+  app === target ||
+  Boolean(app.aliases?.some((alias) => appContainsTarget(alias, target)));
+
+const appContainsId = (app: AppSwitcherApp, id: AppSwitcherId): boolean =>
+  app.id === id ||
+  Boolean(app.aliases?.some((alias) => appContainsId(alias, id)));
+
+const findSelectedAppOwnerSiteId = (
+  sites: readonly AppSwitcherSite[],
+  selectedSite: AppSwitcherSite | null | undefined,
+  selectedApp: AppSwitcherApp | null | undefined
+): AppSwitcherId | undefined => {
+  if (!selectedApp) return undefined;
+
+  for (const site of sites) {
+    if (site.apps.some((app) => appContainsTarget(app, selectedApp))) {
+      return site.id;
+    }
+  }
+
+  const fallbackSite = selectedSite
+    ? (sites.find((site) => site.id === selectedSite.id) ?? selectedSite)
+    : sites.length === 1
+      ? sites[0]
+      : undefined;
+
+  if (!fallbackSite) return undefined;
+
+  return fallbackSite.apps.some((app) => appContainsId(app, selectedApp.id))
+    ? fallbackSite.id
+    : undefined;
+};
+
 export type AppSwitcherContentProps = {
   sites: readonly AppSwitcherSite[];
   grouped: ReadonlyMap<AppSwitcherId, readonly AppSwitcherApp[]>;
@@ -68,8 +105,8 @@ export type AppSwitcherContentProps = {
   panelRef?: RefObject<HTMLElement | null>;
   searchRef: RefObject<HTMLInputElement | null>;
   panelKeyDownRef?: MutableRefObject<KeyboardEventHandler<HTMLElement> | null>;
-  focusInitialRef?: MutableRefObject<(() => void) | null>;
   onClose?: () => void;
+  onTabExit?: () => void;
   openSiteKey?: AppSwitcherId;
   onOpenSite?: (
     site: AppSwitcherSite,
@@ -92,8 +129,8 @@ export const AppSwitcherContent = (props: AppSwitcherContentProps) => {
     panelRef: panelRefProp,
     searchRef,
     panelKeyDownRef,
-    focusInitialRef,
     onClose,
+    onTabExit,
     openSiteKey,
     onOpenSite,
     onLeaveSiteTrigger,
@@ -113,6 +150,8 @@ export const AppSwitcherContent = (props: AppSwitcherContentProps) => {
   const fallbackPanelRef = useRef<HTMLElement | null>(null);
   const panelRef = panelRefProp ?? fallbackPanelRef;
   const focusRowRef = useRef<(row: HTMLElement) => void>(() => undefined);
+  const didFocusInitialRef = useRef(false);
+  const searchHadFocusRef = useRef(false);
 
   const searchPlaceholder =
     strings?.searchPlaceholder ?? t.format('searchPlaceholder');
@@ -127,6 +166,17 @@ export const AppSwitcherContent = (props: AppSwitcherContentProps) => {
   const showSearch = hasAppSwitcherSearch(sites);
   const isSearching = showSearch && query.length > 0;
   const currentApps = getCurrentApps(sites, grouped, selectedSite);
+
+  const selectedAppOwnerSiteId = findSelectedAppOwnerSiteId(
+    sites,
+    selectedSite,
+    selectedApp
+  );
+
+  const isSelectedInSite = (
+    siteId: AppSwitcherId,
+    app: AppSwitcherApp
+  ): boolean => selectedAppOwnerSiteId === siteId && app.id === selectedApp?.id;
 
   const resolvedSelectedSite = selectedSite
     ? (sites.find((site) => site.id === selectedSite.id) ?? selectedSite)
@@ -273,6 +323,7 @@ export const AppSwitcherContent = (props: AppSwitcherContentProps) => {
     searchRef: showSearch ? searchRef : undefined,
     direction,
     onClose: handleClose,
+    onTabExit,
     onOpenByKey,
     onBackByKey,
     onClearSearch,
@@ -299,10 +350,6 @@ export const AppSwitcherContent = (props: AppSwitcherContentProps) => {
   );
 
   useEffect(() => {
-    if (!showSearch && query) setQuery('');
-  }, [showSearch, query]);
-
-  useEffect(() => {
     if (query) onMainInteraction?.();
   }, [query, onMainInteraction]);
 
@@ -321,14 +368,30 @@ export const AppSwitcherContent = (props: AppSwitcherContentProps) => {
   }, [panelKeyDownRef, onKeyDown]);
 
   useIsomorphicEffect(() => {
-    if (!focusInitialRef) return undefined;
+    if (didFocusInitialRef.current) return;
 
-    focusInitialRef.current = focusInitial;
+    didFocusInitialRef.current = true;
+    focusInitial();
+  }, [focusInitial]);
 
-    return () => {
-      focusInitialRef.current = null;
-    };
-  }, [focusInitialRef, focusInitial]);
+  useIsomorphicEffect(() => {
+    if (showSearch) return;
+
+    const hadSearchFocus = searchHadFocusRef.current;
+
+    searchHadFocusRef.current = false;
+
+    if (query) setQuery('');
+
+    if (!hadSearchFocus) return;
+
+    const doc = panelRef.current?.ownerDocument ?? document;
+    const active = doc.activeElement;
+
+    if (!active || active === doc.body || active === doc.documentElement) {
+      focusInitial();
+    }
+  }, [showSearch, query, focusInitial, panelRef]);
 
   const handleMenuPointerOver = (event: PointerEvent<HTMLDivElement>) => {
     if (event.pointerType === 'touch') return;
@@ -383,7 +446,7 @@ export const AppSwitcherContent = (props: AppSwitcherContentProps) => {
             kind="app"
             rowKey={`app:${idKey(siteId)}:${idKey(app.id)}`}
             app={app}
-            selected={app.id === selectedApp?.id}
+            selected={isSelectedInSite(siteId, app)}
           />
         );
       }
@@ -412,7 +475,7 @@ export const AppSwitcherContent = (props: AppSwitcherContentProps) => {
                   kind="app"
                   rowKey={`app:${idKey(siteId)}:${idKey(alias.id)}`}
                   app={alias}
-                  selected={alias.id === selectedApp?.id}
+                  selected={isSelectedInSite(siteId, alias)}
                 />
               ))}
             </div>
@@ -430,7 +493,20 @@ export const AppSwitcherContent = (props: AppSwitcherContentProps) => {
       onPointerOut={handleMenuPointerOut}
     >
       {showSearch && (
-        <div className={cn('search-bar')} data-slot="search-bar">
+        <div
+          className={cn('search-bar')}
+          data-slot="search-bar"
+          onFocus={(event) => {
+            if (event.target === searchRef.current) {
+              searchHadFocusRef.current = true;
+            }
+          }}
+          onBlur={(event) => {
+            if (event.target === searchRef.current) {
+              searchHadFocusRef.current = false;
+            }
+          }}
+        >
           <div
             className={s.search}
             role="none"

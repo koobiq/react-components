@@ -164,6 +164,32 @@ describe('sanitizeAppSwitcherSvg', () => {
     expect(rejected).not.toContain('fill=');
     expect(rejected).not.toContain('style=');
   });
+
+  it('should allow colons only inside a complete local paint reference', () => {
+    const sanitized = sanitizeAppSwitcherSvg(
+      '<svg><defs><linearGradient id="brand:paint"><stop offset="0" stop-color="#fff" /></linearGradient></defs>' +
+        '<path d="M0 0" fill="url(#brand:paint)" />' +
+        '<path d="M1 1" style="fill: url(#brand:paint)" />' +
+        '<path d="M2 2" fill="brand:red" />' +
+        '<path d="M3 3" style="stroke: brand:red" />' +
+        '<path d="M4 4" fill="url(https://example.com/a:b)" />' +
+        '<path d="M5 5" fill="url(#a:b) url(#c:d)" /></svg>',
+      document
+    );
+
+    expect(sanitized).not.toBeNull();
+    if (!sanitized) throw new Error('Expected sanitized SVG');
+
+    const parsed = new DOMParser().parseFromString(sanitized, 'image/svg+xml');
+    const paths = parsed.querySelectorAll('path');
+
+    expect(paths[0]?.getAttribute('fill')).toBe('url(#brand:paint)');
+    expect(paths[1]?.getAttribute('style')).toBe('fill: url(#brand:paint);');
+    expect(paths[2]?.hasAttribute('fill')).toBe(false);
+    expect(paths[3]?.hasAttribute('style')).toBe(false);
+    expect(paths[4]?.hasAttribute('fill')).toBe(false);
+    expect(paths[5]?.hasAttribute('fill')).toBe(false);
+  });
 });
 
 describe('safeAppSwitcherUrl', () => {

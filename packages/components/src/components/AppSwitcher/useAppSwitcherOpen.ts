@@ -79,8 +79,7 @@ export const useAppSwitcherOpen = ({
     if (next && isDisabled) return;
 
     if (isControlled) {
-      if (dismissedWhileDisabled) setDismissedWhileDisabled(false);
-      if (next !== isOpenProp) onOpenChangeRef.current?.(next);
+      if (next !== isOpen) onOpenChangeRef.current?.(next);
     } else {
       if (next !== uncontrolledOpenRef.current) {
         uncontrolledOpenRef.current = next;

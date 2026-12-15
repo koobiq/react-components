@@ -92,6 +92,8 @@ export type AppSwitcherControlProps = {
   onClick: MouseEventHandler<FocusableElement>;
   /** Keyboard handler for trigger activation. */
   onKeyDown: KeyboardEventHandler<FocusableElement>;
+  /** Set to the panel's expanded state. */
+  'aria-expanded'?: boolean;
   /** Set when the panel is open. */
   'data-open'?: boolean;
   /** Set when the switcher is disabled. */

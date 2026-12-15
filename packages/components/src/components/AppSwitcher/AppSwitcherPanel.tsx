@@ -90,9 +90,7 @@ export const AppSwitcherPanel = (props: AppSwitcherPanelProps) => {
   const onPlacementChangeRef = useRef(onPlacementChange);
   const lastReportedRef = useRef<string | null>(null);
 
-  useEffect(() => {
-    onPlacementChangeRef.current = onPlacementChange;
-  }, [onPlacementChange]);
+  onPlacementChangeRef.current = onPlacementChange;
 
   const reportPlacement = useCallback(() => {
     if (!isResolved) return;
@@ -139,13 +137,25 @@ export const AppSwitcherPanel = (props: AppSwitcherPanelProps) => {
     doc.addEventListener('scroll', syncGeometry, true);
     view.addEventListener('resize', syncGeometry);
 
+    let intersectionObserver: IntersectionObserver | undefined;
+
+    if (typeof IntersectionObserver !== 'undefined') {
+      intersectionObserver = new IntersectionObserver(syncGeometry, {
+        threshold: [0, 1],
+      });
+
+      if (anchorRef.current) intersectionObserver.observe(anchorRef.current);
+      if (panelRef.current) intersectionObserver.observe(panelRef.current);
+    }
+
     return () => {
       if (frame) view.cancelAnimationFrame(frame);
 
+      intersectionObserver?.disconnect();
       doc.removeEventListener('scroll', syncGeometry, true);
       view.removeEventListener('resize', syncGeometry);
     };
-  }, [panelRef, updatePosition, reportPlacement]);
+  }, [anchorRef, panelRef, updatePosition, reportPlacement]);
 
   const onSideChangeRef = useRef(onSideChange);
 

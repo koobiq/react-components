@@ -136,6 +136,8 @@ export const useAppSwitcherFlyouts = ({
   const groupRef = useRef<AppSwitcherGroupFlyoutOwner | undefined>(undefined);
   const enabledRef = useRef(enabled);
   const onSelectRef = useRef(onSelect);
+  const sitesRef = useRef(sites);
+  const groupedRef = useRef(grouped);
 
   const panelsRef = useRef<PanelsState>({
     site: { element: null },
@@ -150,6 +152,8 @@ export const useAppSwitcherFlyouts = ({
 
   enabledRef.current = enabled;
   onSelectRef.current = onSelect;
+  sitesRef.current = sites;
+  groupedRef.current = grouped;
 
   const trackPanelFocus = useCallback((target: EventTarget | null) => {
     lastFocusedInPanelsRef.current =
@@ -264,7 +268,15 @@ export const useAppSwitcherFlyouts = ({
 
           if (siteRef.current?.anchor !== current.anchor) return;
 
-          applySite({ site: nextSite, anchor, activation: 'hover' });
+          if (!anchor.isConnected) return;
+
+          const freshSite = sitesRef.current.find(
+            (candidate) => candidate.id === nextSite.id
+          );
+
+          if (!freshSite) return;
+
+          applySite({ site: freshSite, anchor, activation: 'hover' });
         }, NESTED_HOVER_SWITCH_DELAY);
 
         pendingRef.current = {
@@ -340,9 +352,32 @@ export const useAppSwitcherFlyouts = ({
 
           if (groupRef.current?.anchor !== current.anchor) return;
 
+          if (!anchor.isConnected) return;
+
+          const currentSiteOwner = siteRef.current;
+
+          if (
+            !currentSiteOwner ||
+            currentSiteOwner.site.id !== siteOwner.site.id
+          ) {
+            return;
+          }
+
+          const freshSite = sitesRef.current.find(
+            (candidate) => candidate.id === siteOwner.site.id
+          );
+
+          if (!freshSite) return;
+
+          const freshApp = groupedRef.current
+            .get(freshSite.id)
+            ?.find((candidate) => candidate.id === nextApp.id);
+
+          if (!freshApp?.aliases?.length) return;
+
           applyGroup({
-            site: siteOwner.site,
-            app: nextApp,
+            site: freshSite,
+            app: freshApp,
             anchor,
             activation: 'hover',
           });
@@ -511,6 +546,54 @@ export const useAppSwitcherFlyouts = ({
         return;
       }
 
+      const sitePanel = panelsRef.current.site.element;
+      const groupPanel = panelsRef.current.group.element;
+
+      const root =
+        currentSite.anchor.closest<HTMLElement>('[data-slot="app-switcher"]') ??
+        sitePanel?.parentElement?.querySelector<HTMLElement>(
+          '[data-slot="app-switcher"]'
+        ) ??
+        groupPanel?.parentElement?.querySelector<HTMLElement>(
+          '[data-slot="app-switcher"]'
+        );
+
+      if (
+        !root?.isConnected ||
+        !currentSite.anchor.isConnected ||
+        !root.contains(currentSite.anchor)
+      ) {
+        const doc = currentSite.anchor.ownerDocument;
+        const active = doc.activeElement;
+
+        const activeIsLost =
+          !active ||
+          active === doc.body ||
+          (active instanceof Node && !active.isConnected);
+
+        const lostOpenerFocus =
+          lastFocusedInPanelsRef.current === currentSite.anchor && activeIsLost;
+
+        const focusInRemovedPanels =
+          active instanceof Node &&
+          (Boolean(sitePanel?.contains(active)) ||
+            Boolean(groupPanel?.contains(active)));
+
+        cancelPending();
+        safeAreaRef.current = { site: null, group: null };
+        lastFocusedInPanelsRef.current = null;
+        commitGroup(undefined);
+        commitSite(undefined);
+
+        if (lostOpenerFocus || focusInRemovedPanels) {
+          const target = root ? (findRootRow(root, () => true) ?? root) : null;
+
+          focusElement(target);
+        }
+
+        return;
+      }
+
       if (freshSite !== currentSite.site) {
         const nextOwner = { ...currentSite, site: freshSite };
 
@@ -573,7 +656,7 @@ export const useAppSwitcherFlyouts = ({
         }
       }
     }
-  }, [enabled, sites, grouped, closeAll, cancelPending, commitGroup]);
+  });
 
   useEffect(() => {
     if (!enabled) return undefined;

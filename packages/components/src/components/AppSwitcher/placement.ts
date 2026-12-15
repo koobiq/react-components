@@ -6,6 +6,76 @@ type Side = AppSwitcherPlacementInfo['side'];
 type Alignment = AppSwitcherPlacementInfo['alignment'];
 
 const CLIPPING_OVERFLOW = new Set(['auto', 'clip', 'hidden', 'scroll']);
+const SCROLLING_OVERFLOW = new Set(['auto', 'overlay', 'scroll']);
+
+const parsePixels = (value: string): number => {
+  const parsed = Number.parseFloat(value);
+
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+};
+
+const getScrollbarSize = (
+  outer: number,
+  inner: number,
+  borderStart: number,
+  borderEnd: number
+): number =>
+  outer > 0
+    ? Math.max(0, Math.round(outer - inner - borderStart - borderEnd))
+    : 0;
+
+const getClippingBounds = (
+  ancestor: Element,
+  style: CSSStyleDeclaration
+): { top: number; right: number; bottom: number; left: number } => {
+  const rect = ancestor.getBoundingClientRect();
+  const borderLeft = parsePixels(style.borderLeftWidth);
+  const borderRight = parsePixels(style.borderRightWidth);
+  const borderTop = parsePixels(style.borderTopWidth);
+  const borderBottom = parsePixels(style.borderBottomWidth);
+
+  const layoutWidth =
+    ancestor instanceof HTMLElement ? ancestor.offsetWidth : 0;
+
+  const layoutHeight =
+    ancestor instanceof HTMLElement ? ancestor.offsetHeight : 0;
+
+  const scaleX = layoutWidth > 0 ? rect.width / layoutWidth : 1;
+  const scaleY = layoutHeight > 0 ? rect.height / layoutHeight : 1;
+  const overflowX = style.overflowX || style.overflow;
+  const overflowY = style.overflowY || style.overflow;
+
+  const verticalScrollbar =
+    ancestor instanceof HTMLElement && SCROLLING_OVERFLOW.has(overflowY)
+      ? getScrollbarSize(
+          layoutWidth,
+          ancestor.clientWidth,
+          borderLeft,
+          borderRight
+        )
+      : 0;
+
+  const horizontalScrollbar =
+    ancestor instanceof HTMLElement && SCROLLING_OVERFLOW.has(overflowX)
+      ? getScrollbarSize(
+          layoutHeight,
+          ancestor.clientHeight,
+          borderTop,
+          borderBottom
+        )
+      : 0;
+
+  const isRtl = style.direction === 'rtl';
+  const inlineStartScrollbar = isRtl ? verticalScrollbar : 0;
+  const inlineEndScrollbar = isRtl ? 0 : verticalScrollbar;
+
+  return {
+    top: rect.top + borderTop * scaleY,
+    right: rect.right - (borderRight + inlineEndScrollbar) * scaleX,
+    bottom: rect.bottom - (borderBottom + horizontalScrollbar) * scaleY,
+    left: rect.left + (borderLeft + inlineStartScrollbar) * scaleX,
+  };
+};
 
 /** Splits a logical placement into a fallback physical side and cross-axis alignment. */
 export const parseAppSwitcherPlacement = (
@@ -62,20 +132,22 @@ const getVisibility = (
 
   while (ancestor && ancestor !== doc.documentElement) {
     const style = view.getComputedStyle(ancestor);
-    const clipX = CLIPPING_OVERFLOW.has(style.overflowX || style.overflow);
-    const clipY = CLIPPING_OVERFLOW.has(style.overflowY || style.overflow);
+    const overflowX = style.overflowX || style.overflow;
+    const overflowY = style.overflowY || style.overflow;
+    const clipX = CLIPPING_OVERFLOW.has(overflowX);
+    const clipY = CLIPPING_OVERFLOW.has(overflowY);
 
     if (clipX || clipY) {
-      const ancestorRect = ancestor.getBoundingClientRect();
+      const clip = getClippingBounds(ancestor, style);
 
       if (clipX) {
-        left = Math.max(left, ancestorRect.left);
-        right = Math.min(right, ancestorRect.right);
+        left = Math.max(left, clip.left);
+        right = Math.min(right, clip.right);
       }
 
       if (clipY) {
-        top = Math.max(top, ancestorRect.top);
-        bottom = Math.min(bottom, ancestorRect.bottom);
+        top = Math.max(top, clip.top);
+        bottom = Math.min(bottom, clip.bottom);
       }
     }
 

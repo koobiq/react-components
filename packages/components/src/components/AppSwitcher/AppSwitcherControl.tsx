@@ -61,8 +61,10 @@ const TooltipOnControl = (
     if (isOpen && !previousIsOpen) {
       // A press closes the tooltip through React Aria's own handler, but an
       // external controlled open has no press: the suppressed overlay prop
-      // closes a hover-opened tooltip that nothing else would dismiss.
+      // closes a hover-opened tooltip that nothing else would dismiss and
+      // clears any stored open request so it cannot resurface after closing.
       setIsSuppressed(true);
+      setTooltipOpen(false);
     }
 
     if (!isOpen && previousIsOpen) {
@@ -132,18 +134,21 @@ const TooltipOnControl = (
           {
             ...triggerProps,
             ...gatedTooltipTrigger,
+            'aria-expanded': triggerProps['aria-expanded'],
             ref: (element: FocusableElement | null) => {
               tooltipRef?.(element);
               triggerProps.ref(element);
             },
             onClick: (event) => {
               setIsSuppressed(true);
+              setTooltipOpen(false);
 
               gatedTooltipTrigger.onClick?.(event);
               triggerProps.onClick?.(event);
             },
             onKeyDown: (event) => {
               setIsSuppressed(true);
+              setTooltipOpen(false);
 
               gatedTooltipTrigger.onKeyDown?.(event);
               triggerProps.onKeyDown?.(event);

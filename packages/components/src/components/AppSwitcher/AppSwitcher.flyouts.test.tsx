@@ -1328,6 +1328,11 @@ describe('AppSwitcher keyboard flyout entry', () => {
 });
 
 describe('AppSwitcher live sites', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
   it('keeps a synthetic group open across immutable refresh, restores focus when it disappears, and emits fresh site data', async () => {
     const user = userEvent.setup();
     const onSelectedSiteChange = vi.fn();
@@ -1700,5 +1705,249 @@ describe('AppSwitcher live sites', () => {
     expect(
       screen.getByRole('menuitem', { name: 'Fresh B app' })
     ).toHaveAttribute('aria-current', 'true');
+  });
+
+  it('closes a site flyout when its opener disappears after a controlled selection change', async () => {
+    const user = userEvent.setup();
+    const applyRef: { current: (() => void) | null } = { current: null };
+
+    const Harness = () => {
+      const [selection, setSelection] = useState({
+        site: siteA as AppSwitcherSite,
+        app: sharedA as AppSwitcherApp,
+      });
+
+      applyRef.current = () => setSelection({ site: siteB, app: sharedB });
+
+      return (
+        <AppSwitcher
+          defaultOpen
+          sites={flyoutSites}
+          selectedSite={selection.site}
+          selectedApp={selection.app}
+          control={control}
+        />
+      );
+    };
+
+    render(<Harness />);
+
+    await user.click(await screen.findByRole('menuitem', { name: 'Site B' }));
+    expect(getSitePanel()).not.toBeNull();
+    expect(getSiteBAppRow()).toBeInTheDocument();
+
+    act(() => applyRef.current?.());
+
+    await waitFor(() => {
+      expect(getSitePanel()).toBeNull();
+    });
+
+    await waitFor(() => {
+      const root = getRootPanel();
+
+      expect(root).not.toBeNull();
+      expect(root).toContainElement(document.activeElement as HTMLElement);
+    });
+  });
+
+  it('closes a site flyout when reducing sites removes its surviving opener', async () => {
+    const { rerender } = render(
+      <AppSwitcher
+        defaultOpen
+        sites={[siteA, siteB]}
+        selectedSite={siteA}
+        control={control}
+      />
+    );
+
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Site B' }));
+
+    expect(getSitePanel()).not.toBeNull();
+
+    rerender(
+      <AppSwitcher
+        defaultOpen
+        sites={[siteB]}
+        selectedSite={siteB}
+        control={control}
+      />
+    );
+
+    await waitFor(() => {
+      expect(getSitePanel()).toBeNull();
+    });
+  });
+
+  it('resolves a queued site switch against refreshed sites when the timer fires', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    stubRects();
+
+    const onSelectedSiteChange = vi.fn();
+
+    const refreshedSiteC: AppSwitcherSite = {
+      ...siteC,
+      apps: [{ id: 'c1', name: 'Remote C refreshed' }],
+    };
+
+    const tree = (currentSites: readonly AppSwitcherSite[]) => (
+      <AppSwitcher
+        defaultOpen
+        sites={currentSites}
+        defaultSelectedSite={siteA}
+        onSelectedSiteChange={onSelectedSiteChange}
+        control={control}
+      />
+    );
+
+    const { rerender } = render(tree(flyoutSites));
+
+    fireEvent.click(getSiteRow());
+
+    const siteBRow = getSiteRow();
+    const siteCRow = screen.getByRole('menuitem', { name: 'Site C' });
+
+    firePointer(siteBRow, 'pointerout', { x: 100, y: 40 });
+    firePointer(document, 'pointermove', { x: 150, y: 40 });
+    firePointer(siteCRow, 'pointerover', { x: 150, y: 40 });
+
+    expect(
+      within(getSitePanel()!).getByRole('menuitem', { name: 'Shared B' })
+    ).toBeInTheDocument();
+
+    rerender(tree([siteA, siteB, refreshedSiteC]));
+
+    act(() => {
+      vi.advanceTimersByTime(50);
+    });
+
+    const refreshedRow = within(getSitePanel()!).getByRole('menuitem', {
+      name: 'Remote C refreshed',
+    });
+
+    expect(refreshedRow).toBeInTheDocument();
+
+    fireEvent.click(refreshedRow);
+
+    expect(onSelectedSiteChange).toHaveBeenCalledWith(refreshedSiteC);
+  });
+
+  it('rejects a queued site switch when its target is removed before the timer fires', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    stubRects();
+
+    const tree = (currentSites: readonly AppSwitcherSite[]) => (
+      <AppSwitcher
+        defaultOpen
+        sites={currentSites}
+        defaultSelectedSite={siteA}
+        control={control}
+      />
+    );
+
+    const { rerender } = render(tree(flyoutSites));
+
+    fireEvent.click(getSiteRow());
+
+    const siteBRow = getSiteRow();
+    const siteCRow = screen.getByRole('menuitem', { name: 'Site C' });
+
+    firePointer(siteBRow, 'pointerout', { x: 100, y: 40 });
+    firePointer(document, 'pointermove', { x: 150, y: 40 });
+    firePointer(siteCRow, 'pointerover', { x: 150, y: 40 });
+
+    rerender(tree([siteA, siteB]));
+
+    act(() => {
+      vi.advanceTimersByTime(50);
+    });
+
+    expect(
+      within(getSitePanel()!).getByRole('menuitem', { name: 'Shared B' })
+    ).toBeInTheDocument();
+
+    expect(
+      within(getSitePanel()!).queryByRole('menuitem', { name: 'Remote C' })
+    ).toBeNull();
+  });
+
+  it('resolves a queued group switch against refreshed groups when the timer fires', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    stubRects();
+
+    const makeGroupSite = (secondGroupAppName: string): AppSwitcherSite => ({
+      id: 'site-g',
+      name: 'Grouped site',
+      apps: [
+        {
+          id: 'group-one',
+          name: 'Group One',
+          aliases: [
+            { id: 'g1a', name: 'One A' },
+            { id: 'g1b', name: 'One B' },
+          ],
+        },
+        {
+          id: 'group-two',
+          name: 'Group Two',
+          aliases: [
+            { id: 'g2a', name: secondGroupAppName },
+            { id: 'g2b', name: 'Two B' },
+          ],
+        },
+      ],
+    });
+
+    const tree = (groupSite: AppSwitcherSite) => (
+      <AppSwitcher
+        defaultOpen
+        sites={[siteA, groupSite]}
+        defaultSelectedSite={siteA}
+        control={control}
+      />
+    );
+
+    const { rerender } = render(tree(makeGroupSite('Old two')));
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Grouped site' }));
+
+    fireEvent.click(
+      within(getSitePanel()!).getByRole('menuitem', { name: 'Group One' })
+    );
+
+    expect(getGroupPanel()).not.toBeNull();
+
+    expect(
+      within(getGroupPanel()!).getByRole('menuitem', { name: 'One A' })
+    ).toBeInTheDocument();
+
+    const groupOneRow = within(getSitePanel()!).getByRole('menuitem', {
+      name: 'Group One',
+    });
+
+    const groupTwoRow = within(getSitePanel()!).getByRole('menuitem', {
+      name: 'Group Two',
+    });
+
+    firePointer(groupOneRow, 'pointerout', { x: 100, y: 40 });
+    firePointer(document, 'pointermove', { x: 150, y: 40 });
+    firePointer(groupTwoRow, 'pointerover', { x: 150, y: 40 });
+
+    expect(
+      within(getGroupPanel()!).getByRole('menuitem', { name: 'One A' })
+    ).toBeInTheDocument();
+
+    rerender(tree(makeGroupSite('Fresh two')));
+
+    act(() => {
+      vi.advanceTimersByTime(50);
+    });
+
+    expect(
+      within(getGroupPanel()!).getByRole('menuitem', { name: 'Fresh two' })
+    ).toBeInTheDocument();
+
+    expect(
+      within(getGroupPanel()!).queryByRole('menuitem', { name: 'Old two' })
+    ).toBeNull();
   });
 });
