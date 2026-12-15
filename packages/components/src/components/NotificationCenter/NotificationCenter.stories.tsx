@@ -27,45 +27,9 @@ export default meta;
 
 type Story = StoryObj<NotificationCenterProps>;
 
-const triggerStyle: CSSProperties = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: 'var(--kbq-size-xxs)',
-  blockSize: 'var(--kbq-size-3xl)',
-  padding: '0 var(--kbq-size-m)',
-  border: '1px solid var(--kbq-line-contrast-less)',
-  borderRadius: 'var(--kbq-size-s)',
-  background: 'var(--kbq-background-card)',
-  color: 'var(--kbq-foreground-contrast)',
-  cursor: 'pointer',
-  font: 'inherit',
-};
-
-// A real effect create/cleanup lifecycle: React StrictMode replays the cleanup
-// and setup on mount, so each live store is created and retired by the effect.
-const useStoryStore = (
-  createStore: () => NotificationCenterStore
-): NotificationCenterStore | null => {
-  const createRef = useRef(createStore);
-  const [store, setStore] = useState<NotificationCenterStore | null>(null);
-
-  useEffect(() => {
-    const instance = createRef.current();
-
-    setStore(instance);
-
-    return () => {
-      instance.dispose();
-      setStore(null);
-    };
-  }, []);
-
-  return store;
-};
-
 export const Base: Story = {
   render: function Render(args) {
-    const store = useStoryStore(() =>
+    const createStoreRef = useRef(() =>
       createNotificationCenterStore({
         initialItems: [
           {
@@ -88,6 +52,19 @@ export const Base: Story = {
         onDelete: (event) => console.info('Deleted:', event.type, event.items),
       })
     );
+
+    const [store, setStore] = useState<NotificationCenterStore | null>(null);
+
+    useEffect(() => {
+      const instance = createStoreRef.current();
+
+      setStore(instance);
+
+      return () => {
+        instance.dispose();
+        setStore(null);
+      };
+    }, []);
 
     if (!store) {
       return <></>;
@@ -155,7 +132,7 @@ export const Inline: Story = {
     preventToastProvider: true,
   },
   render: function Render(args) {
-    const store = useStoryStore(() =>
+    const createStoreRef = useRef(() =>
       createNotificationCenterStore({
         initialItems: [
           {
@@ -177,6 +154,19 @@ export const Inline: Story = {
       })
     );
 
+    const [store, setStore] = useState<NotificationCenterStore | null>(null);
+
+    useEffect(() => {
+      const instance = createStoreRef.current();
+
+      setStore(instance);
+
+      return () => {
+        instance.dispose();
+        setStore(null);
+      };
+    }, []);
+
     if (!store) {
       return <></>;
     }
@@ -187,7 +177,7 @@ export const Inline: Story = {
 
 export const CustomContent: Story = {
   render: function Render(args) {
-    const store = useStoryStore(() =>
+    const createStoreRef = useRef(() =>
       createNotificationCenterStore({
         initialItems: [
           {
@@ -224,6 +214,33 @@ export const CustomContent: Story = {
       })
     );
 
+    const [store, setStore] = useState<NotificationCenterStore | null>(null);
+
+    useEffect(() => {
+      const instance = createStoreRef.current();
+
+      setStore(instance);
+
+      return () => {
+        instance.dispose();
+        setStore(null);
+      };
+    }, []);
+
+    const triggerStyle: CSSProperties = {
+      display: 'inline-flex',
+      alignItems: 'center',
+      gap: 'var(--kbq-size-xxs)',
+      blockSize: 'var(--kbq-size-3xl)',
+      padding: '0 var(--kbq-size-m)',
+      border: '1px solid var(--kbq-line-contrast-less)',
+      borderRadius: 'var(--kbq-size-s)',
+      background: 'var(--kbq-background-card)',
+      color: 'var(--kbq-foreground-contrast)',
+      cursor: 'pointer',
+      font: 'inherit',
+    };
+
     if (!store) {
       return <></>;
     }
@@ -247,7 +264,7 @@ export const CustomContent: Story = {
 
 export const LocaleAndTimeZone: Story = {
   render: function Render(args) {
-    const store = useStoryStore(() =>
+    const createStoreRef = useRef(() =>
       createNotificationCenterStore({
         initialItems: [
           {
@@ -260,6 +277,19 @@ export const LocaleAndTimeZone: Story = {
         ],
       })
     );
+
+    const [store, setStore] = useState<NotificationCenterStore | null>(null);
+
+    useEffect(() => {
+      const instance = createStoreRef.current();
+
+      setStore(instance);
+
+      return () => {
+        instance.dispose();
+        setStore(null);
+      };
+    }, []);
 
     if (!store) {
       return <></>;
@@ -298,7 +328,7 @@ export const Pagination: Story = {
     const pageRef = useRef(1);
     const requestRef = useRef(0);
 
-    const store = useStoryStore(() => {
+    const createStoreRef = useRef(() => {
       const instance = createNotificationCenterStore({
         initialItems: Array.from({ length: 12 }, (_, index) => ({
           id: `page-1-${index}`,
@@ -340,6 +370,19 @@ export const Pagination: Story = {
       return instance;
     });
 
+    const [store, setStore] = useState<NotificationCenterStore | null>(null);
+
+    useEffect(() => {
+      const instance = createStoreRef.current();
+
+      setStore(instance);
+
+      return () => {
+        instance.dispose();
+        setStore(null);
+      };
+    }, []);
+
     if (!store) {
       return <></>;
     }
@@ -380,17 +423,9 @@ export const Pagination: Story = {
   },
 };
 
-const StoreSummary = ({ store }: { store: NotificationCenterStore }) => {
-  const snapshot = useNotificationCenter(store);
-
-  return (
-    <Badge variant="fade-theme">Unread: {snapshot.unreadCount || '0'}</Badge>
-  );
-};
-
 export const IndependentStores: Story = {
   render: function Render() {
-    const leftStore = useStoryStore(() =>
+    const createLeftStoreRef = useRef(() =>
       createNotificationCenterStore({
         initialItems: [
           {
@@ -402,7 +437,7 @@ export const IndependentStores: Story = {
       })
     );
 
-    const rightStore = useStoryStore(() =>
+    const createRightStoreRef = useRef(() =>
       createNotificationCenterStore({
         initialItems: [
           {
@@ -415,9 +450,41 @@ export const IndependentStores: Story = {
       })
     );
 
+    const [leftStore, setLeftStore] = useState<NotificationCenterStore | null>(
+      null
+    );
+
+    const [rightStore, setRightStore] =
+      useState<NotificationCenterStore | null>(null);
+
+    useEffect(() => {
+      const leftInstance = createLeftStoreRef.current();
+      const rightInstance = createRightStoreRef.current();
+
+      setLeftStore(leftInstance);
+      setRightStore(rightInstance);
+
+      return () => {
+        leftInstance.dispose();
+        rightInstance.dispose();
+        setLeftStore(null);
+        setRightStore(null);
+      };
+    }, []);
+
     if (!leftStore || !rightStore) {
       return <></>;
     }
+
+    const StoreSummary = ({ store }: { store: NotificationCenterStore }) => {
+      const snapshot = useNotificationCenter(store);
+
+      return (
+        <Badge variant="fade-theme">
+          Unread: {snapshot.unreadCount || '0'}
+        </Badge>
+      );
+    };
 
     return (
       <FlexBox gap="xl" alignItems="flex-start" wrap="wrap">

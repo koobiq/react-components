@@ -256,6 +256,41 @@ describe('NotificationCenter toast integration', () => {
     });
   });
 
+  it('marks an entry read again when a visible toast becomes unread after replacement', async () => {
+    const onRead = vi.fn();
+
+    render(<ToastProvider />);
+
+    const store = createNotificationCenterStore({ onRead });
+
+    act(() => {
+      store.push({ id: 'reopened', date: DATE, title: 'Reopened toast' });
+    });
+
+    const toastElement = screen.getByRole('alertdialog');
+
+    await user.click(toastElement);
+    expect(onRead).toHaveBeenCalledTimes(1);
+    expect(store.getSnapshot().items[0]?.read).toBe(true);
+
+    act(() => {
+      store.replaceItems([
+        { id: 'reopened', date: DATE, title: 'Reopened toast', read: false },
+      ]);
+    });
+
+    expect(store.getSnapshot().items[0]?.read).toBe(false);
+    expect(screen.getByRole('alertdialog')).toBe(toastElement);
+
+    await user.click(toastElement);
+    expect(onRead).toHaveBeenCalledTimes(2);
+    expect(store.getSnapshot().items[0]?.read).toBe(true);
+
+    act(() => {
+      store.dispose();
+    });
+  });
+
   it('marks the entry read once when clicking or keyboard-activating a Koobiq Button in toast actions', async () => {
     const onRead = vi.fn();
 
@@ -323,6 +358,10 @@ describe('NotificationCenter toast integration', () => {
 
     act(() => dismiss.focus());
     await user.keyboard(' ');
+
+    act(() => {
+      vi.advanceTimersByTime(0);
+    });
 
     expect(onRead).toHaveBeenCalledTimes(1);
     expect(store.getSnapshot().items[0]?.read).toBe(true);

@@ -40,6 +40,45 @@ describe('NotificationCenter inline panel', () => {
     vi.restoreAllMocks();
   });
 
+  it('filters overlay-only props out of the inline panel DOM', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const store = createNotificationCenterStore();
+    const boundaryRef = createRef<HTMLDivElement>();
+
+    renderPanel(store, 'en-US', {
+      isOpen: true,
+      defaultOpen: true,
+      onOpenChange: () => {},
+      isDisabled: true,
+      placement: 'start',
+      onPlacementChange: () => {},
+      offset: 12,
+      popoverMode: true,
+      stickToWindow: 'top',
+      boundaryRef,
+      portalContainer: document.body,
+      scrollContainerRefs: [boundaryRef],
+    });
+
+    const panel = screen.getByRole('dialog');
+
+    for (const attribute of [
+      'isopen',
+      'defaultopen',
+      'isdisabled',
+      'placement',
+      'offset',
+      'popovermode',
+      'sticktowindow',
+    ]) {
+      expect(panel.hasAttribute(attribute)).toBe(false);
+    }
+
+    expect(error).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it('renders and localizes the inline panel without moving focus', () => {
     const store = createNotificationCenterStore({
       initialItems: [{ id: 'n1', date: DATE, title: 'First' }],
@@ -587,6 +626,41 @@ describe('NotificationCenter inline panel', () => {
     expect(store.getSnapshot().items).toHaveLength(0);
   });
 
+  it('lets a keyboard-activated row action run before marking the row read', async () => {
+    const user = userEvent.setup({ delay: 0 });
+    const onRead = vi.fn();
+    const onAction = vi.fn();
+
+    const store = createNotificationCenterStore({
+      initialItems: [
+        {
+          id: 'n1',
+          date: DATE,
+          title: 'Conditional action',
+          actions: ({ read }) =>
+            read ? null : (
+              <button type="button" onClick={onAction}>
+                Review
+              </button>
+            ),
+        },
+      ],
+      onRead,
+    });
+
+    renderPanel(store);
+
+    const action = screen.getByRole('button', { name: 'Review' });
+
+    act(() => action.focus());
+    await user.keyboard(' ');
+
+    expect(onAction).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(onRead).toHaveBeenCalledTimes(1));
+    expect(store.getSnapshot().items[0]?.read).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Review' })).toBeNull();
+  });
+
   it('resets row dwell tracking when a row is marked read and refreshed back to unread', () => {
     const onRead = vi.fn();
 
@@ -618,6 +692,46 @@ describe('NotificationCenter inline panel', () => {
 
     expect(onRead).toHaveBeenCalledTimes(1);
     expect(store.getSnapshot().items[0]?.read).toBe(false);
+  });
+
+  it('does not carry row dwell time across a store switch', () => {
+    const onReadA = vi.fn();
+    const onReadB = vi.fn();
+
+    const storeA = createNotificationCenterStore({
+      initialItems: [{ id: 'shared', date: DATE, title: 'Store A' }],
+      onRead: onReadA,
+    });
+
+    const storeB = createNotificationCenterStore({
+      initialItems: [{ id: 'shared', date: DATE, title: 'Store B' }],
+      onRead: onReadB,
+    });
+
+    const view = (store: typeof storeA) => (
+      <Provider locale="en-US">
+        <NotificationCenter store={store} timeZone="UTC" />
+      </Provider>
+    );
+
+    const { rerender } = render(view(storeA));
+    const row = screen.getByTestId('kbq-notification-item');
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1000);
+
+    fireEvent.pointerEnter(row, { pointerType: 'mouse' });
+    now.mockReturnValue(1700);
+
+    rerender(view(storeB));
+
+    const nextRow = screen.getByTestId('kbq-notification-item');
+
+    expect(nextRow).toBe(row);
+
+    fireEvent.pointerLeave(nextRow, { pointerType: 'mouse' });
+
+    expect(onReadA).not.toHaveBeenCalled();
+    expect(onReadB).not.toHaveBeenCalled();
+    expect(storeB.getSnapshot().items[0]?.read).toBe(false);
   });
 
   it('marks an unread row read after dwelling for more than 500 ms', () => {

@@ -537,6 +537,43 @@ describe('useNotificationPagination', () => {
     expect(onNextPage).toHaveBeenCalledTimes(2);
   });
 
+  it('does not request again when a read update lands between retry and measurement', () => {
+    const onNextPage = vi.fn();
+
+    const store = createStore({
+      initialItems: [{ id: 'n1', date: DATE, title: 'First' }],
+      onNextPage,
+    });
+
+    store.setLoadMoreErrorMode(true);
+
+    render(
+      <Provider locale="en-US">
+        <NotificationCenter store={store} timeZone="UTC" />
+      </Provider>
+    );
+
+    const list = screen.getByTestId('kbq-notification-center-container');
+    setGeometry(list, SHORT_LIST);
+    flushFrames();
+    expect(onNextPage).not.toHaveBeenCalled();
+
+    act(() => {
+      fireEvent.click(
+        screen.getByTestId('kbq-notification-center-load-more-retry-button')
+      );
+
+      fireEvent.scroll(list);
+    });
+
+    expect(onNextPage).toHaveBeenCalledTimes(1);
+
+    act(() => store.markRead('n1'));
+    flushFrames();
+
+    expect(onNextPage).toHaveBeenCalledTimes(1);
+  });
+
   it('reveals fresh bottom footer flags on the list only and respects reduced motion', () => {
     const scrollTo = vi.fn();
 

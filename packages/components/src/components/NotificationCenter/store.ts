@@ -244,8 +244,9 @@ export function createStore(
           return;
         }
 
+        // Keep the handle so a keyboard read deferred until after the action
+        // that closed its toast can still mark the live entry read.
         record.toastKey = null;
-        record.toastHandle = null;
       },
     });
 

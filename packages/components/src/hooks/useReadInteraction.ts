@@ -25,13 +25,21 @@ const isKeyboardActivatable = (target: EventTarget): boolean =>
   target.closest(KEYBOARD_ACTIVATION_SELECTOR) !== null &&
   target.closest('input, textarea, select') === null;
 
+type PendingKeyboardRead = {
+  key: string;
+  read: () => void;
+  timer: ReturnType<typeof setTimeout> | null;
+  cancel: () => void;
+};
+
 /**
  * Marks an element as read on click or when the user dwells on it for more
  * than 500 ms. Hover and focus-within are tracked independently; the dwell is
  * measured from the start of the last channel still active when both leave.
  * Click, keydown and keyup are observed in capture so React Aria `usePress`
  * descendants that stop bubble propagation (or skip DOM click for keyboard)
- * still count; keydown runs before its document-capture keyup action handler.
+ * still count. Keyboard reads are deferred until after the activation event so
+ * an action that hides itself once read can still run.
  */
 export function useReadInteraction(
   onRead?: () => void,
@@ -50,14 +58,11 @@ export function useReadInteraction(
   const ignoreSelectorRef = useMutableRef(ignoreSelector);
   const pointerStartedAt = useRef<number | undefined>(undefined);
   const focusStartedAt = useRef<number | undefined>(undefined);
-  const keyboardClickRef = useRef(false);
+  const pendingKeyboardReadRef = useRef<PendingKeyboardRead | null>(null);
 
   useEffect(() => {
-    if (!onRead) {
-      pointerStartedAt.current = undefined;
-      focusStartedAt.current = undefined;
-      keyboardClickRef.current = false;
-    }
+    pointerStartedAt.current = undefined;
+    focusStartedAt.current = undefined;
   }, [onRead]);
 
   if (!onRead) {
@@ -102,12 +107,70 @@ export function useReadInteraction(
     }
   };
 
+  const createPendingKeyboardRead = (
+    key: string,
+    read: () => void
+  ): PendingKeyboardRead => {
+    const pending: PendingKeyboardRead = {
+      key,
+      read,
+      timer: null,
+      cancel: () => {
+        if (pending.timer !== null) {
+          clearTimeout(pending.timer);
+          pending.timer = null;
+        }
+
+        if (pendingKeyboardReadRef.current === pending) {
+          pendingKeyboardReadRef.current = null;
+        }
+      },
+    };
+
+    return pending;
+  };
+
+  const scheduleKeyboardRead = (pending: PendingKeyboardRead) => {
+    if (pending.timer !== null) {
+      return;
+    }
+
+    pending.timer = setTimeout(() => {
+      pending.timer = null;
+
+      if (pendingKeyboardReadRef.current !== pending) {
+        return;
+      }
+
+      pendingKeyboardReadRef.current = null;
+      pending.read();
+    }, 0);
+  };
+
+  const replacePendingKeyboardRead = (
+    pending: PendingKeyboardRead
+  ): PendingKeyboardRead => {
+    pendingKeyboardReadRef.current?.cancel();
+    pendingKeyboardReadRef.current = pending;
+
+    return pending;
+  };
+
   return {
     onClickCapture: (event) => {
-      if (!isIgnoredControl(event.target, ignoreSelectorRef.current)) {
-        keyboardClickRef.current = event.detail === 0;
-        onReadRef.current?.();
+      if (isIgnoredControl(event.target, ignoreSelectorRef.current)) {
+        return;
       }
+
+      const pending = pendingKeyboardReadRef.current;
+
+      if (pending) {
+        scheduleKeyboardRead(pending);
+
+        return;
+      }
+
+      onReadRef.current?.();
     },
     onKeyDownCapture: (event) => {
       if (
@@ -119,7 +182,61 @@ export function useReadInteraction(
         return;
       }
 
-      onReadRef.current?.();
+      const read = onReadRef.current;
+
+      if (!read) {
+        return;
+      }
+
+      const view = event.currentTarget.ownerDocument?.defaultView;
+
+      if (!view) {
+        return;
+      }
+
+      const key = event.key;
+
+      const pending = replacePendingKeyboardRead(
+        createPendingKeyboardRead(key, read)
+      );
+
+      const removeListeners = () => {
+        view.removeEventListener('keyup', onKeyUp, true);
+        view.removeEventListener('blur', onBlur);
+      };
+
+      const cancel = pending.cancel;
+
+      pending.cancel = () => {
+        removeListeners();
+        cancel();
+      };
+
+      const onKeyUp = (upEvent: KeyboardEvent) => {
+        if (upEvent.key !== key) {
+          return;
+        }
+
+        removeListeners();
+
+        if (
+          upEvent.target &&
+          isIgnoredControl(upEvent.target, ignoreSelectorRef.current)
+        ) {
+          pending.cancel();
+
+          return;
+        }
+
+        scheduleKeyboardRead(pending);
+      };
+
+      const onBlur = () => {
+        pending.cancel();
+      };
+
+      view.addEventListener('keyup', onKeyUp, true);
+      view.addEventListener('blur', onBlur);
     },
     onKeyUpCapture: (event) => {
       if (event.key !== 'Enter' && event.key !== ' ') {
@@ -130,15 +247,25 @@ export function useReadInteraction(
         return;
       }
 
-      if (keyboardClickRef.current) {
-        keyboardClickRef.current = false;
-
+      if (pendingKeyboardReadRef.current) {
         return;
       }
 
-      if (isKeyboardActivatable(event.target)) {
-        onReadRef.current?.();
+      if (!isKeyboardActivatable(event.target)) {
+        return;
       }
+
+      const read = onReadRef.current;
+
+      if (!read) {
+        return;
+      }
+
+      const pending = replacePendingKeyboardRead(
+        createPendingKeyboardRead(event.key, read)
+      );
+
+      scheduleKeyboardRead(pending);
     },
     onPointerEnter: (event) => {
       if (event.pointerType === 'touch') {

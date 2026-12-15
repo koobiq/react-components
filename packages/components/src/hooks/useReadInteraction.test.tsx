@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -171,7 +173,7 @@ describe('useReadInteraction', () => {
     expect(onRead).not.toHaveBeenCalled();
   });
 
-  it('resets keyboard deduplication when the read observer is disabled and re-enabled', () => {
+  it('resets keyboard state when the read observer is disabled and re-enabled', () => {
     const onRead = vi.fn();
     const view = render(<TestHost onRead={onRead} />);
     const first = screen.getByTestId('first');
@@ -184,26 +186,98 @@ describe('useReadInteraction', () => {
     view.rerender(<TestHost onRead={onRead} />);
 
     fireEvent.keyUp(first, { key: 'Enter' });
+
+    act(() => {
+      vi.runAllTimers();
+    });
+
     expect(onRead).toHaveBeenCalledTimes(1);
   });
 
-  it('marks as read on keydown before a keyup action can run', () => {
+  it('defers a keyboard read until after an unread-only action runs', () => {
     const events: string[] = [];
 
-    render(
-      <TestHost
-        onRead={() => {
-          events.push('read');
-        }}
-      />
-    );
+    function ConditionalHost() {
+      const [read, setRead] = useState(false);
 
+      const readProps = useReadInteraction(
+        read
+          ? undefined
+          : () => {
+              setRead(true);
+              events.push('read');
+            }
+      );
+
+      return (
+        <div data-testid="host" {...readProps}>
+          {!read && (
+            <button
+              data-testid="action"
+              type="button"
+              onClick={() => events.push('action')}
+            >
+              Review
+            </button>
+          )}
+        </div>
+      );
+    }
+
+    render(<ConditionalHost />);
+
+    const action = screen.getByTestId('action');
+
+    fireEvent.keyDown(action, { key: ' ' });
+    expect(events).toEqual([]);
+    expect(action).toBeInTheDocument();
+
+    fireEvent.keyUp(action, { key: ' ' });
+    fireEvent.click(action, { detail: 0 });
+    expect(events).toEqual(['action']);
+
+    act(() => {
+      vi.runAllTimers();
+    });
+
+    expect(events).toEqual(['action', 'read']);
+    expect(screen.queryByTestId('action')).not.toBeInTheDocument();
+  });
+
+  it('marks as read after keyup when the activation produces no click', () => {
+    const onRead = vi.fn();
+
+    render(<TestHost onRead={onRead} />);
     const first = screen.getByTestId('first');
 
     fireEvent.keyDown(first, { key: ' ' });
-    events.push('action');
+    fireEvent.keyUp(first, { key: ' ' });
+    expect(onRead).not.toHaveBeenCalled();
 
-    expect(events).toEqual(['read', 'action']);
+    act(() => {
+      vi.runAllTimers();
+    });
+
+    expect(onRead).toHaveBeenCalledTimes(1);
+  });
+
+  it('resets dwell timestamps when the read callback changes', () => {
+    const firstRead = vi.fn();
+    const secondRead = vi.fn();
+    const view = render(<TestHost onRead={firstRead} />);
+    const host = screen.getByTestId('host');
+
+    fireEvent.pointerEnter(host, { pointerType: 'mouse' });
+
+    act(() => {
+      vi.advanceTimersByTime(600);
+    });
+
+    view.rerender(<TestHost onRead={secondRead} />);
+
+    fireEvent.pointerLeave(host, { pointerType: 'mouse' });
+    expect(firstRead).not.toHaveBeenCalled();
+    expect(secondRead).not.toHaveBeenCalled();
   });
 
   it('resets dwell timestamps when the read observer is disabled and re-enabled', () => {

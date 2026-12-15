@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useRef } from 'react';
+import { useCallback } from 'react';
 
 import {
   clsx,
@@ -60,14 +60,8 @@ export function Toast({
 
   const toastRef = useMultiRef([domRef, ref]);
   const onRead = getToastReadHandler(props.toast.content);
-  const hasRead = useRef(false);
 
   const readToast = useCallback(() => {
-    if (hasRead.current) {
-      return;
-    }
-
-    hasRead.current = true;
     onRead?.();
   }, [onRead]);
 

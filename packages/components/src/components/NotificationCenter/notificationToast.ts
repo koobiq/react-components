@@ -18,8 +18,6 @@ const notificationToastBridge: NotificationToastBridge = {
       return null;
     }
 
-    let read = false;
-
     const hasCustomIcon =
       item.icon !== undefined && item.icon !== true && item.icon !== false;
 
@@ -47,14 +45,7 @@ const notificationToastBridge: NotificationToastBridge = {
       onClose,
     };
 
-    return addReadableToast(content, () => {
-      if (read) {
-        return;
-      }
-
-      read = true;
-      onRead();
-    });
+    return addReadableToast(content, onRead);
   },
   close(key) {
     toast.close(key);

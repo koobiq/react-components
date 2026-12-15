@@ -274,6 +274,9 @@ export const resolveNotificationPlacement = ({
 const isFixedContainingBlock = (style: CSSStyleDeclaration): boolean => {
   if (
     (style.transform && style.transform !== 'none') ||
+    (style.translate && style.translate !== 'none') ||
+    (style.rotate && style.rotate !== 'none') ||
+    (style.scale && style.scale !== 'none') ||
     (style.perspective && style.perspective !== 'none') ||
     (style.filter && style.filter !== 'none') ||
     (style.backdropFilter && style.backdropFilter !== 'none')
@@ -285,7 +288,15 @@ const isFixedContainingBlock = (style: CSSStyleDeclaration): boolean => {
     style.willChange
       .split(',')
       .some((value) =>
-        ['transform', 'perspective', 'filter'].includes(value.trim())
+        [
+          'transform',
+          'translate',
+          'rotate',
+          'scale',
+          'perspective',
+          'filter',
+          'backdrop-filter',
+        ].includes(value.trim())
       )
   ) {
     return true;

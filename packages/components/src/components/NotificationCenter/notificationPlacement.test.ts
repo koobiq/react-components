@@ -520,6 +520,48 @@ describe('getFixedContainingBlockOrigin', () => {
     });
   });
 
+  it('treats individual transform properties as fixed containing blocks', () => {
+    const host = document.createElement('div');
+    const panel = document.createElement('div');
+
+    host.append(panel);
+    document.body.append(host);
+
+    vi.spyOn(host, 'getBoundingClientRect').mockReturnValue({
+      x: 80,
+      y: 10,
+      left: 80,
+      top: 10,
+      right: 680,
+      bottom: 410,
+      width: 600,
+      height: 400,
+      toJSON: () => ({}),
+    });
+
+    for (const [property, value] of [
+      ['translate', '80px 0'],
+      ['rotate', '45deg'],
+      ['scale', '2'],
+    ] as const) {
+      host.style[property] = value;
+
+      expect(getFixedContainingBlockOrigin(panel)).toEqual({
+        left: 80,
+        top: 10,
+      });
+
+      host.style[property] = '';
+    }
+
+    host.style.willChange = 'translate';
+
+    expect(getFixedContainingBlockOrigin(panel)).toEqual({
+      left: 80,
+      top: 10,
+    });
+  });
+
   it('inspects body and root when they establish the fixed containing block', () => {
     const panel = document.createElement('div');
 

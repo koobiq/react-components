@@ -96,6 +96,21 @@ export const NotificationCenterPanel = forwardRef<
     className,
     style,
     'data-testid': testId,
+    /* eslint-disable @typescript-eslint/no-unused-vars -- overlay-only props are stripped from the inline DOM */
+    control: _control,
+    isOpen: _isOpen,
+    defaultOpen: _defaultOpen,
+    onOpenChange: _onOpenChange,
+    isDisabled: _isDisabled,
+    placement: _placement,
+    onPlacementChange: _onPlacementChange,
+    offset: _offset,
+    popoverMode: _popoverMode,
+    stickToWindow: _stickToWindow,
+    boundaryRef: _boundaryRef,
+    portalContainer: _portalContainer,
+    scrollContainerRefs: _scrollContainerRefs,
+    /* eslint-enable @typescript-eslint/no-unused-vars */
     ...other
   } = props;
 

@@ -73,6 +73,33 @@ const hasOnlyReadChanged = (
   previous.content === next.content &&
   previous.actions === next.actions;
 
+const hasOnlyReadChanges = (
+  previous: readonly NotificationCenterEntry[],
+  next: readonly NotificationCenterEntry[]
+): boolean =>
+  previous.length === next.length &&
+  next.every((entry, index) => {
+    const before = previous[index];
+
+    return (
+      before !== undefined &&
+      (before === entry || hasOnlyReadChanged(before, entry))
+    );
+  });
+
+const isSameClaimedSnapshot = (
+  claimed: NotificationCenterSnapshot,
+  current: NotificationCenterSnapshot
+): boolean =>
+  claimed === current ||
+  (hasOnlyReadChanges(claimed.items, current.items) &&
+    claimed.silentMode === current.silentMode &&
+    claimed.loadingMode === current.loadingMode &&
+    claimed.errorMode === current.errorMode &&
+    claimed.loadingMore === current.loadingMore &&
+    claimed.loadMoreErrorMode === current.loadMoreErrorMode &&
+    claimed.hasMore === current.hasMore);
+
 // Reading or toggling silent mode publishes a new snapshot without advancing
 // the page; only item/loading progress or an eligibility-restoring flag change re-arms.
 const hasPaginationProgress = (
@@ -83,18 +110,11 @@ const hasPaginationProgress = (
     return true;
   }
 
-  if (previous.items !== next.items) {
-    const readOnlyChange =
-      previous.items.length === next.items.length &&
-      next.items.every((entry, index) => {
-        const before = previous.items[index];
-
-        return before !== undefined && hasOnlyReadChanged(before, entry);
-      });
-
-    if (!readOnlyChange) {
-      return true;
-    }
+  if (
+    previous.items !== next.items &&
+    !hasOnlyReadChanges(previous.items, next.items)
+  ) {
+    return true;
   }
 
   return (
@@ -155,14 +175,14 @@ export function useNotificationPagination({
     handledSnapshotRef.current = currentSnapshot;
 
     // Bottom retry already requested this page while clearing the error. Only
-    // the exact clearing snapshot is claimed: a later snapshot committed in
-    // the same frame (e.g. a synchronously settled short page) must re-arm.
+    // the clearing snapshot and read-only updates of it are claimed: a later
+    // snapshot with pagination progress must re-arm.
     if (claimedSnapshotRef.current !== null) {
       const claimedSnapshot = claimedSnapshotRef.current;
 
       claimedSnapshotRef.current = null;
 
-      if (currentSnapshot === claimedSnapshot) {
+      if (isSameClaimedSnapshot(claimedSnapshot, currentSnapshot)) {
         return;
       }
     }
