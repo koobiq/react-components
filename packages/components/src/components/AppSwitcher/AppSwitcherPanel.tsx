@@ -134,9 +134,19 @@ export const AppSwitcherPanel = (props: AppSwitcherPanelProps) => {
 
     // A CSS transform moves the anchor without scroll, resize, or React
     // renders, so track its rect every frame while the panel is open.
-    const readAnchorRect = () => anchorRef.current?.getBoundingClientRect();
+    const readAnchorGeometry = () => {
+      const anchor = anchorRef.current;
 
-    let anchorRect = readAnchorRect();
+      if (!anchor) return null;
+
+      return {
+        rect: anchor.getBoundingClientRect(),
+        offsetLeft: anchor instanceof HTMLElement ? anchor.offsetLeft : 0,
+        offsetTop: anchor instanceof HTMLElement ? anchor.offsetTop : 0,
+      };
+    };
+
+    let anchorGeometry = readAnchorGeometry();
     let trackingFrame = 0;
     let isDisposed = false;
 
@@ -148,24 +158,38 @@ export const AppSwitcherPanel = (props: AppSwitcherPanelProps) => {
 
         if (isDisposed) return;
 
-        const nextRect = readAnchorRect();
+        const nextGeometry = readAnchorGeometry();
 
-        if (
-          nextRect &&
-          (!anchorRect ||
-            nextRect.top !== anchorRect.top ||
-            nextRect.left !== anchorRect.left ||
-            nextRect.width !== anchorRect.width ||
-            nextRect.height !== anchorRect.height)
-        ) {
-          anchorRect = nextRect;
+        if (nextGeometry) {
+          const previousRect = anchorGeometry?.rect;
 
-          if (frame) {
-            view.cancelAnimationFrame(frame);
-            frame = 0;
+          const rectChanged =
+            !previousRect ||
+            nextGeometry.rect.top !== previousRect.top ||
+            nextGeometry.rect.left !== previousRect.left ||
+            nextGeometry.rect.width !== previousRect.width ||
+            nextGeometry.rect.height !== previousRect.height;
+
+          if (rectChanged) {
+            const layoutChanged =
+              anchorGeometry !== null &&
+              (nextGeometry.offsetLeft !== anchorGeometry.offsetLeft ||
+                nextGeometry.offsetTop !== anchorGeometry.offsetTop);
+
+            anchorGeometry = nextGeometry;
+
+            // Ignore layout shifts inside the offset parent (such as a font
+            // swap moving an inline trigger); transforms, ancestor moves, and
+            // scrolls still reposition the panel.
+            if (!layoutChanged) {
+              if (frame) {
+                view.cancelAnimationFrame(frame);
+                frame = 0;
+              }
+
+              updatePosition();
+            }
           }
-
-          updatePosition();
         }
 
         trackAnchor();
