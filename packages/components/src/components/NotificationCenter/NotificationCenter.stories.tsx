@@ -104,13 +104,15 @@ export const Base: Story = {
                 {...controlProps}
                 variant="fade-contrast-filled"
                 startIcon={<IconBell16 />}
+                endIcon={
+                  state.unreadCount ? (
+                    <Badge size="compact" variant="error">
+                      {state.unreadCount}
+                    </Badge>
+                  ) : undefined
+                }
               >
                 Notifications
-                {state.unreadCount ? (
-                  <Badge size="compact" variant="error">
-                    {state.unreadCount}
-                  </Badge>
-                ) : null}
               </Button>
             )}
           />
