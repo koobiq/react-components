@@ -39,6 +39,8 @@ import { useNotificationCenter } from './useNotificationCenter';
 import { useNotificationGroups } from './useNotificationGroups';
 import { useNotificationPagination } from './useNotificationPagination';
 
+const { hideVisually, nativeScrollbar } = utilClasses;
+
 type PanelStyle = CSSProperties & {
   '--kbq-notification-center-popover-height'?: string;
 };
@@ -303,7 +305,7 @@ export const NotificationCenterPanel = forwardRef<
       />
 
       <div
-        className={utilClasses.hideVisually}
+        className={hideVisually}
         data-testid="kbq-notification-center-status"
         role="status"
         aria-live="polite"
@@ -313,7 +315,7 @@ export const NotificationCenterPanel = forwardRef<
 
       <div
         ref={listRef}
-        className={s.list}
+        className={clsx(s.list, nativeScrollbar)}
         data-testid="kbq-notification-center-container"
         tabIndex={-1}
         onScroll={onScroll}

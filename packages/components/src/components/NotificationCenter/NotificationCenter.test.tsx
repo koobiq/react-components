@@ -15,6 +15,7 @@ import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { utilClasses } from '../../styles/utility';
 import { Button } from '../Button';
 import { Provider } from '../Provider';
 
@@ -114,6 +115,11 @@ describe('NotificationCenter inline panel', () => {
     expect(dialog).toHaveAccessibleName('Уведомления');
     expect(ref.current).toBe(dialog);
     expect(dialog).toHaveClass('custom-panel');
+    expect(screen.queryByRole('separator')).toBeNull();
+
+    expect(screen.getByTestId('kbq-notification-center-container')).toHaveClass(
+      utilClasses.nativeScrollbar
+    );
 
     expect(
       screen.getByTestId('kbq-notification-center-silent-mode-toggle')

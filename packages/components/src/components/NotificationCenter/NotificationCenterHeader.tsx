@@ -122,11 +122,13 @@ export const NotificationCenterHeader = ({
               {strings.removeAll}
             </Tooltip>
 
-            <Divider
-              orientation="vertical"
-              disablePaddings
-              className={s.toolbarDivider}
-            />
+            {onClose && (
+              <Divider
+                orientation="vertical"
+                disablePaddings
+                className={s.toolbarDivider}
+              />
+            )}
           </>
         )}
 
