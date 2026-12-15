@@ -1,6 +1,6 @@
 {
   "extraKnownMarketplaces": {
-    "koobiq": {
+    "koobiq-react": {
       "source": {
         "source": "github",
         "repo": "koobiq/react-components",
@@ -10,6 +10,6 @@
     }
   },
   "enabledPlugins": {
-    "koobiq-react@koobiq": true
+    "koobiq-react@koobiq-react": true
   }
 }

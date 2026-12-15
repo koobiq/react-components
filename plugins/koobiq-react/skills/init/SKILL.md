@@ -43,13 +43,14 @@ it idempotent and preserves the project's exceptions list.
 
    Present the setup findings; offer fixes only when the user asks.
 
-6. **`--share`.** The plan includes `.claude/settings.json` with the Koobiq
-   marketplace and `koobiq-react@koobiq` enabled. Teammates get the plugin
-   after they trust the folder. Existing settings are kept; confirm before
-   writing. `settings.action` `conflict` (another catalog already named
-   `koobiq`, or a pinned `source.ref` on the old marketplace) → show the
-   note; don't write settings. A fork under the old marketplace name is
-   left in place, including its `enabledPlugins` entry.
+6. **`--share`.** The plan includes `.claude/settings.json` with the
+   `koobiq-react` marketplace and `koobiq-react@koobiq-react` enabled.
+   Teammates get the plugin after they trust the folder. Existing settings
+   are kept; confirm before writing. It replaces the old
+   `koobiq@koobiq-react` entry. `settings.action` `conflict` (the
+   `koobiq-react` marketplace points at another source, or it is pinned to
+   a `source.ref` while the new plugin entry is not configured) → show the
+   note; don't write settings.
 
 Exceptions: users add lines inside the exceptions sub-block, e.g.
 `- allow component/raw-element in src/legacy/** — legacy pages` or

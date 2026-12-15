@@ -37,7 +37,7 @@ In Claude Code, run:
 
 ```text
 /plugin marketplace add koobiq/react-components
-/plugin install koobiq-react@koobiq
+/plugin install koobiq-react@koobiq-react
 ```
 
 The second command opens the plugin's details, where you choose who gets it: you in every project, everyone in this repository, or you in this repository only. In the desktop app, use **+** → **Plugins** → **Add plugin** instead. See [Install and manage plugins](https://code.claude.com/docs/en/plugins/install) for the other surfaces.
@@ -55,7 +55,7 @@ Commit the marketplace to the app's `.claude/settings.json`, or run `/koobiq-rea
 ```json
 {
   "extraKnownMarketplaces": {
-    "koobiq": {
+    "koobiq-react": {
       "source": {
         "source": "github",
         "repo": "koobiq/react-components",
@@ -65,12 +65,12 @@ Commit the marketplace to the app's `.claude/settings.json`, or run `/koobiq-rea
     }
   },
   "enabledPlugins": {
-    "koobiq-react@koobiq": true
+    "koobiq-react@koobiq-react": true
   }
 }
 ```
 
-Teammates get the plugin after they trust the project folder: Claude Code registers the marketplace and loads the plugin from it. If Claude Code reports that the plugin is enabled in project settings but isn't installed, run `claude plugin install koobiq-react@koobiq --scope project` once.
+Teammates get the plugin after they trust the project folder: Claude Code registers the marketplace and loads the plugin from it. If Claude Code reports that the plugin is enabled in project settings but isn't installed, run `claude plugin install koobiq-react@koobiq-react --scope project` once.
 
 - `sparsePaths` limits the clone to the marketplace file and the plugin.
 - `autoUpdate` turns on background updates: Claude Code checks for a new plugin version after a session starts. Each person can switch them on or off under **Marketplaces** in `/plugin`.
@@ -281,19 +281,19 @@ The plugin has its own version, apart from Koobiq React: `/plugin` shows it on t
 With auto-update on, a new version installs in the background, and the next session uses it. Without auto-update, get the latest version with:
 
 ```text
-/plugin marketplace update koobiq
+/plugin marketplace update koobiq-react
 ```
 
-Then run `/reload-plugins` or start a new session. From your shell, `claude plugin update koobiq-react@koobiq` does the same.
+Then run `/reload-plugins` or start a new session. From your shell, `claude plugin update koobiq-react@koobiq-react` does the same.
 
-To stay on the plugin as it was at a Koobiq React release, add the marketplace at that release tag. Tags **before 2.0.0** (for example `0.38.0`) still use marketplace `koobiq-react` and plugin `koobiq@koobiq-react`:
+To stay on the plugin as it was at a Koobiq React release, add the marketplace at that release tag. Tags **before 2.0.0** (for example `0.38.0`) still use plugin `koobiq@koobiq-react`:
 
 ```text
 /plugin marketplace add koobiq/react-components#0.38.0
 /plugin install koobiq@koobiq-react
 ```
 
-In team settings pin that tag on the old marketplace name:
+In team settings pin that tag on the marketplace:
 
 ```json
 "koobiq-react": {
@@ -305,24 +305,21 @@ In team settings pin that tag on the old marketplace name:
 }
 ```
 
-From 2.0.0 the marketplace is `koobiq` and the plugin is `koobiq-react@koobiq`; set `"ref"` there instead. `/koobiq-react:init --share` does not copy a pinned `ref` — change it by hand. Remove and add the marketplace again to follow the latest version.
+From 2.0.0 the plugin is `koobiq-react@koobiq-react`; set `"ref"` there instead. `/koobiq-react:init --share` does not change a pinned `ref` — move it to a 2.0.0+ tag or remove it, then re-run. Remove and add the marketplace again to follow the latest version.
 
-To remove the plugin, run `/plugin uninstall koobiq-react@koobiq`. When the project's `.claude/settings.json` enables it, Claude Code asks whether to disable it for you or to remove it for everyone.
+To remove the plugin, run `/plugin uninstall koobiq-react@koobiq-react`. When the project's `.claude/settings.json` enables it, Claude Code asks whether to disable it for you or to remove it for everyone.
 
 The `.koobiq/` preset belongs to the app: run `/koobiq-react:setup-lint` to update it, or delete the folder and its lines in the lint configs to remove it.
 
 ### Moving from `koobiq`
 
-Before version 2.0.0 the plugin was named `koobiq`, its commands started with `/koobiq:`, and the marketplace was named `koobiq-react`. To move a personal installation to `koobiq-react@koobiq`, run:
+Before version 2.0.0 the plugin was named `koobiq` and its commands started with `/koobiq:`; the marketplace name `koobiq-react` stayed the same. When the marketplace refreshes, Claude Code rewrites an enabled `koobiq@koobiq-react` entry to `koobiq-react@koobiq-react`. If it reports that the plugin isn't cached, run:
 
 ```text
-/plugin uninstall koobiq@koobiq-react
-/plugin marketplace remove koobiq-react
-/plugin marketplace add koobiq/react-components
-/plugin install koobiq-react@koobiq
+/plugin install koobiq-react@koobiq-react
 ```
 
-If your team shares the plugin in `.claude/settings.json`, run `/koobiq-react:init --share` once: it replaces the old plugin entries, removes the legacy `koobiq-react` marketplace registration when that entry still points at this repository, and refreshes the command names in the `AGENTS.md` block. It leaves a fork, a pinned `ref`, or another catalog already named `koobiq` alone and reports a conflict instead of writing settings. The `.koobiq/` preset keeps working as it is.
+If your team shares the plugin in `.claude/settings.json`, run `/koobiq-react:init --share` once: it replaces the old `koobiq@koobiq-react` entry and refreshes the command names in the `AGENTS.md` block. It keeps an existing marketplace source, `autoUpdate` and a pinned `ref`; when it cannot migrate safely (a pinned tag before 2.0.0 or another catalog registered under `koobiq-react`), it reports a conflict and leaves settings unchanged. The `.koobiq/` preset keeps working as it is.
 
 ## Troubleshooting
 

@@ -123,8 +123,7 @@ export function renderBlock(existing, blockTemplate) {
   return { action: text === existing ? 'unchanged' : 'update', text };
 }
 
-const LEGACY_PLUGIN_IDS = ['koobiq@koobiq-react', 'koobiq-react@koobiq-react'];
-const LEGACY_MARKETPLACE_NAME = 'koobiq-react';
+const LEGACY_PLUGIN_IDS = ['koobiq@koobiq-react'];
 const OUR_GITHUB_REPO = 'koobiq/react-components';
 
 const isObject = (value) =>
@@ -137,41 +136,35 @@ const isOurGithubMarketplace = (entry) =>
 export function applyShareSettings(current, snippet) {
   const marketplaceName = Object.keys(snippet.extraKnownMarketplaces)[0];
   const pluginId = Object.keys(snippet.enabledPlugins)[0];
-  const existingDest = current.extraKnownMarketplaces?.[marketplaceName];
-  const legacy = current.extraKnownMarketplaces?.[LEGACY_MARKETPLACE_NAME];
-  const legacyIsOurs = isOurGithubMarketplace(legacy);
+  const existing = current.extraKnownMarketplaces?.[marketplaceName];
 
-  if (existingDest && !isOurGithubMarketplace(existingDest)) {
-    const owner = existingDest.source?.repo ?? 'another source';
+  const currentPlugins = isObject(current.enabledPlugins)
+    ? current.enabledPlugins
+    : {};
+
+  if (existing && !isOurGithubMarketplace(existing)) {
+    const owner = existing.source?.repo ?? 'another source';
 
     return {
       action: 'conflict',
-      note: `extraKnownMarketplaces.${marketplaceName} already points at ${owner}. Migrating would look up ${pluginId} in that catalog. Rename or remove that entry, then re-run.`,
+      note: `extraKnownMarketplaces.${marketplaceName} already points at ${owner}. --share would look up ${pluginId} in that catalog. Rename or remove that entry, then re-run.`,
     };
   }
 
-  if (legacyIsOurs && legacy.source.ref) {
+  if (existing?.source?.ref && !(pluginId in currentPlugins)) {
     return {
       action: 'conflict',
-      note: `the ${LEGACY_MARKETPLACE_NAME} marketplace pins source.ref=${legacy.source.ref}; --share would drop that pin. Tags before 2.0.0 still use plugin koobiq@koobiq-react. Set ref on ${marketplaceName} by hand, or drop the pin and re-run.`,
+      note: `the ${marketplaceName} marketplace pins source.ref=${existing.source.ref}; tags before 2.0.0 still use plugin koobiq@koobiq-react. Move the pin to a 2.0.0+ tag or remove it, then re-run.`,
     };
   }
 
-  const destExisted = Boolean(existingDest);
   const merged = mergeSettings(current, snippet);
-  const dest = merged.extraKnownMarketplaces[marketplaceName];
 
-  if (legacyIsOurs && !destExisted && typeof legacy.autoUpdate === 'boolean') {
-    dest.autoUpdate = legacy.autoUpdate;
-  }
-
-  const keepLegacyPluginIds = Boolean(legacy) && !legacyIsOurs;
-
-  if (!keepLegacyPluginIds && isObject(merged.enabledPlugins)) {
-    if (!(pluginId in (current.enabledPlugins || {}))) {
-      const previous = LEGACY_PLUGIN_IDS.map(
-        (id) => current.enabledPlugins?.[id]
-      ).find((value) => value === false);
+  if (isObject(merged.enabledPlugins)) {
+    if (!(pluginId in currentPlugins)) {
+      const previous = LEGACY_PLUGIN_IDS.map((id) => currentPlugins[id]).find(
+        (value) => value === false
+      );
 
       if (previous === false) merged.enabledPlugins[pluginId] = false;
     }
@@ -179,10 +172,6 @@ export function applyShareSettings(current, snippet) {
     for (const id of LEGACY_PLUGIN_IDS) {
       delete merged.enabledPlugins[id];
     }
-  }
-
-  if (legacyIsOurs) {
-    delete merged.extraKnownMarketplaces[LEGACY_MARKETPLACE_NAME];
   }
 
   return { content: merged };

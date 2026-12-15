@@ -76,7 +76,7 @@ describe('init-agents', () => {
     }
   });
 
-  test('--share migrates the plugin and marketplace from before 2.0.0', () => {
+  test('--share migrates the plugin from before 2.0.0', () => {
     const root = tempRoot();
 
     try {
@@ -87,7 +87,6 @@ describe('init-agents', () => {
         JSON.stringify({
           enabledPlugins: {
             'koobiq@koobiq-react': true,
-            'koobiq-react@koobiq-react': true,
             other: true,
           },
           extraKnownMarketplaces: {
@@ -103,16 +102,17 @@ describe('init-agents', () => {
 
       assert.deepEqual(plan.settings.content.enabledPlugins, {
         other: true,
-        'koobiq-react@koobiq': true,
+        'koobiq-react@koobiq-react': true,
       });
 
       assert.deepEqual(
         Object.keys(plan.settings.content.extraKnownMarketplaces).sort(),
-        ['koobiq', 'other']
+        ['koobiq-react', 'other']
       );
 
       assert.equal(
-        plan.settings.content.extraKnownMarketplaces.koobiq.source.repo,
+        plan.settings.content.extraKnownMarketplaces['koobiq-react'].source
+          .repo,
         'koobiq/react-components'
       );
 
@@ -131,7 +131,7 @@ describe('init-agents', () => {
     }
   });
 
-  test('--share keeps a fork marketplace and its enabled plugin', () => {
+  test('--share refuses when koobiq-react is another marketplace', () => {
     const root = tempRoot();
 
     try {
@@ -140,7 +140,6 @@ describe('init-agents', () => {
       fs.writeFileSync(
         path.join(root, '.claude', 'settings.json'),
         JSON.stringify({
-          enabledPlugins: { 'koobiq@koobiq-react': true },
           extraKnownMarketplaces: {
             'koobiq-react': {
               source: { source: 'github', repo: 'acme/react-components' },
@@ -151,59 +150,15 @@ describe('init-agents', () => {
 
       const { plan } = planInit({ root, share: true });
 
-      assert.equal(plan.settings.action, 'update');
-
-      assert.equal(
-        plan.settings.content.enabledPlugins['koobiq@koobiq-react'],
-        true
-      );
-
-      assert.equal(
-        plan.settings.content.enabledPlugins['koobiq-react@koobiq'],
-        true
-      );
-
-      assert.equal(
-        plan.settings.content.extraKnownMarketplaces['koobiq-react'].source
-          .repo,
-        'acme/react-components'
-      );
-    } finally {
-      fs.rmSync(root, { recursive: true, force: true });
-    }
-  });
-
-  test('--share refuses when koobiq is already another marketplace', () => {
-    const root = tempRoot();
-
-    try {
-      fs.mkdirSync(path.join(root, '.claude'));
-
-      fs.writeFileSync(
-        path.join(root, '.claude', 'settings.json'),
-        JSON.stringify({
-          extraKnownMarketplaces: {
-            koobiq: {
-              source: { source: 'github', repo: 'other/plugins' },
-            },
-            'koobiq-react': {
-              source: { source: 'github', repo: 'koobiq/react-components' },
-            },
-          },
-        })
-      );
-
-      const { plan } = planInit({ root, share: true });
-
       assert.equal(plan.settings.action, 'conflict');
-      assert.match(plan.settings.note, /other\/plugins/);
+      assert.match(plan.settings.note, /acme\/react-components/);
       assert.equal(plan.settings.content, undefined);
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
   });
 
-  test('--share refuses when the legacy marketplace pins a ref', () => {
+  test('--share refuses a pinned marketplace without the new plugin', () => {
     const root = tempRoot();
 
     try {
@@ -212,6 +167,7 @@ describe('init-agents', () => {
       fs.writeFileSync(
         path.join(root, '.claude', 'settings.json'),
         JSON.stringify({
+          enabledPlugins: { 'koobiq@koobiq-react': true },
           extraKnownMarketplaces: {
             'koobiq-react': {
               source: {
@@ -228,6 +184,46 @@ describe('init-agents', () => {
 
       assert.equal(plan.settings.action, 'conflict');
       assert.match(plan.settings.note, /0\.38\.0/);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test('--share keeps a pinned ref when the new plugin is configured', () => {
+    const root = tempRoot();
+
+    try {
+      fs.mkdirSync(path.join(root, '.claude'));
+
+      fs.writeFileSync(
+        path.join(root, '.claude', 'settings.json'),
+        JSON.stringify({
+          enabledPlugins: { 'koobiq-react@koobiq-react': true },
+          extraKnownMarketplaces: {
+            'koobiq-react': {
+              source: {
+                source: 'github',
+                repo: 'koobiq/react-components',
+                ref: '2.0.0',
+              },
+            },
+          },
+        })
+      );
+
+      const { plan } = planInit({ root, share: true });
+
+      assert.notEqual(plan.settings.action, 'conflict');
+
+      assert.equal(
+        plan.settings.content.enabledPlugins['koobiq-react@koobiq-react'],
+        true
+      );
+
+      assert.equal(
+        plan.settings.content.extraKnownMarketplaces['koobiq-react'].source.ref,
+        '2.0.0'
+      );
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
@@ -255,7 +251,7 @@ describe('init-agents', () => {
       const { plan } = planInit({ root, share: true });
 
       assert.equal(
-        plan.settings.content.enabledPlugins['koobiq-react@koobiq'],
+        plan.settings.content.enabledPlugins['koobiq-react@koobiq-react'],
         false
       );
 
@@ -265,46 +261,8 @@ describe('init-agents', () => {
       );
 
       assert.equal(
-        plan.settings.content.extraKnownMarketplaces.koobiq.autoUpdate,
+        plan.settings.content.extraKnownMarketplaces['koobiq-react'].autoUpdate,
         false
-      );
-
-      assert.equal(
-        plan.settings.content.extraKnownMarketplaces['koobiq-react'],
-        undefined
-      );
-    } finally {
-      fs.rmSync(root, { recursive: true, force: true });
-    }
-  });
-
-  test('--share keeps an unrelated marketplace under the former name', () => {
-    const root = tempRoot();
-
-    const unrelated = {
-      source: { source: 'github', repo: 'example/not-koobiq' },
-    };
-
-    try {
-      fs.mkdirSync(path.join(root, '.claude'));
-
-      fs.writeFileSync(
-        path.join(root, '.claude', 'settings.json'),
-        JSON.stringify({
-          extraKnownMarketplaces: { 'koobiq-react': unrelated },
-        })
-      );
-
-      const { plan } = planInit({ root, share: true });
-
-      assert.deepEqual(
-        plan.settings.content.extraKnownMarketplaces['koobiq-react'],
-        unrelated
-      );
-
-      assert.equal(
-        plan.settings.content.extraKnownMarketplaces.koobiq.source.repo,
-        'koobiq/react-components'
       );
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
@@ -318,14 +276,14 @@ describe('init-agents', () => {
         enabledPlugins: { other: true },
       },
       {
-        enabledPlugins: { 'koobiq-react@koobiq': true },
-        extraKnownMarketplaces: { koobiq: { source: {} } },
+        enabledPlugins: { 'koobiq-react@koobiq-react': true },
+        extraKnownMarketplaces: { 'koobiq-react': { source: {} } },
       }
     );
 
     assert.deepEqual(merged.enabledPlugins, {
       other: true,
-      'koobiq-react@koobiq': true,
+      'koobiq-react@koobiq-react': true,
     });
 
     assert.deepEqual(merged.permissions, { allow: ['Bash(npm test)'] });
@@ -339,13 +297,14 @@ describe('init-agents', () => {
       assert.equal(plan.settings.action, 'create');
 
       assert.equal(
-        plan.settings.content.enabledPlugins['koobiq-react@koobiq'],
+        plan.settings.content.enabledPlugins['koobiq-react@koobiq-react'],
         true
       );
 
       // Teammates clone only the marketplace and the plugin, not the DS repo.
       assert.deepEqual(
-        plan.settings.content.extraKnownMarketplaces.koobiq.source.sparsePaths,
+        plan.settings.content.extraKnownMarketplaces['koobiq-react'].source
+          .sparsePaths,
         ['.claude-plugin', 'plugins']
       );
     } finally {
