@@ -184,6 +184,8 @@ describe('init-agents', () => {
 
       assert.equal(plan.settings.action, 'conflict');
       assert.match(plan.settings.note, /0\.38\.0/);
+      assert.match(plan.settings.note, /enabledPlugins/);
+      assert.match(plan.settings.note, /remove source\.ref/);
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
@@ -204,7 +206,7 @@ describe('init-agents', () => {
               source: {
                 source: 'github',
                 repo: 'koobiq/react-components',
-                ref: '2.0.0',
+                ref: '0.40.0',
               },
             },
           },
@@ -222,7 +224,55 @@ describe('init-agents', () => {
 
       assert.equal(
         plan.settings.content.extraKnownMarketplaces['koobiq-react'].source.ref,
-        '2.0.0'
+        '0.40.0'
+      );
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test('--share keeps the legacy plugin entry when the marketplace is pinned', () => {
+    const root = tempRoot();
+
+    try {
+      fs.mkdirSync(path.join(root, '.claude'));
+
+      fs.writeFileSync(
+        path.join(root, '.claude', 'settings.json'),
+        JSON.stringify({
+          enabledPlugins: {
+            'koobiq@koobiq-react': true,
+            'koobiq-react@koobiq-react': true,
+          },
+          extraKnownMarketplaces: {
+            'koobiq-react': {
+              source: {
+                source: 'github',
+                repo: 'koobiq/react-components',
+                ref: '0.38.0',
+              },
+            },
+          },
+        })
+      );
+
+      const { plan } = planInit({ root, share: true });
+
+      assert.notEqual(plan.settings.action, 'conflict');
+
+      assert.equal(
+        plan.settings.content.enabledPlugins['koobiq@koobiq-react'],
+        true
+      );
+
+      assert.equal(
+        plan.settings.content.enabledPlugins['koobiq-react@koobiq-react'],
+        true
+      );
+
+      assert.equal(
+        plan.settings.content.extraKnownMarketplaces['koobiq-react'].source.ref,
+        '0.38.0'
       );
     } finally {
       fs.rmSync(root, { recursive: true, force: true });

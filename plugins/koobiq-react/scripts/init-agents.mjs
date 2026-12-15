@@ -142,6 +142,8 @@ export function applyShareSettings(current, snippet) {
     ? current.enabledPlugins
     : {};
 
+  const pinned = Boolean(existing?.source?.ref);
+
   if (existing && !isOurGithubMarketplace(existing)) {
     const owner = existing.source?.repo ?? 'another source';
 
@@ -151,10 +153,10 @@ export function applyShareSettings(current, snippet) {
     };
   }
 
-  if (existing?.source?.ref && !(pluginId in currentPlugins)) {
+  if (pinned && !(pluginId in currentPlugins)) {
     return {
       action: 'conflict',
-      note: `the ${marketplaceName} marketplace pins source.ref=${existing.source.ref}; tags before 2.0.0 still use plugin koobiq@koobiq-react. Move the pin to a 2.0.0+ tag or remove it, then re-run.`,
+      note: `the ${marketplaceName} marketplace pins source.ref=${existing.source.ref}; the pinned tag may still use plugin koobiq@koobiq-react. Add "${pluginId}": true to enabledPlugins to keep the pin, or remove source.ref and re-run.`,
     };
   }
 
@@ -169,8 +171,10 @@ export function applyShareSettings(current, snippet) {
       if (previous === false) merged.enabledPlugins[pluginId] = false;
     }
 
-    for (const id of LEGACY_PLUGIN_IDS) {
-      delete merged.enabledPlugins[id];
+    if (!pinned) {
+      for (const id of LEGACY_PLUGIN_IDS) {
+        delete merged.enabledPlugins[id];
+      }
     }
   }
 

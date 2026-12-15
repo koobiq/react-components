@@ -286,7 +286,7 @@ With auto-update on, a new version installs in the background, and the next sess
 
 Then run `/reload-plugins` or start a new session. From your shell, `claude plugin update koobiq-react@koobiq-react` does the same.
 
-To stay on the plugin as it was at a Koobiq React release, add the marketplace at that release tag. Tags **before 2.0.0** (for example `0.38.0`) still use plugin `koobiq@koobiq-react`:
+To stay on the plugin as it was at a Koobiq React release, add the marketplace at that release tag. A tag whose plugin manifest still names the plugin `koobiq` (for example `0.38.0`) uses `koobiq@koobiq-react`; a tag whose manifest names `koobiq-react` uses `koobiq-react@koobiq-react`:
 
 ```text
 /plugin marketplace add koobiq/react-components#0.38.0
@@ -305,7 +305,7 @@ In team settings pin that tag on the marketplace:
 }
 ```
 
-From 2.0.0 the plugin is `koobiq-react@koobiq-react`; set `"ref"` there instead. `/koobiq-react:init --share` does not change a pinned `ref` — move it to a 2.0.0+ tag or remove it, then re-run. Remove and add the marketplace again to follow the latest version.
+Set `"ref"` to a tag whose plugin manifest names `koobiq-react` to use `koobiq-react@koobiq-react`. `/koobiq-react:init --share` does not change a pinned `ref`: add `"koobiq-react@koobiq-react": true` to `enabledPlugins` and re-run to enable the new plugin while keeping the pin, or remove `source.ref`, re-run, then pin again. Remove and add the marketplace again to follow the latest version.
 
 To remove the plugin, run `/plugin uninstall koobiq-react@koobiq-react`. When the project's `.claude/settings.json` enables it, Claude Code asks whether to disable it for you or to remove it for everyone.
 
@@ -319,7 +319,7 @@ Before version 2.0.0 the plugin was named `koobiq` and its commands started with
 /plugin install koobiq-react@koobiq-react
 ```
 
-If your team shares the plugin in `.claude/settings.json`, run `/koobiq-react:init --share` once: it replaces the old `koobiq@koobiq-react` entry and refreshes the command names in the `AGENTS.md` block. It keeps an existing marketplace source, `autoUpdate` and a pinned `ref`; when it cannot migrate safely (a pinned tag before 2.0.0 or another catalog registered under `koobiq-react`), it reports a conflict and leaves settings unchanged. The `.koobiq/` preset keeps working as it is.
+If your team shares the plugin in `.claude/settings.json`, run `/koobiq-react:init --share` once: it replaces the old `koobiq@koobiq-react` entry and refreshes the command names in the `AGENTS.md` block. It keeps an existing marketplace source and `autoUpdate`; with a pinned `source.ref` it also keeps the legacy entry and only enables `koobiq-react@koobiq-react`. It reports a conflict instead of writing settings when `koobiq-react` points to another catalog, or when a pinned tag may not contain the new plugin and the new entry is not configured yet. The `.koobiq/` preset keeps working as it is.
 
 ## Troubleshooting
 
