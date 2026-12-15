@@ -12,6 +12,7 @@ import { clsx, useIsomorphicEffect, useLocale } from '@koobiq/react-core';
 import type { FocusableElement } from '@koobiq/react-core';
 import { useOverlayPosition } from '@koobiq/react-primitives';
 
+import { utilClasses } from '../../styles/utility';
 import type { PopoverPropPlacement } from '../Popover';
 
 import s from './AppSwitcher.module.css';
@@ -22,6 +23,8 @@ import {
 import type { AppSwitcherPlacementInfo } from './types';
 
 type Side = AppSwitcherPlacementInfo['side'];
+
+const { nativeScrollbar } = utilClasses;
 
 export type AppSwitcherPanelKind = 'root' | 'site' | 'group';
 
@@ -243,7 +246,7 @@ export const AppSwitcherPanel = (props: AppSwitcherPanelProps) => {
       data-slot={slotByKind[kind]}
       data-placement={side}
       tabIndex={-1}
-      className={clsx(s.base, className)}
+      className={clsx(s.base, nativeScrollbar, className)}
       style={
         {
           ...style,

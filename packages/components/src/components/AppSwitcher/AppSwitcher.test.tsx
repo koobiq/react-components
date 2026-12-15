@@ -12,6 +12,7 @@ import {
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { utilClasses } from '../../styles/utility';
 import { Button } from '../Button';
 import { IconButton } from '../IconButton';
 import { Provider } from '../Provider';
@@ -144,6 +145,7 @@ describe('AppSwitcher', () => {
 
     expect(ref.current).toBe(panel);
     expect(panel).toHaveAttribute('data-slot', 'app-switcher');
+    expect(panel).toHaveClass(utilClasses.nativeScrollbar);
     expect(panel).toHaveAttribute('tabindex', '-1');
     expect(panel.className).toContain('custom-panel');
     expect(panel).toHaveStyle({ zIndex: '7' });
