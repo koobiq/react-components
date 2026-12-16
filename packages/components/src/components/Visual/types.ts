@@ -16,6 +16,12 @@ export type VisualProps = {
    */
   colorScheme?: 'light' | 'dark';
   /**
+   * Native `sizes` hint for which `srcset` file to download. Defaults to the
+   * catalog size in pixels. Set a CSS length when the picture is shown
+   * smaller, for example `80px`.
+   */
+  sizes?: string;
+  /**
    * URL prefix of the served visual files. Without it, `VisualProvider` is
    * used. There is no default path. An empty or whitespace value falls back
    * to the provider. `basePath` is a trusted URL prefix.

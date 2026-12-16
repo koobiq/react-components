@@ -17,20 +17,24 @@ const isCatalogName = (name: string): name is KbqVisualName =>
 const visualFile = (
   name: KbqVisualName,
   colorScheme: 'light' | 'dark',
-  basePath: string
-): { src: string; srcset: string; size: number } => {
+  basePath: string,
+  sizesHint: string | undefined
+): { src: string; srcset: string; size: number; sizes: string } => {
+  const size = kbqVisualSizeByName[name];
   const prefix = `${basePath.replace(/\/+$/, '')}/${colorScheme}/${name}`;
   const src = `${prefix}.webp`;
+  const sizes = sizesHint?.trim() || `${size}px`;
 
   return {
     src,
-    srcset: `${src} 1x, ${prefix}@2x.webp 2x`,
-    size: kbqVisualSizeByName[name],
+    srcset: `${src} ${size}w, ${prefix}@2x.webp ${size * 2}w`,
+    size,
+    sizes,
   };
 };
 
 const VisualRender = (
-  { name, alt, colorScheme, basePath, className, ...other }: VisualProps,
+  { name, alt, colorScheme, basePath, sizes, className, ...other }: VisualProps,
   ref: ForwardedRef<HTMLImageElement>
 ) => {
   const scheme = useColorScheme(colorScheme);
@@ -51,7 +55,7 @@ const VisualRender = (
     return null;
   }
 
-  const picture = visualFile(name, scheme, resolvedBasePath);
+  const picture = visualFile(name, scheme, resolvedBasePath, sizes);
 
   return (
     <img
@@ -62,6 +66,7 @@ const VisualRender = (
       alt={alt}
       className={clsx(s.base, className)}
       height={picture.size}
+      sizes={picture.sizes}
       src={picture.src}
       srcSet={picture.srcset}
       width={picture.size}

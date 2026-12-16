@@ -29,9 +29,10 @@ describe('Visual', () => {
 
     expect(img).toHaveAttribute(
       'srcset',
-      'assets/images/light/empty_192.webp 1x, assets/images/light/empty_192@2x.webp 2x'
+      'assets/images/light/empty_192.webp 192w, assets/images/light/empty_192@2x.webp 384w'
     );
 
+    expect(img).toHaveAttribute('sizes', '192px');
     expect(img).toHaveAttribute('alt', 'No groups');
     expect(img).toHaveAttribute('width', '192');
     expect(img).toHaveAttribute('height', '192');
@@ -58,7 +59,7 @@ describe('Visual', () => {
 
     expect(screen.getByRole('img')).toHaveAttribute(
       'srcset',
-      'assets/images/dark/empty_192.webp 1x, assets/images/dark/empty_192@2x.webp 2x'
+      'assets/images/dark/empty_192.webp 192w, assets/images/dark/empty_192@2x.webp 384w'
     );
   });
 
@@ -85,8 +86,37 @@ describe('Visual', () => {
 
     expect(ref.current).toHaveAttribute(
       'srcset',
-      'https://koobiq.io/assets/images/dark/404_256.webp 1x, https://koobiq.io/assets/images/dark/404_256@2x.webp 2x'
+      'https://koobiq.io/assets/images/dark/404_256.webp 256w, https://koobiq.io/assets/images/dark/404_256@2x.webp 512w'
     );
+
+    expect(ref.current).toHaveAttribute('sizes', '256px');
+  });
+
+  it('uses a pinned sizes hint', () => {
+    render(
+      <VisualProvider basePath="assets/images">
+        <Visual alt="No groups" name="empty_192" sizes="80px" />
+      </VisualProvider>
+    );
+
+    const img = screen.getByRole('img');
+
+    expect(img).toHaveAttribute('sizes', '80px');
+
+    expect(img).toHaveAttribute(
+      'srcset',
+      'assets/images/light/empty_192.webp 192w, assets/images/light/empty_192@2x.webp 384w'
+    );
+  });
+
+  it('falls back to the catalog size when sizes is empty', () => {
+    render(
+      <VisualProvider basePath="assets/images">
+        <Visual alt="No groups" name="empty_192" sizes="   " />
+      </VisualProvider>
+    );
+
+    expect(screen.getByRole('img')).toHaveAttribute('sizes', '192px');
   });
 
   it('falls back to VisualProvider when the basePath prop is empty', () => {

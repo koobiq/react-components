@@ -20,6 +20,7 @@ export type VisualProps = {
     name: KbqVisualName;
     alt: string;
     colorScheme?: 'light' | 'dark';
+    sizes?: string;
     basePath?: string;
     className?: string;
     ref?: Ref<HTMLImageElement>;
