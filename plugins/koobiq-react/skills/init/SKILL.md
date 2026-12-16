@@ -47,11 +47,11 @@ it idempotent and preserves the project's exceptions list.
    `koobiq-react` marketplace and `koobiq-react@koobiq-react` enabled.
    Teammates get the plugin after they trust the folder. Existing settings
    are kept; confirm before writing. It replaces the old
-   `koobiq@koobiq-react` entry when the marketplace is not pinned; with a
-   pinned `source.ref` it keeps that entry and only enables the new plugin.
+   `koobiq@koobiq-react` entry when the marketplace is not pinned. A pinned
+   `source.ref` is left as it is: `settings.action` is `unchanged` and
+   `settings.note` explains why, so show the note and keep the pin.
    `settings.action` `conflict` (the `koobiq-react` marketplace points at
-   another source, or it is pinned to a `source.ref` while the new plugin
-   entry is not configured) → show the note; don't write settings.
+   another source) → show the note; don't write settings.
 
 Exceptions: users add lines inside the exceptions sub-block, e.g.
 `- allow component/raw-element in src/legacy/** — legacy pages` or

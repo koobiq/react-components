@@ -132,7 +132,7 @@ const isObject = (value) =>
 const isOurGithubMarketplace = (entry) =>
   entry?.source?.source === 'github' && entry.source.repo === OUR_GITHUB_REPO;
 
-/** Merges --share snippet into settings, or returns a conflict note. */
+/** Merges --share snippet into settings, or leaves them alone with a note. */
 export function applyShareSettings(current, snippet) {
   const marketplaceName = Object.keys(snippet.extraKnownMarketplaces)[0];
   const pluginId = Object.keys(snippet.enabledPlugins)[0];
@@ -153,11 +153,13 @@ export function applyShareSettings(current, snippet) {
     };
   }
 
-  if (pinned && !(pluginId in currentPlugins)) {
-    return {
-      action: 'conflict',
-      note: `the ${marketplaceName} marketplace pins source.ref=${existing.source.ref}; the pinned tag may still use plugin koobiq@koobiq-react. Add "${pluginId}": true to enabledPlugins to keep the pin, or remove source.ref and re-run.`,
-    };
+  if (pinned) {
+    const note =
+      pluginId in currentPlugins
+        ? `the ${marketplaceName} marketplace pins source.ref=${existing.source.ref}; enabledPlugins already has ${pluginId}, so --share left the settings unchanged.`
+        : `the ${marketplaceName} marketplace pins source.ref=${existing.source.ref}; --share left the settings unchanged because the pinned catalog may not contain ${pluginId}. Remove source.ref and re-run to migrate, or update the pin to a release with koobiq-react and add "${pluginId}": true to enabledPlugins.`;
+
+    return { action: 'unchanged', note };
   }
 
   const merged = mergeSettings(current, snippet);
@@ -171,10 +173,8 @@ export function applyShareSettings(current, snippet) {
       if (previous === false) merged.enabledPlugins[pluginId] = false;
     }
 
-    if (!pinned) {
-      for (const id of LEGACY_PLUGIN_IDS) {
-        delete merged.enabledPlugins[id];
-      }
+    for (const id of LEGACY_PLUGIN_IDS) {
+      delete merged.enabledPlugins[id];
     }
   }
 
@@ -263,9 +263,9 @@ export function planInit({ root, target: explicit, share = false }) {
 
     const shared = applyShareSettings(current, JSON.parse(read(SNIPPET_FILE)));
 
-    if (shared.action === 'conflict') {
+    if (shared.action === 'conflict' || shared.action === 'unchanged') {
       plan.settings = {
-        action: 'conflict',
+        action: shared.action,
         file: '.claude/settings.json',
         note: shared.note,
       };

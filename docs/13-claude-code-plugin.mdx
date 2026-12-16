@@ -305,7 +305,7 @@ In team settings pin that tag on the marketplace:
 }
 ```
 
-Set `"ref"` to a tag whose plugin manifest names `koobiq-react` to use `koobiq-react@koobiq-react`. `/koobiq-react:init --share` does not change a pinned `ref`: add `"koobiq-react@koobiq-react": true` to `enabledPlugins` and re-run to enable the new plugin while keeping the pin, or remove `source.ref`, re-run, then pin again. Remove and add the marketplace again to follow the latest version.
+Set `"ref"` to a tag whose plugin manifest names `koobiq-react` to use `koobiq-react@koobiq-react`. `/koobiq-react:init --share` never changes a pinned marketplace: it leaves `.claude/settings.json` as it is and prints a note. To migrate, remove `source.ref`, re-run the command, then pin again if you need the pin. Alternatively, update the pin to a tag with `koobiq-react` and add `"koobiq-react@koobiq-react": true` to `enabledPlugins` by hand. Remove and add the marketplace again to follow the latest version.
 
 To remove the plugin, run `/plugin uninstall koobiq-react@koobiq-react`. When the project's `.claude/settings.json` enables it, Claude Code asks whether to disable it for you or to remove it for everyone.
 
@@ -319,7 +319,7 @@ Before version 2.0.0 the plugin was named `koobiq` and its commands started with
 /plugin install koobiq-react@koobiq-react
 ```
 
-If your team shares the plugin in `.claude/settings.json`, run `/koobiq-react:init --share` once: it replaces the old `koobiq@koobiq-react` entry and refreshes the command names in the `AGENTS.md` block. It keeps an existing marketplace source and `autoUpdate`; with a pinned `source.ref` it also keeps the legacy entry and only enables `koobiq-react@koobiq-react`. It reports a conflict instead of writing settings when `koobiq-react` points to another catalog, or when a pinned tag may not contain the new plugin and the new entry is not configured yet. The `.koobiq/` preset keeps working as it is.
+If your team shares the plugin in `.claude/settings.json`, run `/koobiq-react:init --share` once: when the marketplace is not pinned, it replaces the old `koobiq@koobiq-react` entry and refreshes the command names in the `AGENTS.md` block. It keeps an existing marketplace source, `autoUpdate` and other values. With a pinned `source.ref` it leaves the plugin entries and the pin unchanged and prints a note instead; remove the pin to let the command migrate the entries, or update the pin and add the new plugin entry by hand. It reports a conflict instead of writing settings when `koobiq-react` points to another catalog. The `.koobiq/` preset keeps working as it is.
 
 ## Troubleshooting
 

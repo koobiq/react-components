@@ -158,7 +158,7 @@ describe('init-agents', () => {
     }
   });
 
-  test('--share refuses a pinned marketplace without the new plugin', () => {
+  test('--share leaves a pinned marketplace unchanged and explains why', () => {
     const root = tempRoot();
 
     try {
@@ -182,16 +182,17 @@ describe('init-agents', () => {
 
       const { plan } = planInit({ root, share: true });
 
-      assert.equal(plan.settings.action, 'conflict');
-      assert.match(plan.settings.note, /0\.38\.0/);
-      assert.match(plan.settings.note, /enabledPlugins/);
-      assert.match(plan.settings.note, /remove source\.ref/);
+      assert.equal(plan.settings.action, 'unchanged');
+      assert.equal(plan.settings.content, undefined);
+      assert.match(plan.settings.note, /source\.ref=0\.38\.0/);
+      assert.match(plan.settings.note, /koobiq-react@koobiq-react/);
+      assert.match(plan.settings.note, /Remove source\.ref/);
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
   });
 
-  test('--share keeps a pinned ref when the new plugin is configured', () => {
+  test('--share leaves a pinned marketplace alone with the new plugin configured', () => {
     const root = tempRoot();
 
     try {
@@ -215,23 +216,16 @@ describe('init-agents', () => {
 
       const { plan } = planInit({ root, share: true });
 
-      assert.notEqual(plan.settings.action, 'conflict');
-
-      assert.equal(
-        plan.settings.content.enabledPlugins['koobiq-react@koobiq-react'],
-        true
-      );
-
-      assert.equal(
-        plan.settings.content.extraKnownMarketplaces['koobiq-react'].source.ref,
-        '0.40.0'
-      );
+      assert.equal(plan.settings.action, 'unchanged');
+      assert.equal(plan.settings.content, undefined);
+      assert.match(plan.settings.note, /source\.ref=0\.40\.0/);
+      assert.match(plan.settings.note, /already has koobiq-react@koobiq-react/);
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
   });
 
-  test('--share keeps the legacy plugin entry when the marketplace is pinned', () => {
+  test('--share leaves both plugin entries when the marketplace is pinned', () => {
     const root = tempRoot();
 
     try {
@@ -258,22 +252,10 @@ describe('init-agents', () => {
 
       const { plan } = planInit({ root, share: true });
 
-      assert.notEqual(plan.settings.action, 'conflict');
-
-      assert.equal(
-        plan.settings.content.enabledPlugins['koobiq@koobiq-react'],
-        true
-      );
-
-      assert.equal(
-        plan.settings.content.enabledPlugins['koobiq-react@koobiq-react'],
-        true
-      );
-
-      assert.equal(
-        plan.settings.content.extraKnownMarketplaces['koobiq-react'].source.ref,
-        '0.38.0'
-      );
+      assert.equal(plan.settings.action, 'unchanged');
+      assert.equal(plan.settings.content, undefined);
+      assert.match(plan.settings.note, /source\.ref=0\.38\.0/);
+      assert.match(plan.settings.note, /already has koobiq-react@koobiq-react/);
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
