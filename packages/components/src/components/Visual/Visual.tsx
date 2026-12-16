@@ -35,7 +35,9 @@ const VisualRender = (
 ) => {
   const scheme = useColorScheme(colorScheme);
   const configuredBasePath = useVisualBasePath();
-  const resolvedBasePath = basePath ?? configuredBasePath;
+
+  const resolvedBasePath =
+    basePath?.trim() || configuredBasePath?.trim() || undefined;
 
   if (!resolvedBasePath) {
     once.warn('Visual: provide VisualProvider or set basePath.');
@@ -53,6 +55,8 @@ const VisualRender = (
 
   return (
     <img
+      decoding="async"
+      loading="lazy"
       {...other}
       ref={ref}
       alt={alt}
@@ -70,6 +74,10 @@ const VisualRender = (
  *
  * `name` is a Visual Name from `@koobiq/visuals/types`, such as `empty_192`.
  * A name the catalog does not list renders nothing.
+ *
+ * There is no default base path. Set `VisualProvider` or the `basePath` prop.
+ * `basePath` is a trusted URL prefix of the served `light/` and `dark/` `.webp`
+ * files, including the retina `@2x` pair.
  */
 export const Visual = forwardRef(VisualRender);
 

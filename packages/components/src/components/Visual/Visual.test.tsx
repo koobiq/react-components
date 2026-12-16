@@ -34,6 +34,9 @@ describe('Visual', () => {
 
     expect(img).toHaveAttribute('alt', 'No groups');
     expect(img).toHaveAttribute('width', '192');
+    expect(img).toHaveAttribute('height', '192');
+    expect(img).toHaveAttribute('loading', 'lazy');
+    expect(img).toHaveAttribute('decoding', 'async');
   });
 
   it('follows the kbq-dark class on body', async () => {
@@ -51,6 +54,11 @@ describe('Visual', () => {
     expect(screen.getByRole('img')).toHaveAttribute(
       'src',
       'assets/images/dark/empty_192.webp'
+    );
+
+    expect(screen.getByRole('img')).toHaveAttribute(
+      'srcset',
+      'assets/images/dark/empty_192.webp 1x, assets/images/dark/empty_192@2x.webp 2x'
     );
   });
 
@@ -73,6 +81,25 @@ describe('Visual', () => {
     );
 
     expect(ref.current).toHaveAttribute('width', '256');
+    expect(ref.current).toHaveAttribute('height', '256');
+
+    expect(ref.current).toHaveAttribute(
+      'srcset',
+      'https://koobiq.io/assets/images/dark/404_256.webp 1x, https://koobiq.io/assets/images/dark/404_256@2x.webp 2x'
+    );
+  });
+
+  it('falls back to VisualProvider when the basePath prop is empty', () => {
+    render(
+      <VisualProvider basePath="assets/images">
+        <Visual alt="No groups" basePath="   " name="empty_192" />
+      </VisualProvider>
+    );
+
+    expect(screen.getByRole('img')).toHaveAttribute(
+      'src',
+      'assets/images/light/empty_192.webp'
+    );
   });
 
   it('renders nothing and warns when the name is not in the catalog', () => {
