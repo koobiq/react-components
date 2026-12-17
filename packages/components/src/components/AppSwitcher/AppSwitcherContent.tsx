@@ -698,7 +698,7 @@ export const AppSwitcherContent = (props: AppSwitcherContentProps) => {
               ref={menuRef}
               role="menu"
               aria-orientation="vertical"
-              className={clsx(s.menu, cn('menu-flush'))}
+              className={s.menu}
             >
               <div role="none">
                 {filteredSites.map((site) => (

@@ -1822,7 +1822,7 @@ describe('AppSwitcher content', () => {
 
     const menu = screen.getByRole('menu');
 
-    expect(menu).toHaveClass(contentStyles.menuFlush);
+    expect(menu).toHaveClass(contentStyles.menu);
     expect(menu.parentElement).toHaveClass(contentStyles.searchResult);
     expect(menu.parentElement).not.toHaveClass(contentStyles.menu);
   });
