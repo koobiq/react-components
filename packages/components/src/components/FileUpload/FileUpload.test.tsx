@@ -1689,7 +1689,7 @@ describe('FileUpload', () => {
     expect(screen.getByText('выберите файл')).toBeInTheDocument();
   });
 
-  it('shows remove label tooltip on hover and keeps the file name in the accessible name', async () => {
+  it('shows remove label tooltip only on the remove button, not the file row', async () => {
     const user = userEvent.setup({ delay: null });
 
     renderComponent({
@@ -1702,6 +1702,10 @@ describe('FileUpload', () => {
     });
 
     expect(removeButton).toHaveAccessibleName(/remove doc.txt/i);
+
+    await user.hover(screen.getByText('doc.txt'));
+
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
 
     await user.hover(removeButton);
 

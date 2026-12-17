@@ -291,8 +291,7 @@ export const FileUploadRemoveButton = forwardRef<
 
   const { messages, removeItem, getItemRef } = useFileUploadContext();
 
-  const { id, nameText, isDisabled, isInvalid, rootRef } =
-    useFileUploadItemContext();
+  const { id, nameText, isDisabled, isInvalid } = useFileUploadItemContext();
 
   const removeLabel =
     ariaLabel ?? `${messages.removeButtonLabel} ${nameText ?? ''}`.trim();
@@ -302,7 +301,6 @@ export const FileUploadRemoveButton = forwardRef<
       isDisabled={isDisabled}
       delay={0}
       closeDelay={0}
-      anchorRef={rootRef}
       control={({ ref: controlRef, ...controlProps }) => (
         <IconButton
           {...mergeProps(controlProps, other)}
