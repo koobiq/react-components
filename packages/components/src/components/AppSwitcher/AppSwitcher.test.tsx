@@ -4478,9 +4478,23 @@ describe('AppSwitcher review regressions', () => {
     });
   });
 
-  it('ignores horizontal layout shifts of an inline trigger', async () => {
+  it('ignores inline font-swap shifts but repositions for sibling layout growth', async () => {
     let triggerLeft = 100;
     let triggerOffsetLeft = 100;
+
+    const fontListeners = new Set<EventListener>();
+
+    Object.defineProperty(document, 'fonts', {
+      configurable: true,
+      value: {
+        addEventListener: (_type: string, listener: EventListener) => {
+          fontListeners.add(listener);
+        },
+        removeEventListener: (_type: string, listener: EventListener) => {
+          fontListeners.delete(listener);
+        },
+      },
+    });
 
     vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(
       1024
@@ -4539,36 +4553,64 @@ describe('AppSwitcher review regressions', () => {
       }
     );
 
-    render(
-      <AppSwitcher
-        defaultOpen
-        sites={sites}
-        placement="bottom start"
-        offset={8}
-        data-testid="panel"
-        control={(props) => (
-          <button type="button" style={{ display: 'inline-block' }} {...props}>
-            Apps
-          </button>
-        )}
-      />
-    );
+    try {
+      render(
+        <AppSwitcher
+          defaultOpen
+          sites={sites}
+          placement="bottom start"
+          offset={8}
+          data-testid="panel"
+          control={(props) => (
+            <button
+              type="button"
+              style={{ display: 'inline-block' }}
+              {...props}
+            >
+              Apps
+            </button>
+          )}
+        />
+      );
 
-    const panel = await screen.findByTestId('panel');
+      const panel = await screen.findByTestId('panel');
 
-    await waitFor(() => {
+      await waitFor(() => {
+        expect(parseFloat(panel.style.left)).toBe(100);
+      });
+
+      expect(fontListeners.size).toBe(1);
+
+      act(() => {
+        triggerLeft = 300;
+        triggerOffsetLeft = 300;
+
+        fontListeners.forEach((listener) => {
+          listener(new Event('loadingdone'));
+        });
+      });
+
+      await act(async () => {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      });
+
       expect(parseFloat(panel.style.left)).toBe(100);
-    });
 
-    triggerLeft = 300;
-    triggerOffsetLeft = 300;
+      triggerLeft = 400;
+      triggerOffsetLeft = 400;
 
-    await act(async () => {
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-    });
+      await act(async () => {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      });
 
-    expect(parseFloat(panel.style.left)).toBe(100);
+      await waitFor(() => {
+        expect(parseFloat(panel.style.left)).toBe(400);
+      });
+    } finally {
+      Reflect.deleteProperty(document, 'fonts');
+    }
   });
 
   it('uses ancestor padding boxes and scrollbars as clipping bounds', () => {

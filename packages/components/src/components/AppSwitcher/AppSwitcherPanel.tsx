@@ -156,6 +156,15 @@ export const AppSwitcherPanel = (props: AppSwitcherPanelProps) => {
     let anchorGeometry = readAnchorGeometry();
     let trackingFrame = 0;
     let isDisposed = false;
+    let fontSwapPending = false;
+
+    const fonts = doc.fonts;
+
+    const handleFontsLoadingDone = () => {
+      fontSwapPending = true;
+    };
+
+    fonts?.addEventListener('loadingdone', handleFontsLoadingDone);
 
     const trackAnchor = () => {
       if (isDisposed) return;
@@ -180,6 +189,7 @@ export const AppSwitcherPanel = (props: AppSwitcherPanelProps) => {
           if (rectChanged) {
             const inlineLayoutShift =
               anchorGeometry !== null &&
+              fontSwapPending &&
               nextGeometry.isInline &&
               nextGeometry.offsetTop === anchorGeometry.offsetTop &&
               nextGeometry.rect.top === anchorGeometry.rect.top &&
@@ -187,10 +197,10 @@ export const AppSwitcherPanel = (props: AppSwitcherPanelProps) => {
 
             anchorGeometry = nextGeometry;
 
-            // Ignore horizontal layout shifts of an inline-level trigger (such
-            // as a font swap) inside its offset parent; block and flex items,
-            // vertical moves, transforms, ancestor moves, and scrolls
-            // reposition the panel.
+            // Ignore horizontal layout shifts of an inline-level trigger
+            // caused by a font swap inside its offset parent; other layout
+            // moves, transforms, ancestor moves, and scrolls reposition the
+            // panel.
             if (!inlineLayoutShift) {
               if (frame) {
                 view.cancelAnimationFrame(frame);
@@ -202,6 +212,7 @@ export const AppSwitcherPanel = (props: AppSwitcherPanelProps) => {
           }
         }
 
+        fontSwapPending = false;
         trackAnchor();
       });
     };
@@ -230,6 +241,7 @@ export const AppSwitcherPanel = (props: AppSwitcherPanelProps) => {
       if (frame) view.cancelAnimationFrame(frame);
       if (trackingFrame) view.cancelAnimationFrame(trackingFrame);
 
+      fonts?.removeEventListener('loadingdone', handleFontsLoadingDone);
       intersectionObserver?.disconnect();
       doc.removeEventListener('scroll', syncGeometry, true);
       view.removeEventListener('resize', syncGeometry);
