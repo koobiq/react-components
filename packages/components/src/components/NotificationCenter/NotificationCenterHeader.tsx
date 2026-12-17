@@ -11,8 +11,8 @@ import {
   IconXmark16,
 } from '@koobiq/react-icons';
 
+import { Button } from '../Button';
 import { Divider } from '../Divider';
-import { IconButton } from '../IconButton';
 import { Menu } from '../Menu';
 import type { MenuPropControl } from '../Menu';
 import { Tooltip } from '../Tooltip';
@@ -54,16 +54,15 @@ export const NotificationCenterHeader = ({
         placement="end"
         offset={4}
         control={({ ref: tooltipRef, ...tooltipProps }) => (
-          <IconButton
+          <Button
             {...mergeProps(menuProps, tooltipProps)}
             ref={mergeRefs(menuRef, tooltipRef, bellRef)}
-            variant="theme-contrast"
-            size="l"
+            variant="contrast-transparent"
+            onlyIcon
+            startIcon={silentMode ? <IconBellSlash16 /> : <IconBell16 />}
             aria-label={modeLabel}
             data-testid="kbq-notification-center-silent-mode-toggle"
-          >
-            {silentMode ? <IconBellSlash16 /> : <IconBell16 />}
-          </IconButton>
+          />
         )}
       >
         {modeLabel}
@@ -107,41 +106,35 @@ export const NotificationCenterHeader = ({
             <Tooltip
               placement="bottom"
               control={(tooltipProps) => (
-                <IconButton
+                <Button
                   {...tooltipProps}
-                  variant="theme-contrast"
-                  size="l"
+                  variant="contrast-transparent"
+                  onlyIcon
+                  startIcon={<IconTrash16 />}
                   aria-label={strings.removeAllLabel}
                   data-testid="kbq-notification-center-remove-all-button"
                   onPress={onRemoveAll}
-                >
-                  <IconTrash16 />
-                </IconButton>
+                />
               )}
             >
               {strings.removeAll}
             </Tooltip>
 
             {onClose && (
-              <Divider
-                orientation="vertical"
-                disablePaddings
-                className={s.toolbarDivider}
-              />
+              <Divider orientation="vertical" className={s.toolbarDivider} />
             )}
           </>
         )}
 
         {onClose && (
-          <IconButton
-            variant="theme-contrast"
-            size="l"
+          <Button
+            variant="contrast-transparent"
+            onlyIcon
+            startIcon={<IconXmark16 />}
             aria-label={strings.close}
             data-testid="kbq-notification-center-close-button"
             onPress={onClose}
-          >
-            <IconXmark16 />
-          </IconButton>
+          />
         )}
       </div>
     </div>

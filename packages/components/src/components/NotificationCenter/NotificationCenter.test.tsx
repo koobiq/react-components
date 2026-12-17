@@ -1038,6 +1038,42 @@ describe('NotificationCenter inline panel', () => {
     expect(requestedPages).toEqual([1, 2, 3]);
   });
 
+  it('shows the overflow shadow only under the first sticky group header while scrolled', () => {
+    const store = createNotificationCenterStore({
+      initialItems: [
+        { id: 'today', date: DATE, title: 'Today' },
+        {
+          id: 'yesterday',
+          date: '2025-09-30T12:00:00.000Z',
+          title: 'Yesterday',
+        },
+      ],
+    });
+
+    renderPanel(store);
+
+    const list = screen.getByTestId('kbq-notification-center-container');
+    const groups = screen.getAllByTestId('kbq-notification-center-group');
+
+    const headers = groups.map((group) =>
+      group.querySelector('[data-slot="notification-center-group-header"]')
+    );
+
+    expect(headers[0]).not.toHaveAttribute('data-scrolled');
+    expect(headers[1]).not.toHaveAttribute('data-scrolled');
+
+    list.scrollTop = 40;
+    fireEvent.scroll(list);
+
+    expect(headers[0]).toHaveAttribute('data-scrolled', 'true');
+    expect(headers[1]).not.toHaveAttribute('data-scrolled');
+
+    list.scrollTop = 0;
+    fireEvent.scroll(list);
+
+    expect(headers[0]).not.toHaveAttribute('data-scrolled');
+  });
+
   it('applies and clears the panelHeight custom property and constrains width', () => {
     const store = createNotificationCenterStore();
 

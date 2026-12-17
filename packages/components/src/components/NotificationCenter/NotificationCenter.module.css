@@ -98,9 +98,13 @@
   @mixin typography text-normal-medium;
 }
 
+.subHeader[data-scrolled] {
+  box-shadow: var(--kbq-shadow-overflow-normal-bottom);
+}
+
 .groupRemoveButton {
   position: absolute;
-  inset-block-start: var(--kbq-size-xxs);
+  inset-block-start: 0;
   inset-inline-end: var(--kbq-size-xl);
 }
 

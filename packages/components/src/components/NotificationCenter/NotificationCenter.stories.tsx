@@ -8,6 +8,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { Badge } from '../Badge';
 import { Button } from '../Button';
 import { FlexBox } from '../FlexBox';
+import { ToastProvider } from '../ToastProvider';
 
 import { NotificationCenter } from './NotificationCenter';
 import { createNotificationCenterStore } from './notificationToast';
@@ -28,6 +29,9 @@ export default meta;
 type Story = StoryObj<NotificationCenterProps>;
 
 export const Base: Story = {
+  parameters: {
+    preventToastProvider: true,
+  },
   render: function Render(args) {
     const createStoreRef = useRef(() =>
       createNotificationCenterStore({
@@ -72,6 +76,8 @@ export const Base: Story = {
 
     return (
       <FlexBox direction="column" gap="l" alignItems="flex-start">
+        <ToastProvider />
+
         <FlexBox gap="m" alignItems="center">
           <NotificationCenter
             {...args}

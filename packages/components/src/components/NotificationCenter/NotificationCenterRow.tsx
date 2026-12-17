@@ -14,7 +14,7 @@ import {
 
 import { useReadInteraction } from '../../hooks/useReadInteraction';
 import { utilClasses } from '../../styles/utility';
-import { IconButton } from '../IconButton';
+import { Button } from '../Button';
 import type { ToastPropStatus } from '../ToastProvider/types';
 
 import s from './NotificationCenter.module.css';
@@ -198,17 +198,16 @@ export const NotificationCenterRow = memo(function NotificationCenterRow({
         )}
       </div>
 
-      <IconButton
-        variant="fade-contrast"
-        size="l"
+      <Button
+        variant="contrast-transparent"
+        onlyIcon
+        startIcon={<IconTrash16 />}
         aria-label={strings.remove}
         data-testid="kbq-notification-item-remove-button"
         className={s.rowRemoveButton}
         onClick={(event) => event.stopPropagation()}
         onPress={handleRemove}
-      >
-        <IconTrash16 />
-      </IconButton>
+      />
     </div>
   );
 });

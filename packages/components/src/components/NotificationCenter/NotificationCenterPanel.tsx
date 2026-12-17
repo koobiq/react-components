@@ -7,8 +7,9 @@ import {
   useId,
   useMemo,
   useRef,
+  useState,
 } from 'react';
-import type { CSSProperties, HTMLAttributes, Ref } from 'react';
+import type { CSSProperties, HTMLAttributes, Ref, UIEvent } from 'react';
 
 import {
   clsx,
@@ -20,7 +21,6 @@ import { IconBell16, IconTrash16 } from '@koobiq/react-icons';
 
 import { utilClasses } from '../../styles/utility';
 import { Button } from '../Button';
-import { IconButton } from '../IconButton';
 import { IconItem } from '../IconItem';
 import { ProgressSpinner } from '../ProgressSpinner';
 import { Tooltip } from '../Tooltip';
@@ -182,6 +182,8 @@ export const NotificationCenterPanel = forwardRef<
     pendingFocusIndexRef.current = index >= 0 ? index : null;
   }, []);
 
+  const [hasTopOverflow, setHasTopOverflow] = useState(false);
+
   const { onScroll, retry } = useNotificationPagination({
     listRef,
     store,
@@ -189,6 +191,22 @@ export const NotificationCenterPanel = forwardRef<
     offset: scrolledToBottomOffset,
     disableAnimations,
   });
+
+  const handleScroll = useCallback(
+    (event: UIEvent<HTMLDivElement>) => {
+      setHasTopOverflow(event.currentTarget.scrollTop > 0);
+      onScroll();
+    },
+    [onScroll]
+  );
+
+  useIsomorphicEffect(() => {
+    const list = listRef.current;
+
+    if (list) {
+      setHasTopOverflow(list.scrollTop > 0);
+    }
+  }, [snapshot.items]);
 
   const handleReadItem = useCallback(
     (item: NotificationCenterEntry) => {
@@ -318,7 +336,7 @@ export const NotificationCenterPanel = forwardRef<
         className={clsx(s.list, nativeScrollbar)}
         data-testid="kbq-notification-center-container"
         tabIndex={-1}
-        onScroll={onScroll}
+        onScroll={handleScroll}
       >
         {snapshot.errorMode ? (
           <div className={s.error} data-testid="kbq-notification-center-error">
@@ -347,7 +365,7 @@ export const NotificationCenterPanel = forwardRef<
           </div>
         ) : (
           <>
-            {groups.map((group) => (
+            {groups.map((group, index) => (
               <section
                 key={group.id}
                 className={s.group}
@@ -358,24 +376,26 @@ export const NotificationCenterPanel = forwardRef<
                 <div
                   className={s.subHeader}
                   data-slot="notification-center-group-header"
+                  data-scrolled={
+                    index === 0 && hasTopOverflow ? 'true' : undefined
+                  }
                 >
                   <div>{group.title}</div>
                   <Tooltip
                     placement="end"
                     control={(tooltipProps) => (
-                      <IconButton
+                      <Button
                         {...tooltipProps}
-                        variant="fade-contrast"
-                        size="l"
+                        variant="contrast-transparent"
+                        onlyIcon
+                        startIcon={<IconTrash16 />}
                         aria-label={strings.remove}
                         data-testid="kbq-notification-center-remove-group-button"
                         className={s.groupRemoveButton}
                         onPress={() =>
                           handleRemoveGroup(group.rows.map((row) => row.item))
                         }
-                      >
-                        <IconTrash16 />
-                      </IconButton>
+                      />
                     )}
                   >
                     {strings.remove}

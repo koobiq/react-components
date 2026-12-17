@@ -112,7 +112,7 @@ test.describe('NotificationCenter', () => {
     await expect(bell).toBeFocused();
 
     const keyboardOutline = await bell.evaluate(
-      (el) => getComputedStyle(el).outlineColor
+      (el) => getComputedStyle(el, '::after').outlineColor
     );
 
     expect(keyboardOutline).not.toBe('rgba(0, 0, 0, 0)');
@@ -133,7 +133,7 @@ test.describe('NotificationCenter', () => {
     await expect(bell).toBeFocused();
 
     const pointerOutline = await bell.evaluate(
-      (el) => getComputedStyle(el).outlineColor
+      (el) => getComputedStyle(el, '::after').outlineColor
     );
 
     expect(pointerOutline).toBe('rgba(0, 0, 0, 0)');
