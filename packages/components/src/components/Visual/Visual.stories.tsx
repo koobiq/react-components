@@ -42,3 +42,12 @@ export const Sizes: Story = {
     </div>
   ),
 };
+
+export const Fallback: Story = {
+  args: {
+    name: 'empty_192',
+    alt: 'No data',
+    basePath: 'https://koobiq.io/assets/missing',
+    fallback: 'The image failed to load, fallback content instead',
+  },
+};

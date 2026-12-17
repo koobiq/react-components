@@ -22,6 +22,7 @@ export type VisualProps = {
     colorScheme?: 'light' | 'dark';
     sizes?: string;
     basePath?: string;
+    fallback?: ReactNode;
     className?: string;
     ref?: Ref<HTMLImageElement>;
 } & DataAttributeProps;

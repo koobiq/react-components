@@ -1,6 +1,6 @@
 'use client';
 
-import { forwardRef, type ForwardedRef } from 'react';
+import { forwardRef, useState, type ForwardedRef } from 'react';
 
 import { once } from '@koobiq/logger';
 import { clsx } from '@koobiq/react-core';
@@ -34,9 +34,19 @@ const visualFile = (
 };
 
 const VisualRender = (
-  { name, alt, colorScheme, basePath, sizes, className, ...other }: VisualProps,
+  {
+    name,
+    alt,
+    colorScheme,
+    basePath,
+    sizes,
+    className,
+    fallback,
+    ...other
+  }: VisualProps,
   ref: ForwardedRef<HTMLImageElement>
 ) => {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const scheme = useColorScheme(colorScheme);
   const configuredBasePath = useVisualBasePath();
 
@@ -46,16 +56,20 @@ const VisualRender = (
   if (!resolvedBasePath) {
     once.warn('Visual: provide VisualProvider or set basePath.');
 
-    return null;
+    return fallback ?? null;
   }
 
   if (!isCatalogName(name)) {
     once.warn(`Visual: "${name}" is not in the catalog.`);
 
-    return null;
+    return fallback ?? null;
   }
 
   const picture = visualFile(name, scheme, resolvedBasePath, sizes);
+
+  if (failedSrc === picture.src) {
+    return fallback ?? null;
+  }
 
   return (
     <img
@@ -70,6 +84,7 @@ const VisualRender = (
       src={picture.src}
       srcSet={picture.srcset}
       width={picture.size}
+      onError={() => setFailedSrc(picture.src)}
     />
   );
 };
@@ -78,7 +93,8 @@ const VisualRender = (
  * A library picture from `@koobiq/visuals` for the current color scheme.
  *
  * `name` is a Visual Name from `@koobiq/visuals/types`, such as `empty_192`.
- * A name the catalog does not list renders nothing.
+ * A name the catalog does not list, a missing base path, or a file that fails
+ * to load shows `fallback` when the consumer provides one.
  *
  * There is no default base path. Set `VisualProvider` or the `basePath` prop.
  * `basePath` is a trusted URL prefix of the served `light/` and `dark/` `.webp`

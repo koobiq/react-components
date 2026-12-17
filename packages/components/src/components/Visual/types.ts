@@ -1,4 +1,4 @@
-import type { Ref } from 'react';
+import type { ReactNode, Ref } from 'react';
 
 import type { DataAttributeProps } from '@koobiq/react-core';
 import type { KbqVisualName } from '@koobiq/visuals/types';
@@ -27,6 +27,11 @@ export type VisualProps = {
    * to the provider. `basePath` is a trusted URL prefix.
    */
   basePath?: string;
+  /**
+   * Content shown when the Visual file is missing or fails to load.
+   * There is no library picture for that state.
+   */
+  fallback?: ReactNode;
   /** Additional CSS classes. */
   className?: string;
   /** Ref of the image element. */

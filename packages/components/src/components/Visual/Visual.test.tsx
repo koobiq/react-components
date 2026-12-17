@@ -1,7 +1,13 @@
 import { createRef } from 'react';
 
 import type { KbqVisualName } from '@koobiq/visuals/types';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Visual, VisualProvider } from './index';
@@ -154,5 +160,72 @@ describe('Visual', () => {
     expect(screen.queryByRole('img')).toBeNull();
     expect(warn).toHaveBeenCalled();
     warn.mockRestore();
+  });
+
+  it('hides the image when it fails to load', () => {
+    render(
+      <VisualProvider basePath="assets/images">
+        <Visual alt="No groups" name="empty_192" />
+      </VisualProvider>
+    );
+
+    fireEvent.error(screen.getByRole('img'));
+
+    expect(screen.queryByRole('img')).toBeNull();
+  });
+
+  it('shows fallback when the name is not in the catalog', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    render(
+      <VisualProvider basePath="assets/images">
+        <Visual
+          alt="Empty"
+          fallback={<span>missing</span>}
+          name={'empty_128' as KbqVisualName}
+        />
+      </VisualProvider>
+    );
+
+    expect(screen.queryByRole('img')).toBeNull();
+    expect(screen.getByText('missing')).toBeInTheDocument();
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it('shows fallback when the base path is missing', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    render(
+      <Visual
+        alt="No groups"
+        fallback={<span>missing</span>}
+        name="empty_192"
+      />
+    );
+
+    expect(screen.queryByRole('img')).toBeNull();
+    expect(screen.getByText('missing')).toBeInTheDocument();
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it('shows fallback when the image fails to load', () => {
+    render(
+      <VisualProvider basePath="assets/images">
+        <Visual
+          alt="No groups"
+          fallback={<span>missing</span>}
+          name="empty_192"
+        />
+      </VisualProvider>
+    );
+
+    expect(screen.queryByText('missing')).toBeNull();
+
+    fireEvent.error(screen.getByRole('img'));
+
+    expect(screen.queryByRole('img')).toBeNull();
+    expect(screen.getByText('missing')).toBeInTheDocument();
   });
 });

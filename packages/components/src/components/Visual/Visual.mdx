@@ -1,0 +1,51 @@
+import {
+  Meta,
+  Story,
+  Props,
+  Status,
+} from '../../../../../.storybook/components';
+
+import * as Stories from './Visual.stories';
+
+<Meta of={Stories} />
+
+# Visual
+
+<Status variant="experimental" />
+
+`Visual` shows a library picture for the current theme.
+
+## Import
+
+```tsx
+import { Visual, VisualProvider } from '@koobiq/react-components';
+```
+
+## Usage
+
+There is no default base path. Set `VisualProvider` or the `basePath` prop.
+
+```tsx
+<VisualProvider basePath="/assets/images">
+  <Visual name="empty_192" alt="No data" />
+</VisualProvider>
+```
+
+<Story of={Stories.Base} />
+
+## Props
+
+<Props of={Stories.Base} />
+
+## Size on the page
+
+If the picture is already the catalog size, set `sizes`, for example `80px`.
+The browser will not download the retina file when the standard file is enough.
+
+<Story of={Stories.Sizes} />
+
+## Fallback
+
+A fallback picture can be shown if the main image does not load.
+
+<Story of={Stories.Fallback} />
