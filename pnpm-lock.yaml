@@ -67,8 +67,8 @@ importers:
         specifier: ^12.1.1
         version: 12.1.1(react@19.2.3)
       '@koobiq/visuals':
-        specifier: ^12.1.0
-        version: 12.1.0
+        specifier: ^12.7.0
+        version: 12.7.0
       '@maskito/core':
         specifier: ^5.4.0
         version: 5.4.0
@@ -312,6 +312,9 @@ importers:
       '@koobiq/react-primitives':
         specifier: workspace:*
         version: link:../primitives
+      '@koobiq/visuals':
+        specifier: ^12.7.0
+        version: 12.7.0
       '@types/react-transition-group':
         specifier: ^4.4.12
         version: 4.4.12(@types/react@19.2.7)
@@ -1758,8 +1761,8 @@ packages:
       react: ^19.0.0
       react-dom: ^19.0.0
 
-  '@koobiq/visuals@12.1.0':
-    resolution: {integrity: sha512-JdrGcYrH6EpEXC+POWRa8uT8zv8XH9H6EG9Aib9PxS5jOa0zvkcqLz09dLasQOKrQe3tRb3wksruMH2YxQad7Q==}
+  '@koobiq/visuals@12.7.0':
+    resolution: {integrity: sha512-9/gh8pNRhT0tblF63VADd6Iu1SsxuwqAmlrbMKr73KSyBMCHetllGsFHdKGBlANMLCdmHH2mgth1f4Rs5QC0mg==}
 
   '@maskito/core@5.4.0':
     resolution: {integrity: sha512-g2Ps71bVidiIoIdrSqzvu85i1vbfDnQScJItikIXTrSGZN8/PwcRsnzr0Cx56dljWbVcEHe2cpZMkYo5Th64zw==}
@@ -8595,7 +8598,7 @@ snapshots:
       react-aria-components: 1.16.0(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       react-dom: 19.2.3(react@19.2.3)
 
-  '@koobiq/visuals@12.1.0': {}
+  '@koobiq/visuals@12.7.0': {}
 
   '@maskito/core@5.4.0': {}
 

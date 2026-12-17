@@ -78,7 +78,8 @@
     "Tree",
     "TreeSelect",
     "Typography",
-    "Username"
+    "Username",
+    "Visual"
   ],
   "componentPaths": {
     "SideNavbar": "Navbar/SideNavbar",
