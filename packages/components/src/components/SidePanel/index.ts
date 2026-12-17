@@ -1,18 +1,20 @@
-export { SidePanel } from './SidePanel';
+import { SidePanel } from './SidePanel';
+
+export { SidePanel };
 export * from './types';
 
 /**
  * @deprecated
  * This component has been deprecated, please use `SidePanel.Header` instead.
  */
-export { SidePanelHeader } from './SidePanel';
+export const SidePanelHeader = SidePanel.Header;
 /**
  * @deprecated
  * This component has been deprecated, please use `SidePanel.Body` instead.
  */
-export { SidePanelBody as SidePanelContent } from './SidePanel';
+export const SidePanelContent = SidePanel.Body;
 /**
  * @deprecated
  * This component has been deprecated, please use `SidePanel.Footer` instead.
  */
-export { SidePanelFooter } from './SidePanel';
+export const SidePanelFooter = SidePanel.Footer;

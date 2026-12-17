@@ -452,6 +452,14 @@ describe('SidePanel', () => {
       );
     });
 
+    it('lets the handle receive pointer events over the shell', () => {
+      render(<SidePanel {...baseProps} isOpen isResizable placement="end" />);
+
+      expect(
+        getComputedStyle(screen.getByRole('separator')).pointerEvents
+      ).toBe('auto');
+    });
+
     it('flips the handle for placement start and for RTL', () => {
       const { rerender } = render(
         <SidePanel {...baseProps} isOpen isResizable placement="start" />
@@ -659,6 +667,10 @@ describe('SidePanel layout contract', () => {
     expect(css).not.toMatch(/--kbq-background-card/);
     expect(css).not.toMatch(/--kbq-shadow-popup/);
     expect(css).not.toMatch(/--kbq-size-3xl/);
+  });
+
+  it('should let the resize handle receive pointer events on the shell', () => {
+    expect(css).toMatch(/\.handle[\s\S]*pointer-events:\s*auto/);
   });
 
   it('should keep the card surface and squircle', () => {

@@ -204,7 +204,11 @@
   padding: var(--kbq-size-xl) var(--kbq-size-xxl);
 }
 
-/* Keep the drag hit-area on the panel, not the empty overlay outside it. */
+/* Keep the drag hit-area on the panel, not the empty overlay outside it.
+   The shell is `pointer-events: none` so the gap closes the panel; the handle
+   has to opt back in or the card swallows the drag. */
 .handle {
   --kbq-resizable-handle-transform: none;
+
+  pointer-events: auto;
 }

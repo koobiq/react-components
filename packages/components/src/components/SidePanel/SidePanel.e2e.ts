@@ -147,4 +147,36 @@ test.describe('SidePanel', () => {
 
     await expect(panel).toHaveCount(0);
   });
+
+  test('resizes from the inner edge', async ({ page }) => {
+    await e2eGotoStory(page, 'e2e-sidepanel--resizable');
+
+    const panel = page.getByTestId('e2eScreenshotTarget');
+    const handle = page.getByRole('separator');
+    const box = await handle.boundingBox();
+
+    expect(box).toBeTruthy();
+
+    const before = await panel.evaluate(
+      (element) => element.getBoundingClientRect().width
+    );
+
+    await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
+    await page.mouse.down();
+
+    await page.mouse.move(
+      box!.x + box!.width / 2 + 80,
+      box!.y + box!.height / 2
+    );
+
+    await page.mouse.up();
+
+    await expect(panel).toBeVisible();
+
+    const after = await panel.evaluate(
+      (element) => element.getBoundingClientRect().width
+    );
+
+    expect(after).toBeGreaterThan(before + 50);
+  });
 });

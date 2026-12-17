@@ -36,3 +36,20 @@ export const Open: Story = {
     </SidePanel>
   ),
 };
+
+export const Resizable: Story = {
+  render: () => (
+    <SidePanel
+      defaultOpen
+      isResizable
+      size="small"
+      placement="start"
+      slotProps={{
+        panel: { 'data-testid': 'e2eScreenshotTarget' },
+      }}
+    >
+      <SidePanel.Header>Rule details</SidePanel.Header>
+      <SidePanel.Body>Drag the inner edge.</SidePanel.Body>
+    </SidePanel>
+  ),
+};

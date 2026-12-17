@@ -294,5 +294,3 @@ export const SidePanel = Object.assign(SidePanelComponent, {
   Body: SidePanelBody,
   Footer: SidePanelFooter,
 });
-
-export { SidePanelHeader, SidePanelBody, SidePanelFooter };
