@@ -3950,6 +3950,60 @@ describe('AppSwitcher review regressions', () => {
     }
   });
 
+  it('leaves focus outside a shadow root when Tab exit hands it off', async () => {
+    const host = document.createElement('div');
+    const outside = document.createElement('button');
+
+    outside.type = 'button';
+    outside.textContent = 'Outside action';
+    document.body.append(host, outside);
+
+    const shadowRoot = host.attachShadow({ mode: 'open' });
+    const container = document.createElement('div');
+
+    shadowRoot.append(container);
+
+    try {
+      render(
+        <AppSwitcher
+          isOpen
+          onOpenChange={(open) => {
+            if (!open) outside.focus();
+          }}
+          sites={sites}
+          portalContainer={container}
+          control={(props) => (
+            <button type="button" data-testid="shadow-trigger" {...props}>
+              Open in shadow
+            </button>
+          )}
+        />,
+        { container }
+      );
+
+      const trigger = container.querySelector<HTMLButtonElement>(
+        '[data-testid="shadow-trigger"]'
+      );
+
+      expect(trigger).not.toBeNull();
+
+      const getRow = () =>
+        shadowRoot.querySelector<HTMLElement>('[data-app-switcher-row]');
+
+      await waitFor(() => {
+        expect(shadowRoot.activeElement).toBe(getRow());
+      });
+
+      fireEvent.keyDown(getRow()!, { key: 'Tab' });
+
+      expect(outside).toHaveFocus();
+      expect(trigger).not.toHaveFocus();
+    } finally {
+      host.remove();
+      outside.remove();
+    }
+  });
+
   it('reports clipping changes to a replacement placement callback in the same commit', async () => {
     const first = vi.fn<(info: AppSwitcherPlacementInfo) => void>();
     const second = vi.fn<(info: AppSwitcherPlacementInfo) => void>();
@@ -4327,6 +4381,194 @@ describe('AppSwitcher review regressions', () => {
     await waitFor(() => {
       expect(parseFloat(panel.style.top)).toBe(120);
     });
+  });
+
+  it('repositions an open panel when a block trigger moves horizontally', async () => {
+    let triggerLeft = 100;
+    let triggerOffsetLeft = 100;
+
+    vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(
+      1024
+    );
+
+    vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(
+      768
+    );
+
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(
+      function (this: HTMLElement) {
+        return this.dataset.slot === 'app-switcher' ? 320 : 100;
+      }
+    );
+
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(
+      function (this: HTMLElement) {
+        return this.dataset.slot === 'app-switcher' ? 200 : 32;
+      }
+    );
+
+    vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(
+      function (this: HTMLElement) {
+        return this.tagName === 'BUTTON' ? triggerOffsetLeft : 0;
+      }
+    );
+
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: HTMLElement) {
+        if (this.tagName === 'BUTTON') {
+          return mockRect({
+            bottom: 32,
+            height: 32,
+            left: triggerLeft,
+            right: triggerLeft + 100,
+            top: 0,
+            width: 100,
+          });
+        }
+
+        if (this.dataset.slot === 'app-switcher') {
+          const left = parseFloat(this.style.left) || 0;
+          const top = parseFloat(this.style.top) || 0;
+
+          return mockRect({
+            bottom: top + 200,
+            height: 200,
+            left,
+            right: left + 320,
+            top,
+            width: 320,
+          });
+        }
+
+        return mockRect({});
+      }
+    );
+
+    render(
+      <AppSwitcher
+        defaultOpen
+        sites={sites}
+        placement="bottom start"
+        offset={8}
+        data-testid="panel"
+        control={(props) => (
+          <button type="button" style={{ display: 'block' }} {...props}>
+            Apps
+          </button>
+        )}
+      />
+    );
+
+    const panel = await screen.findByTestId('panel');
+
+    await waitFor(() => {
+      expect(parseFloat(panel.style.left)).toBe(100);
+    });
+
+    triggerLeft = 300;
+    triggerOffsetLeft = 300;
+
+    await act(async () => {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    });
+
+    await waitFor(() => {
+      expect(parseFloat(panel.style.left)).toBe(300);
+    });
+  });
+
+  it('ignores horizontal layout shifts of an inline trigger', async () => {
+    let triggerLeft = 100;
+    let triggerOffsetLeft = 100;
+
+    vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(
+      1024
+    );
+
+    vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(
+      768
+    );
+
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(
+      function (this: HTMLElement) {
+        return this.dataset.slot === 'app-switcher' ? 320 : 100;
+      }
+    );
+
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(
+      function (this: HTMLElement) {
+        return this.dataset.slot === 'app-switcher' ? 200 : 32;
+      }
+    );
+
+    vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(
+      function (this: HTMLElement) {
+        return this.tagName === 'BUTTON' ? triggerOffsetLeft : 0;
+      }
+    );
+
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: HTMLElement) {
+        if (this.tagName === 'BUTTON') {
+          return mockRect({
+            bottom: 32,
+            height: 32,
+            left: triggerLeft,
+            right: triggerLeft + 100,
+            top: 0,
+            width: 100,
+          });
+        }
+
+        if (this.dataset.slot === 'app-switcher') {
+          const left = parseFloat(this.style.left) || 0;
+          const top = parseFloat(this.style.top) || 0;
+
+          return mockRect({
+            bottom: top + 200,
+            height: 200,
+            left,
+            right: left + 320,
+            top,
+            width: 320,
+          });
+        }
+
+        return mockRect({});
+      }
+    );
+
+    render(
+      <AppSwitcher
+        defaultOpen
+        sites={sites}
+        placement="bottom start"
+        offset={8}
+        data-testid="panel"
+        control={(props) => (
+          <button type="button" style={{ display: 'inline-block' }} {...props}>
+            Apps
+          </button>
+        )}
+      />
+    );
+
+    const panel = await screen.findByTestId('panel');
+
+    await waitFor(() => {
+      expect(parseFloat(panel.style.left)).toBe(100);
+    });
+
+    triggerLeft = 300;
+    triggerOffsetLeft = 300;
+
+    await act(async () => {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    });
+
+    expect(parseFloat(panel.style.left)).toBe(100);
   });
 
   it('uses ancestor padding boxes and scrollbars as clipping bounds', () => {

@@ -106,12 +106,13 @@ const isInNewerOverlay = (
 };
 
 const getActiveElement = (element: Element): Element | null => {
+  const doc = element.ownerDocument;
   const root = element.getRootNode();
 
   let active =
     root instanceof ShadowRoot
-      ? root.activeElement
-      : element.ownerDocument.activeElement;
+      ? (root.activeElement ?? doc.activeElement)
+      : doc.activeElement;
 
   while (active?.shadowRoot?.activeElement) {
     active = active.shadowRoot.activeElement;

@@ -142,10 +142,14 @@ export const AppSwitcherPanel = (props: AppSwitcherPanelProps) => {
 
       if (!anchor) return null;
 
+      const anchorView = anchor.ownerDocument.defaultView;
+      const display = anchorView?.getComputedStyle(anchor).display ?? '';
+
       return {
         rect: anchor.getBoundingClientRect(),
         offsetLeft: anchor instanceof HTMLElement ? anchor.offsetLeft : 0,
         offsetTop: anchor instanceof HTMLElement ? anchor.offsetTop : 0,
+        isInline: display.startsWith('inline'),
       };
     };
 
@@ -176,15 +180,17 @@ export const AppSwitcherPanel = (props: AppSwitcherPanelProps) => {
           if (rectChanged) {
             const inlineLayoutShift =
               anchorGeometry !== null &&
+              nextGeometry.isInline &&
               nextGeometry.offsetTop === anchorGeometry.offsetTop &&
               nextGeometry.rect.top === anchorGeometry.rect.top &&
               nextGeometry.offsetLeft !== anchorGeometry.offsetLeft;
 
             anchorGeometry = nextGeometry;
 
-            // Ignore horizontal layout shifts inside the offset parent (such
-            // as a font swap moving an inline trigger); vertical moves,
-            // transforms, ancestor moves, and scrolls reposition the panel.
+            // Ignore horizontal layout shifts of an inline-level trigger (such
+            // as a font swap) inside its offset parent; block and flex items,
+            // vertical moves, transforms, ancestor moves, and scrolls
+            // reposition the panel.
             if (!inlineLayoutShift) {
               if (frame) {
                 view.cancelAnimationFrame(frame);
