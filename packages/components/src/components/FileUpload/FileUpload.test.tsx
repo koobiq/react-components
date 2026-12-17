@@ -1688,6 +1688,29 @@ describe('FileUpload', () => {
 
     expect(screen.getByText('выберите файл')).toBeInTheDocument();
   });
+
+  it('shows remove label tooltip only on the remove button, not the file row', async () => {
+    const user = userEvent.setup({ delay: null });
+
+    renderComponent({
+      initialItems: [makeItem('doc.txt')],
+      allowsMultiple: true,
+    });
+
+    const removeButton = screen.getByRole('button', {
+      name: /remove doc.txt/i,
+    });
+
+    expect(removeButton).toHaveAccessibleName(/remove doc.txt/i);
+
+    await user.hover(screen.getByText('doc.txt'));
+
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+
+    await user.hover(removeButton);
+
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Remove');
+  });
 });
 
 const fileEntry = (file: File): FileSystemFileEntry =>
