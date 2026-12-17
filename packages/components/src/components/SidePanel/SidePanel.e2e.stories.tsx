@@ -53,3 +53,19 @@ export const Resizable: Story = {
     </SidePanel>
   ),
 };
+
+export const CustomChildren: Story = {
+  render: () => (
+    <SidePanel
+      defaultOpen
+      size="small"
+      slotProps={{
+        dialog: { 'data-testid': 'card' },
+      }}
+    >
+      <div data-testid="custom" style={{ minHeight: 800 }}>
+        Tall custom content
+      </div>
+    </SidePanel>
+  ),
+};

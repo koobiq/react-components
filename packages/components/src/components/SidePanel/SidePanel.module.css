@@ -122,12 +122,21 @@
   @mixin squircle var(--kbq-size-border-radius);
 }
 
-/* Dialog renders the close button beside this wrapper, not inside the header. */
-.card > :last-child {
+/* Dialog renders the close button beside this wrapper, not inside the header.
+   Flatten only when Header/Body/Footer must be card grid items. Custom
+   children keep the wrapper as a constrained scroll area. */
+.card:has(.header, .body, .footer) > :last-child {
   display: contents;
 }
 
-.card[data-close-button='true'] > :first-child {
+.card:not(:has(.header, .body, .footer)) > :last-child {
+  grid-column: 1 / -1;
+  grid-row: 1 / -1;
+  min-block-size: 0;
+  overflow: auto;
+}
+
+.card:has(.header)[data-close-button='true'] > :first-child {
   position: static;
   inset: auto;
   grid-column: 2;
@@ -136,19 +145,19 @@
   margin-inline-start: var(--kbq-size-s);
 }
 
-.base.left .card[data-close-button='true'] > :first-child {
+.base.left .card:has(.header)[data-close-button='true'] > :first-child {
   margin-inline-end: var(--kbq-size-xxl);
 }
 
-.base.right .card[data-close-button='true'] > :first-child {
+.base.right .card:has(.header)[data-close-button='true'] > :first-child {
   margin-inline-end: var(--kbq-size-l);
 }
 
-.base.start .card[data-close-button='true'] > :first-child {
+.base.start .card:has(.header)[data-close-button='true'] > :first-child {
   margin-inline-end: var(--kbq-size-xxl);
 }
 
-.base.end .card[data-close-button='true'] > :first-child {
+.base.end .card:has(.header)[data-close-button='true'] > :first-child {
   margin-inline-end: var(--kbq-size-l);
 }
 

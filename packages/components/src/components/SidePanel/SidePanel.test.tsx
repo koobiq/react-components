@@ -351,6 +351,22 @@ describe('SidePanel', () => {
       expect(screen.getByText('foo')).toBeInTheDocument();
     });
 
+    it('should keep custom children inside the dialog scroll wrapper', () => {
+      render(
+        <SidePanel {...baseProps} isOpen>
+          <div data-testid="custom">foo</div>
+        </SidePanel>
+      );
+
+      const dialog = getDialog();
+      const wrapper = dialog.lastElementChild as HTMLElement;
+
+      expect(wrapper).toContainElement(screen.getByTestId('custom'));
+      expect(wrapper).not.toHaveClass(panelStyles.header);
+      expect(wrapper).not.toHaveClass(panelStyles.body);
+      expect(wrapper).not.toHaveClass(panelStyles.footer);
+    });
+
     it('should display the content as the render function', () => {
       render(
         <SidePanel {...baseProps} defaultOpen>
@@ -671,6 +687,22 @@ describe('SidePanel layout contract', () => {
 
   it('should let the resize handle receive pointer events on the shell', () => {
     expect(css).toMatch(/\.handle[\s\S]*pointer-events:\s*auto/);
+  });
+
+  it('should flatten the dialog wrapper only for compound sections', () => {
+    expect(css).toMatch(
+      /\.card:has\(\.header, \.body, \.footer\) > :last-child[\s\S]*display:\s*contents/
+    );
+  });
+
+  it('should keep a constrained scroll area for custom children', () => {
+    expect(css).toMatch(
+      /\.card:not\(:has\(\.header, \.body, \.footer\)\) > :last-child[\s\S]*min-block-size:\s*0/
+    );
+
+    expect(css).toMatch(
+      /\.card:not\(:has\(\.header, \.body, \.footer\)\) > :last-child[\s\S]*overflow:\s*auto/
+    );
   });
 
   it('should keep the card surface and squircle', () => {

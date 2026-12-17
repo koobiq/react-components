@@ -47,6 +47,10 @@ test.describe('SidePanel', () => {
       const body = read('body');
       const footer = read('footer');
 
+      const wrapper = getComputedStyle(
+        document.querySelector('[data-testid="card"]')!.lastElementChild!
+      );
+
       const close = getComputedStyle(
         document.querySelector('[aria-label="Close"]')!.parentElement!
       );
@@ -91,6 +95,7 @@ test.describe('SidePanel', () => {
           marginLeft: close.marginLeft,
           marginRight: close.marginRight,
         },
+        wrapperDisplay: wrapper.display,
       };
     });
 
@@ -133,6 +138,31 @@ test.describe('SidePanel', () => {
       marginLeft: actual.sizeS,
       marginRight: actual.sizeXxl,
     });
+
+    expect(actual.wrapperDisplay).toBe('contents');
+  });
+
+  test('custom children scroll inside the card', async ({ page }) => {
+    await e2eGotoStory(page, 'e2e-sidepanel--custom-children');
+
+    const metrics = await page.evaluate(() => {
+      const card = document.querySelector('[data-testid="card"]')!;
+      const wrapper = card.lastElementChild as HTMLElement;
+      const style = getComputedStyle(wrapper);
+
+      return {
+        display: style.display,
+        overflow: style.overflow,
+        minBlockSize: style.minBlockSize,
+        clientHeight: wrapper.clientHeight,
+        scrollHeight: wrapper.scrollHeight,
+      };
+    });
+
+    expect(metrics.display).not.toBe('contents');
+    expect(metrics.overflow).toMatch(/auto|scroll/);
+    expect(metrics.minBlockSize).toBe('0px');
+    expect(metrics.scrollHeight).toBeGreaterThan(metrics.clientHeight);
   });
 
   test('a click on the gap closes the panel', async ({ page }) => {
