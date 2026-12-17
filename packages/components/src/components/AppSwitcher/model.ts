@@ -96,6 +96,64 @@ export const getCurrentApps = (
   return firstSite ? (grouped.get(firstSite.id) ?? []) : [];
 };
 
+const appContainsTarget = (
+  app: AppSwitcherApp,
+  target: AppSwitcherApp
+): boolean =>
+  app === target ||
+  Boolean(app.aliases?.some((alias) => appContainsTarget(alias, target)));
+
+const appContainsId = (app: AppSwitcherApp, id: AppSwitcherId): boolean =>
+  app.id === id ||
+  Boolean(app.aliases?.some((alias) => appContainsId(alias, id)));
+
+/** Finds the site whose apps contain `selectedApp` by object identity. */
+export const findExactAppOwnerSiteId = (
+  sites: readonly AppSwitcherSite[],
+  selectedSite: AppSwitcherSite | null | undefined,
+  selectedApp: AppSwitcherApp
+): AppSwitcherId | undefined => {
+  const currentSite = selectedSite
+    ? sites.find((site) => site.id === selectedSite.id)
+    : undefined;
+
+  if (currentSite?.apps.some((app) => appContainsTarget(app, selectedApp))) {
+    return currentSite.id;
+  }
+
+  for (const site of sites) {
+    if (site.apps.some((app) => appContainsTarget(app, selectedApp))) {
+      return site.id;
+    }
+  }
+
+  return undefined;
+};
+
+/**
+ * Resolves the owner site of an app object that was refreshed since selection.
+ * Uses a remembered owner when available and refuses ambiguous ID matches.
+ */
+export const findKnownAppOwnerSiteId = (
+  sites: readonly AppSwitcherSite[],
+  selectedApp: AppSwitcherApp,
+  knownOwnerSiteId: AppSwitcherId | undefined
+): AppSwitcherId | undefined => {
+  if (knownOwnerSiteId !== undefined) {
+    const ownerSite = sites.find((site) => site.id === knownOwnerSiteId);
+
+    return ownerSite?.apps.some((app) => appContainsId(app, selectedApp.id))
+      ? ownerSite.id
+      : undefined;
+  }
+
+  const matchingSites = sites.filter((site) =>
+    site.apps.some((app) => appContainsId(app, selectedApp.id))
+  );
+
+  return matchingSites.length === 1 ? matchingSites[0]?.id : undefined;
+};
+
 /** Whether the total number of original applications exceeds the search threshold. */
 export const hasAppSwitcherSearch = (
   sites: readonly AppSwitcherSite[]

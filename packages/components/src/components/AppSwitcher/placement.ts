@@ -57,12 +57,9 @@ const getClippingBounds = (
 
     if (scrollbarGutter.includes('both-edges')) {
       const horizontalGutter = leftExtra + rightExtra;
-      const verticalGutter = topExtra + bottomExtra;
 
       leftExtra = horizontalGutter / 2;
       rightExtra = horizontalGutter / 2;
-      topExtra = verticalGutter / 2;
-      bottomExtra = verticalGutter / 2;
     }
   }
 

@@ -1789,6 +1789,7 @@ describe('AppSwitcher live sites', () => {
   it('closes the open flyout when its site is removed and uses refreshed data on same-id updates', async () => {
     const user = userEvent.setup();
     const onSelectedSiteChange = vi.fn();
+    const onSelectedAppChange = vi.fn();
 
     const updatedSiteB: AppSwitcherSite = {
       ...siteB,
@@ -1802,6 +1803,7 @@ describe('AppSwitcher live sites', () => {
         sites={flyoutSites}
         defaultSelectedSite={siteA}
         onSelectedSiteChange={onSelectedSiteChange}
+        onSelectedAppChange={onSelectedAppChange}
         control={control}
       />
     );
@@ -1818,6 +1820,7 @@ describe('AppSwitcher live sites', () => {
         sites={[siteA, updatedSiteB, siteC]}
         defaultSelectedSite={siteA}
         onSelectedSiteChange={onSelectedSiteChange}
+        onSelectedAppChange={onSelectedAppChange}
         control={control}
       />
     );
@@ -1828,6 +1831,7 @@ describe('AppSwitcher live sites', () => {
 
     await user.click(screen.getByRole('menuitem', { name: 'Fresh B app' }));
     expect(onSelectedSiteChange).toHaveBeenCalledWith(updatedSiteB);
+    expect(onSelectedAppChange).toHaveBeenCalledWith(updatedSiteB.apps[0]);
 
     await user.click(screen.getByRole('menuitem', { name: 'Site C' }));
 
@@ -1854,6 +1858,120 @@ describe('AppSwitcher live sites', () => {
     expect(
       screen.getByRole('menuitem', { name: 'Fresh B app' })
     ).toHaveAttribute('aria-current', 'true');
+  });
+
+  it('restores focus to a surviving site flyout row when the focused row disappears', async () => {
+    const user = userEvent.setup();
+
+    const siteD: AppSwitcherSite = {
+      id: 'site-d',
+      name: 'Site D',
+      apps: [
+        { id: 'first', name: 'First D' },
+        { id: 'second', name: 'Second D' },
+      ],
+    };
+
+    const refreshedSiteD: AppSwitcherSite = {
+      id: 'site-d',
+      name: 'Site D',
+      apps: [{ id: 'first', name: 'First D' }],
+    };
+
+    const tree = (target: AppSwitcherSite) => (
+      <AppSwitcher
+        defaultOpen
+        sites={[siteA, target]}
+        defaultSelectedSite={siteA}
+        control={control}
+      />
+    );
+
+    const { rerender } = render(tree(siteD));
+
+    await user.click(await screen.findByRole('menuitem', { name: 'Site D' }));
+
+    const secondRow = await within(getSitePanel()!).findByRole('menuitem', {
+      name: 'Second D',
+    });
+
+    act(() => secondRow.focus());
+
+    expect(secondRow).toHaveFocus();
+
+    rerender(tree(refreshedSiteD));
+
+    await waitFor(() => {
+      expect(
+        within(getSitePanel()!).getByRole('menuitem', { name: 'First D' })
+      ).toHaveFocus();
+    });
+  });
+
+  it('restores focus to a surviving group flyout row when refreshed aliases drop the focused row', async () => {
+    const user = userEvent.setup();
+
+    const nestedSite: AppSwitcherSite = {
+      id: 'site-nested',
+      name: 'Nested site',
+      apps: [
+        {
+          id: 'workspace',
+          name: 'Workspace',
+          aliases: [
+            { id: 'alpha', name: 'Alpha' },
+            { id: 'beta', name: 'Beta' },
+          ],
+        },
+      ],
+    };
+
+    const refreshedNestedSite: AppSwitcherSite = {
+      id: 'site-nested',
+      name: 'Nested site',
+      apps: [
+        {
+          id: 'workspace',
+          name: 'Workspace',
+          aliases: [{ id: 'alpha', name: 'Alpha' }],
+        },
+      ],
+    };
+
+    const tree = (target: AppSwitcherSite) => (
+      <AppSwitcher
+        defaultOpen
+        sites={[siteA, target]}
+        defaultSelectedSite={siteA}
+        control={control}
+      />
+    );
+
+    const { rerender } = render(tree(nestedSite));
+
+    await user.click(screen.getByRole('menuitem', { name: 'Nested site' }));
+
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Workspace' })
+    );
+
+    const groupPanel = getGroupPanel()!;
+
+    const betaRow = await within(groupPanel).findByRole('menuitem', {
+      name: 'Beta',
+    });
+
+    act(() => betaRow.focus());
+
+    expect(betaRow).toHaveFocus();
+
+    rerender(tree(refreshedNestedSite));
+
+    await waitFor(() => {
+      expect(
+        within(getGroupPanel()!).getByRole('menuitem', { name: 'Alpha' })
+      ).toHaveFocus();
+    });
   });
 
   it('closes a site flyout when its opener disappears after a controlled selection change', async () => {

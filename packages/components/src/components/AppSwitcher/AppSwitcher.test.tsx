@@ -3445,6 +3445,60 @@ describe('AppSwitcher review regressions', () => {
     ).not.toHaveAttribute('aria-current');
   });
 
+  it('retains the selected app owner across panel close and site refresh', async () => {
+    const sharedA: AppSwitcherApp = { id: 'shared', name: 'Shared A' };
+    const sharedB: AppSwitcherApp = { id: 'shared', name: 'Shared B' };
+
+    const siteA: AppSwitcherSite = {
+      id: 'site-a',
+      name: 'Site A',
+      apps: [sharedA],
+    };
+
+    const siteB: AppSwitcherSite = {
+      id: 'site-b',
+      name: 'Site B',
+      apps: [sharedB],
+    };
+
+    const tree = (
+      isOpen: boolean,
+      currentSites: readonly AppSwitcherSite[]
+    ) => (
+      <AppSwitcher
+        isOpen={isOpen}
+        onOpenChange={() => undefined}
+        sites={currentSites}
+        selectedSite={siteB}
+        selectedApp={sharedB}
+        control={renderButton}
+      />
+    );
+
+    const { rerender } = render(tree(true, [siteA, siteB]));
+
+    expect(
+      await screen.findByRole('menuitem', { name: 'Shared B' })
+    ).toHaveAttribute('aria-current', 'true');
+
+    rerender(tree(false, [siteA, siteB]));
+
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+
+    const refreshedSiteB: AppSwitcherSite = {
+      id: 'site-b',
+      name: 'Site B',
+      apps: [{ id: 'shared', name: 'Shared B refreshed' }],
+    };
+
+    rerender(tree(false, [siteA, refreshedSiteB]));
+    rerender(tree(true, [siteA, refreshedSiteB]));
+
+    expect(
+      await screen.findByRole('menuitem', { name: 'Shared B refreshed' })
+    ).toHaveAttribute('aria-current', 'true');
+  });
+
   it('does not mark another site app current after the selected site leaves the list', async () => {
     const sharedA: AppSwitcherApp = { id: 'shared', name: 'Shared A' };
     const sharedB: AppSwitcherApp = { id: 'shared', name: 'Shared B' };
@@ -3666,6 +3720,103 @@ describe('AppSwitcher review regressions', () => {
     expect(screen.getByRole('menuitem', { name: 'App 3' })).toHaveFocus();
   });
 
+  it('returns focus to search when the last matching result disappears', async () => {
+    const user = userEvent.setup();
+
+    const makeSite = (names: readonly string[]): AppSwitcherSite => ({
+      id: 'site',
+      name: 'Site',
+      apps: names.map((name) => ({ id: name.toLowerCase(), name })),
+    });
+
+    const { rerender } = render(
+      <AppSwitcher
+        defaultOpen
+        sites={[
+          makeSite([
+            'Monitor',
+            'App 2',
+            'App 3',
+            'App 4',
+            'App 5',
+            'App 6',
+            'App 7',
+            'App 8',
+          ]),
+        ]}
+        control={renderButton}
+      />
+    );
+
+    const input = await screen.findByRole('searchbox');
+
+    await user.type(input, 'Monitor');
+    await user.keyboard('{ArrowDown}');
+
+    expect(screen.getByRole('menuitem', { name: 'Monitor' })).toHaveFocus();
+
+    rerender(
+      <AppSwitcher
+        defaultOpen
+        sites={[
+          makeSite([
+            'Other',
+            'App 2',
+            'App 3',
+            'App 4',
+            'App 5',
+            'App 6',
+            'App 7',
+            'App 8',
+          ]),
+        ]}
+        control={renderButton}
+      />
+    );
+
+    await waitFor(() => {
+      expect(input).toHaveFocus();
+    });
+
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  it('restores focus when the focused row keeps its key but is remounted', async () => {
+    const tree = (grouped: boolean) => (
+      <AppSwitcher
+        defaultOpen
+        sites={[
+          {
+            id: 'site',
+            name: 'Site',
+            apps: grouped
+              ? [
+                  {
+                    id: 'tools',
+                    name: 'Tools',
+                    aliases: [{ id: 'monitor', name: 'Monitor' }],
+                  },
+                ]
+              : [{ id: 'monitor', name: 'Monitor' }],
+          },
+        ]}
+        control={renderButton}
+      />
+    );
+
+    const { rerender } = render(tree(false));
+
+    expect(
+      await screen.findByRole('menuitem', { name: 'Monitor' })
+    ).toHaveFocus();
+
+    rerender(tree(true));
+
+    await waitFor(() => {
+      expect(screen.getByRole('menuitem', { name: 'Monitor' })).toHaveFocus();
+    });
+  });
+
   it('keeps a controlled panel dismissed after disable until isOpen resets', async () => {
     const user = userEvent.setup();
     const onOpenChange = vi.fn();
@@ -3752,6 +3903,51 @@ describe('AppSwitcher review regressions', () => {
 
     expect(trigger).toHaveFocus();
     expect(screen.getByRole('menu')).toBeInTheDocument();
+  });
+
+  it('restores focus to the trigger on Tab exit inside an open shadow root', async () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const shadowRoot = host.attachShadow({ mode: 'open' });
+    const container = document.createElement('div');
+
+    shadowRoot.append(container);
+
+    try {
+      render(
+        <AppSwitcher
+          isOpen
+          onOpenChange={() => undefined}
+          sites={sites}
+          portalContainer={container}
+          control={(props) => (
+            <button type="button" data-testid="shadow-trigger" {...props}>
+              Open in shadow
+            </button>
+          )}
+        />,
+        { container }
+      );
+
+      const trigger = container.querySelector<HTMLButtonElement>(
+        '[data-testid="shadow-trigger"]'
+      );
+
+      expect(trigger).not.toBeNull();
+
+      const getRow = () =>
+        shadowRoot.querySelector<HTMLElement>('[data-app-switcher-row]');
+
+      await waitFor(() => {
+        expect(shadowRoot.activeElement).toBe(getRow());
+      });
+
+      fireEvent.keyDown(getRow()!, { key: 'Tab' });
+
+      expect(shadowRoot.activeElement).toBe(trigger);
+    } finally {
+      host.remove();
+    }
   });
 
   it('reports clipping changes to a replacement placement callback in the same commit', async () => {
@@ -4042,6 +4238,97 @@ describe('AppSwitcher review regressions', () => {
     });
   });
 
+  it('repositions an open panel when the trigger moves vertically', async () => {
+    let triggerTop = 0;
+    let triggerOffsetTop = 0;
+
+    vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(
+      1024
+    );
+
+    vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(
+      768
+    );
+
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(
+      function (this: HTMLElement) {
+        return this.dataset.slot === 'app-switcher' ? 320 : 100;
+      }
+    );
+
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(
+      function (this: HTMLElement) {
+        return this.dataset.slot === 'app-switcher' ? 200 : 32;
+      }
+    );
+
+    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(
+      function (this: HTMLElement) {
+        return this.tagName === 'BUTTON' ? triggerOffsetTop : 0;
+      }
+    );
+
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: HTMLElement) {
+        if (this.tagName === 'BUTTON') {
+          return mockRect({
+            bottom: triggerTop + 32,
+            height: 32,
+            left: 100,
+            right: 200,
+            top: triggerTop,
+            width: 100,
+          });
+        }
+
+        if (this.dataset.slot === 'app-switcher') {
+          const left = parseFloat(this.style.left) || 0;
+          const top = parseFloat(this.style.top) || 0;
+
+          return mockRect({
+            bottom: top + 200,
+            height: 200,
+            left,
+            right: left + 320,
+            top,
+            width: 320,
+          });
+        }
+
+        return mockRect({});
+      }
+    );
+
+    render(
+      <AppSwitcher
+        defaultOpen
+        sites={sites}
+        placement="bottom start"
+        offset={8}
+        data-testid="panel"
+        control={renderButton}
+      />
+    );
+
+    const panel = await screen.findByTestId('panel');
+
+    await waitFor(() => {
+      expect(parseFloat(panel.style.top)).toBe(40);
+    });
+
+    triggerTop = 80;
+    triggerOffsetTop = 80;
+
+    await act(async () => {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    });
+
+    await waitFor(() => {
+      expect(parseFloat(panel.style.top)).toBe(120);
+    });
+  });
+
   it('uses ancestor padding boxes and scrollbars as clipping bounds', () => {
     const trigger = document.createElement('div');
     const bordered = document.createElement('div');
@@ -4278,5 +4565,77 @@ describe('AppSwitcher review regressions', () => {
 
     expect(hiddenInfo.isTriggerClipped).toBe(true);
     expect(hiddenInfo.isTriggerOutside).toBe(true);
+  });
+
+  it('does not mirror the bottom scrollbar gutter onto the top edge', () => {
+    const trigger = document.createElement('div');
+    const ancestor = document.createElement('div');
+    const panel = document.createElement('div');
+
+    ancestor.style.overflow = 'auto';
+    ancestor.style.scrollbarGutter = 'stable both-edges';
+    ancestor.appendChild(trigger);
+    document.body.append(ancestor, panel);
+
+    for (const [property, value] of [
+      ['offsetWidth', 100],
+      ['clientWidth', 70],
+      ['clientLeft', 0],
+      ['offsetHeight', 100],
+      ['clientHeight', 85],
+      ['clientTop', 0],
+    ] as const) {
+      Object.defineProperty(ancestor, property, {
+        configurable: true,
+        value,
+      });
+    }
+
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: HTMLElement) {
+        if (this === ancestor) {
+          return mockRect({
+            top: 0,
+            bottom: 100,
+            left: 0,
+            right: 100,
+            width: 100,
+            height: 100,
+          });
+        }
+
+        if (this === trigger) {
+          return mockRect({
+            top: 3,
+            bottom: 6,
+            left: 20,
+            right: 30,
+            width: 10,
+            height: 3,
+          });
+        }
+
+        if (this === panel) {
+          return mockRect({
+            top: 200,
+            bottom: 300,
+            left: 100,
+            right: 200,
+            width: 100,
+            height: 100,
+          });
+        }
+
+        return mockRect({});
+      }
+    );
+
+    const info = readAppSwitcherPlacement(trigger, panel, 'bottom', 'start');
+
+    ancestor.remove();
+    panel.remove();
+
+    expect(info.isTriggerClipped).toBe(false);
+    expect(info.isTriggerOutside).toBe(false);
   });
 });

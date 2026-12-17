@@ -1,9 +1,11 @@
 'use client';
 
 import type {
+  FocusEvent as ReactFocusEvent,
   KeyboardEventHandler,
   PointerEvent as ReactPointerEvent,
   ReactNode,
+  RefObject,
 } from 'react';
 import { Fragment, useEffect, useRef, useState } from 'react';
 
@@ -18,7 +20,7 @@ import type {
   AppSwitcherSiteFlyoutOwner,
   useAppSwitcherFlyouts,
 } from './useAppSwitcherFlyouts';
-import { useAppSwitcherMenu } from './useAppSwitcherMenu';
+import { getVisibleRows, useAppSwitcherMenu } from './useAppSwitcherMenu';
 
 type AppSwitcherFlyoutsController = ReturnType<typeof useAppSwitcherFlyouts>;
 
@@ -48,6 +50,147 @@ const findAppByRow = (
   if (!key) return undefined;
 
   return apps.find((app) => groupRowKey(app) === key || appRowKey(app) === key);
+};
+
+type FlyoutFocusRecoveryOptions = {
+  panelRef: RefObject<HTMLDivElement | null>;
+  menuRef: RefObject<HTMLDivElement | null>;
+  focusRow: (row: HTMLElement) => void;
+  focusInitial: () => void;
+};
+
+const useFlyoutFocusRecovery = ({
+  panelRef,
+  menuRef,
+  focusRow,
+  focusInitial,
+}: FlyoutFocusRecoveryOptions) => {
+  const focusedRowRef = useRef<{
+    key: string;
+    index: number;
+    row: HTMLElement;
+  } | null>(null);
+
+  const focusRowRef = useRef(focusRow);
+  const focusInitialRef = useRef(focusInitial);
+
+  useIsomorphicEffect(() => {
+    focusRowRef.current = focusRow;
+    focusInitialRef.current = focusInitial;
+  });
+
+  const onFocus = (event: ReactFocusEvent<HTMLDivElement>) => {
+    const target = event.target;
+
+    if (!(target instanceof HTMLElement)) return;
+
+    const row = target.closest<HTMLElement>('[data-app-switcher-row]');
+
+    if (row && menuRef.current?.contains(row)) {
+      const key = row.dataset.appSwitcherRow;
+      const rows = getVisibleRows(menuRef.current);
+      const index = rows.indexOf(row);
+
+      if (key && index !== -1) {
+        focusedRowRef.current = { key, index, row };
+
+        return;
+      }
+    }
+
+    focusedRowRef.current = null;
+  };
+
+  useIsomorphicEffect(() => {
+    const focused = focusedRowRef.current;
+
+    if (!focused) return;
+
+    const panel = panelRef.current;
+
+    if (!panel?.isConnected) {
+      focusedRowRef.current = null;
+
+      return;
+    }
+
+    const rows = getVisibleRows(menuRef.current);
+    const doc = panel.ownerDocument;
+    const active = doc.activeElement;
+
+    const focusLost =
+      !active ||
+      active === doc.body ||
+      active === doc.documentElement ||
+      (active instanceof Node && !active.isConnected);
+
+    const existingIndex = rows.findIndex(
+      (row) => row.dataset.appSwitcherRow === focused.key
+    );
+
+    if (existingIndex !== -1) {
+      const target = rows[existingIndex]!;
+
+      if (target === focused.row) {
+        if (existingIndex !== focused.index) {
+          focusedRowRef.current = {
+            key: focused.key,
+            index: existingIndex,
+            row: target,
+          };
+        }
+
+        return;
+      }
+
+      if (!focusLost) {
+        focusedRowRef.current = null;
+
+        return;
+      }
+
+      focusedRowRef.current = {
+        key: focused.key,
+        index: existingIndex,
+        row: target,
+      };
+
+      focusRowRef.current(target);
+
+      return;
+    }
+
+    if (!focusLost) {
+      focusedRowRef.current = null;
+
+      return;
+    }
+
+    focusedRowRef.current = null;
+
+    const nextIndex = Math.min(Math.max(focused.index, 0), rows.length - 1);
+    const target = rows[nextIndex] ?? rows[0];
+
+    if (target) {
+      const key = target.dataset.appSwitcherRow;
+
+      if (key) {
+        focusedRowRef.current = {
+          key,
+          index: rows.indexOf(target),
+          row: target,
+        };
+      }
+
+      focusRowRef.current(target);
+
+      return;
+    }
+
+    focusInitialRef.current();
+  });
+
+  return onFocus;
 };
 
 type SiteFlyoutProps = {
@@ -99,6 +242,13 @@ const SiteFlyout = ({
 
       return true;
     },
+  });
+
+  const onFocus = useFlyoutFocusRecovery({
+    panelRef,
+    menuRef,
+    focusRow,
+    focusInitial,
   });
 
   const { registerPanel } = controller;
@@ -188,6 +338,7 @@ const SiteFlyout = ({
       placement="end top"
       offset={0}
       onSideChange={setSide}
+      onFocus={onFocus}
       onKeyDown={handleKeyDown}
       onPointerOver={() => controller.enterPanel('site')}
     >
@@ -329,6 +480,13 @@ const GroupFlyout = ({
     },
   });
 
+  const onFocus = useFlyoutFocusRecovery({
+    panelRef,
+    menuRef,
+    focusRow,
+    focusInitial,
+  });
+
   useIsomorphicEffect(() => {
     focusRowRef.current = focusRow;
   }, [focusRow]);
@@ -444,6 +602,7 @@ const GroupFlyout = ({
       placement="end top"
       offset={0}
       onSideChange={setSide}
+      onFocus={onFocus}
       onKeyDown={handleKeyDown}
       onPointerOver={() => controller.enterPanel('group')}
     >

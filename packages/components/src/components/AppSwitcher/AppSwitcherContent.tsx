@@ -60,64 +60,12 @@ const idKey = (id: AppSwitcherId): string => JSON.stringify([typeof id, id]);
 const groupRowKey = (siteId: AppSwitcherId, path: readonly string[]): string =>
   `group:${idKey(siteId)}:${path.join(':')}`;
 
-const appContainsTarget = (
-  app: AppSwitcherApp,
-  target: AppSwitcherApp
-): boolean =>
-  app === target ||
-  Boolean(app.aliases?.some((alias) => appContainsTarget(alias, target)));
-
-const appContainsId = (app: AppSwitcherApp, id: AppSwitcherId): boolean =>
-  app.id === id ||
-  Boolean(app.aliases?.some((alias) => appContainsId(alias, id)));
-
-const findExactAppOwnerSiteId = (
-  sites: readonly AppSwitcherSite[],
-  selectedSite: AppSwitcherSite | null | undefined,
-  selectedApp: AppSwitcherApp
-): AppSwitcherId | undefined => {
-  const currentSite = selectedSite
-    ? sites.find((site) => site.id === selectedSite.id)
-    : undefined;
-
-  if (currentSite?.apps.some((app) => appContainsTarget(app, selectedApp))) {
-    return currentSite.id;
-  }
-
-  for (const site of sites) {
-    if (site.apps.some((app) => appContainsTarget(app, selectedApp))) {
-      return site.id;
-    }
-  }
-
-  return undefined;
-};
-
-const findKnownAppOwnerSiteId = (
-  sites: readonly AppSwitcherSite[],
-  selectedApp: AppSwitcherApp,
-  knownOwnerSiteId: AppSwitcherId | undefined
-): AppSwitcherId | undefined => {
-  if (knownOwnerSiteId !== undefined) {
-    const ownerSite = sites.find((site) => site.id === knownOwnerSiteId);
-
-    return ownerSite?.apps.some((app) => appContainsId(app, selectedApp.id))
-      ? ownerSite.id
-      : undefined;
-  }
-
-  const matchingSites = sites.filter((site) =>
-    site.apps.some((app) => appContainsId(app, selectedApp.id))
-  );
-
-  return matchingSites.length === 1 ? matchingSites[0]?.id : undefined;
-};
-
 export type AppSwitcherContentProps = {
   sites: readonly AppSwitcherSite[];
   grouped: ReadonlyMap<AppSwitcherId, readonly AppSwitcherApp[]>;
   selectedSite?: AppSwitcherSite | null;
   selectedApp?: AppSwitcherApp | null;
+  selectedAppOwnerSiteId?: AppSwitcherId;
   strings?: Partial<AppSwitcherStrings>;
   panelRef?: RefObject<HTMLElement | null>;
   searchRef: RefObject<HTMLInputElement | null>;
@@ -142,6 +90,7 @@ export const AppSwitcherContent = (props: AppSwitcherContentProps) => {
     grouped,
     selectedSite,
     selectedApp,
+    selectedAppOwnerSiteId,
     strings,
     panelRef: panelRefProp,
     searchRef,
@@ -169,11 +118,11 @@ export const AppSwitcherContent = (props: AppSwitcherContentProps) => {
   const focusRowRef = useRef<(row: HTMLElement) => void>(() => undefined);
   const didFocusInitialRef = useRef(false);
   const searchHadFocusRef = useRef(false);
-  const focusedRowRef = useRef<{ key: string; index: number } | null>(null);
 
-  const lastSelectedOwnerRef = useRef<{
-    selectedApp: AppSwitcherApp;
-    siteId: AppSwitcherId | undefined;
+  const focusedRowRef = useRef<{
+    key: string;
+    index: number;
+    row: HTMLElement;
   } | null>(null);
 
   const searchPlaceholder =
@@ -194,22 +143,6 @@ export const AppSwitcherContent = (props: AppSwitcherContentProps) => {
     : null;
 
   const currentApps = getCurrentApps(sites, grouped, resolvedSelectedSite);
-
-  const cachedSelectedOwner = lastSelectedOwnerRef.current;
-
-  const knownOwnerSiteId =
-    selectedApp && cachedSelectedOwner?.selectedApp === selectedApp
-      ? cachedSelectedOwner.siteId
-      : undefined;
-
-  const exactOwnerSiteId = selectedApp
-    ? findExactAppOwnerSiteId(sites, selectedSite, selectedApp)
-    : undefined;
-
-  const selectedAppOwnerSiteId = selectedApp
-    ? (exactOwnerSiteId ??
-      findKnownAppOwnerSiteId(sites, selectedApp, knownOwnerSiteId))
-    : undefined;
 
   const isSelectedInSite = (
     siteId: AppSwitcherId,
@@ -388,35 +321,6 @@ export const AppSwitcherContent = (props: AppSwitcherContentProps) => {
   }, [query, onMainInteraction]);
 
   useIsomorphicEffect(() => {
-    if (!selectedApp) {
-      lastSelectedOwnerRef.current = null;
-
-      return;
-    }
-
-    const previous = lastSelectedOwnerRef.current;
-
-    if (previous?.selectedApp !== selectedApp) {
-      lastSelectedOwnerRef.current = {
-        selectedApp,
-        siteId: selectedAppOwnerSiteId,
-      };
-
-      return;
-    }
-
-    const nextSiteId =
-      exactOwnerSiteId ?? previous.siteId ?? selectedAppOwnerSiteId;
-
-    if (nextSiteId !== previous.siteId) {
-      lastSelectedOwnerRef.current = {
-        selectedApp,
-        siteId: nextSiteId,
-      };
-    }
-  }, [selectedApp, exactOwnerSiteId, selectedAppOwnerSiteId]);
-
-  useIsomorphicEffect(() => {
     focusRowRef.current = focusRow;
   }, [focusRow]);
 
@@ -461,29 +365,17 @@ export const AppSwitcherContent = (props: AppSwitcherContentProps) => {
 
     if (!focused) return;
 
-    const menu = menuRef.current;
     const panel = panelRef.current;
 
-    if (!menu || !panel?.isConnected) {
+    if (!panel) return;
+
+    if (!panel.isConnected) {
       focusedRowRef.current = null;
 
       return;
     }
 
-    const rows = getVisibleRows(menu);
-
-    const existingIndex = rows.findIndex(
-      (row) => row.dataset.appSwitcherRow === focused.key
-    );
-
-    if (existingIndex !== -1) {
-      if (existingIndex !== focused.index) {
-        focusedRowRef.current = { key: focused.key, index: existingIndex };
-      }
-
-      return;
-    }
-
+    const rows = getVisibleRows(menuRef.current);
     const doc = panel.ownerDocument;
     const active = doc.activeElement;
 
@@ -492,6 +384,42 @@ export const AppSwitcherContent = (props: AppSwitcherContentProps) => {
       active === doc.body ||
       active === doc.documentElement ||
       (active instanceof Node && !active.isConnected);
+
+    const existingIndex = rows.findIndex(
+      (row) => row.dataset.appSwitcherRow === focused.key
+    );
+
+    if (existingIndex !== -1) {
+      const target = rows[existingIndex]!;
+
+      if (target === focused.row) {
+        if (existingIndex !== focused.index) {
+          focusedRowRef.current = {
+            key: focused.key,
+            index: existingIndex,
+            row: target,
+          };
+        }
+
+        return;
+      }
+
+      if (!focusLost) {
+        focusedRowRef.current = null;
+
+        return;
+      }
+
+      focusedRowRef.current = {
+        key: focused.key,
+        index: existingIndex,
+        row: target,
+      };
+
+      focusRow(target);
+
+      return;
+    }
 
     if (!focusLost) {
       focusedRowRef.current = null;
@@ -507,7 +435,13 @@ export const AppSwitcherContent = (props: AppSwitcherContentProps) => {
     if (target) {
       const key = target.dataset.appSwitcherRow;
 
-      if (key) focusedRowRef.current = { key, index: rows.indexOf(target) };
+      if (key) {
+        focusedRowRef.current = {
+          key,
+          index: rows.indexOf(target),
+          row: target,
+        };
+      }
 
       focusRow(target);
 
@@ -530,7 +464,7 @@ export const AppSwitcherContent = (props: AppSwitcherContentProps) => {
       const index = rows.indexOf(row);
 
       if (key && index !== -1) {
-        focusedRowRef.current = { key, index };
+        focusedRowRef.current = { key, index, row };
 
         return;
       }

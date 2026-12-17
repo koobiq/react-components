@@ -21,8 +21,17 @@ import { AppSwitcherContent } from './AppSwitcherContent';
 import { AppSwitcherControl } from './AppSwitcherControl';
 import { AppSwitcherFlyouts } from './AppSwitcherFlyouts';
 import { AppSwitcherPanel } from './AppSwitcherPanel';
-import { prepareAppSwitcherSites } from './model';
-import type { AppSwitcherBaseProps, AppSwitcherSite } from './types';
+import {
+  findExactAppOwnerSiteId,
+  findKnownAppOwnerSiteId,
+  prepareAppSwitcherSites,
+} from './model';
+import type {
+  AppSwitcherApp,
+  AppSwitcherBaseProps,
+  AppSwitcherId,
+  AppSwitcherSite,
+} from './types';
 import { useAppSwitcherFlyouts } from './useAppSwitcherFlyouts';
 import { useAppSwitcherOpen } from './useAppSwitcherOpen';
 
@@ -96,6 +105,21 @@ const isInNewerOverlay = (
   return isElementInChildOfActiveScope(target);
 };
 
+const getActiveElement = (element: Element): Element | null => {
+  const root = element.getRootNode();
+
+  let active =
+    root instanceof ShadowRoot
+      ? root.activeElement
+      : element.ownerDocument.activeElement;
+
+  while (active?.shadowRoot?.activeElement) {
+    active = active.shadowRoot.activeElement;
+  }
+
+  return active;
+};
+
 export const AppSwitcher = forwardRef<HTMLDivElement, AppSwitcherBaseProps>(
   (props, ref) => {
     const {
@@ -142,6 +166,56 @@ export const AppSwitcher = forwardRef<HTMLDivElement, AppSwitcherBaseProps>(
       defaultSelectedApp ?? null,
       onSelectedAppChange
     );
+
+    const lastSelectedOwnerRef = useRef<{
+      selectedApp: AppSwitcherApp;
+      siteId: AppSwitcherId | undefined;
+    } | null>(null);
+
+    const cachedSelectedOwner = lastSelectedOwnerRef.current;
+
+    const knownOwnerSiteId =
+      selectedApp && cachedSelectedOwner?.selectedApp === selectedApp
+        ? cachedSelectedOwner.siteId
+        : undefined;
+
+    const exactOwnerSiteId = selectedApp
+      ? findExactAppOwnerSiteId(sites, selectedSite, selectedApp)
+      : undefined;
+
+    const selectedAppOwnerSiteId = selectedApp
+      ? (exactOwnerSiteId ??
+        findKnownAppOwnerSiteId(sites, selectedApp, knownOwnerSiteId))
+      : undefined;
+
+    useIsomorphicEffect(() => {
+      if (!selectedApp) {
+        lastSelectedOwnerRef.current = null;
+
+        return;
+      }
+
+      const previous = lastSelectedOwnerRef.current;
+
+      if (previous?.selectedApp !== selectedApp) {
+        lastSelectedOwnerRef.current = {
+          selectedApp,
+          siteId: selectedAppOwnerSiteId,
+        };
+
+        return;
+      }
+
+      const nextSiteId =
+        exactOwnerSiteId ?? previous.siteId ?? selectedAppOwnerSiteId;
+
+      if (nextSiteId !== previous.siteId) {
+        lastSelectedOwnerRef.current = {
+          selectedApp,
+          siteId: nextSiteId,
+        };
+      }
+    }, [selectedApp, exactOwnerSiteId, selectedAppOwnerSiteId]);
 
     const grouped = useMemo(
       () => prepareAppSwitcherSites(sites, groupBy),
@@ -305,7 +379,7 @@ export const AppSwitcher = forwardRef<HTMLDivElement, AppSwitcherBaseProps>(
       if (!trigger?.isConnected) return;
 
       const doc = trigger.ownerDocument;
-      const active = doc.activeElement;
+      const active = getActiveElement(trigger);
 
       const focusInsideSwitcher =
         !active ||
@@ -439,6 +513,7 @@ export const AppSwitcher = forwardRef<HTMLDivElement, AppSwitcherBaseProps>(
                   grouped={grouped}
                   selectedSite={selectedSite}
                   selectedApp={selectedApp}
+                  selectedAppOwnerSiteId={selectedAppOwnerSiteId}
                   strings={strings}
                   panelRef={panelRef}
                   searchRef={searchRef}

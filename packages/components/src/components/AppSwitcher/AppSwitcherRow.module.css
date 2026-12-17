@@ -65,6 +65,7 @@
   & > [data-slot='icon'] {
     display: inline-flex;
     flex: 0 0 auto;
+    overflow: hidden;
     inline-size: 24px;
     block-size: 24px;
 

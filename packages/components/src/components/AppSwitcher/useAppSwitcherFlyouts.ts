@@ -106,6 +106,23 @@ const isRowVisible = (row: HTMLElement): boolean =>
   row.getAttribute('aria-disabled') !== 'true' &&
   !(row as HTMLButtonElement).disabled;
 
+const findNestedApp = (
+  apps: readonly AppSwitcherApp[],
+  predicate: (app: AppSwitcherApp) => boolean
+): AppSwitcherApp | undefined => {
+  for (const app of apps) {
+    if (predicate(app)) return app;
+
+    if (app.aliases?.length) {
+      const nested = findNestedApp(app.aliases, predicate);
+
+      if (nested) return nested;
+    }
+  }
+
+  return undefined;
+};
+
 const findRootRow = (
   root: HTMLElement,
   predicate: (row: HTMLElement) => boolean
@@ -505,15 +522,29 @@ export const useAppSwitcherFlyouts = ({
 
       if (!siteOwner) return;
 
-      onSelectRef.current(siteOwner.site, app);
+      const freshSite = sitesRef.current.find(
+        (candidate) => candidate.id === siteOwner.site.id
+      );
+
+      if (!freshSite) return;
+
+      const freshApps = groupedRef.current.get(freshSite.id) ?? freshSite.apps;
+
+      const freshApp =
+        findNestedApp(freshApps, (candidate) => candidate === app) ??
+        findNestedApp(freshApps, (candidate) => candidate.id === app.id);
+
+      if (!freshApp) return;
+
+      onSelectRef.current(freshSite, freshApp);
 
       recoveryRef.current = {
         root: siteOwner.anchor.closest<HTMLElement>(
           '[data-slot="app-switcher"]'
         ),
         anchor: siteOwner.anchor,
-        siteId: siteOwner.site.id,
-        appId: app.id,
+        siteId: freshSite.id,
+        appId: freshApp.id,
         placed: false,
       };
 

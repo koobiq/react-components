@@ -174,17 +174,18 @@ export const AppSwitcherPanel = (props: AppSwitcherPanelProps) => {
             nextGeometry.rect.height !== previousRect.height;
 
           if (rectChanged) {
-            const layoutChanged =
+            const inlineLayoutShift =
               anchorGeometry !== null &&
-              (nextGeometry.offsetLeft !== anchorGeometry.offsetLeft ||
-                nextGeometry.offsetTop !== anchorGeometry.offsetTop);
+              nextGeometry.offsetTop === anchorGeometry.offsetTop &&
+              nextGeometry.rect.top === anchorGeometry.rect.top &&
+              nextGeometry.offsetLeft !== anchorGeometry.offsetLeft;
 
             anchorGeometry = nextGeometry;
 
-            // Ignore layout shifts inside the offset parent (such as a font
-            // swap moving an inline trigger); transforms, ancestor moves, and
-            // scrolls still reposition the panel.
-            if (!layoutChanged) {
+            // Ignore horizontal layout shifts inside the offset parent (such
+            // as a font swap moving an inline trigger); vertical moves,
+            // transforms, ancestor moves, and scrolls reposition the panel.
+            if (!inlineLayoutShift) {
               if (frame) {
                 view.cancelAnimationFrame(frame);
                 frame = 0;
