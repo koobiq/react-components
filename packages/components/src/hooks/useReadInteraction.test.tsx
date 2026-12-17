@@ -285,7 +285,7 @@ describe('useReadInteraction', () => {
     expect(onRead).toHaveBeenCalledTimes(1);
   });
 
-  it('skips a deferred keyboard read after the row element was removed', () => {
+  it('runs a deferred keyboard read after the host unmounts so callers can validate lifetime', () => {
     const onRead = vi.fn();
     const view = render(<TestHost onRead={onRead} />);
     const first = screen.getByTestId('first');
@@ -299,7 +299,47 @@ describe('useReadInteraction', () => {
       vi.runAllTimers();
     });
 
+    expect(onRead).toHaveBeenCalledTimes(1);
+  });
+
+  it('skips a deferred keyboard read when isReadValid is false at keyup', () => {
+    const onRead = vi.fn();
+    let valid = true;
+
+    function ValidHost() {
+      const readProps = useReadInteraction(onRead, {
+        isReadValid: () => valid,
+      });
+
+      return (
+        <div data-testid="host" {...readProps}>
+          <button data-testid="first">First</button>
+        </div>
+      );
+    }
+
+    render(<ValidHost />);
+    const first = screen.getByTestId('first');
+
+    fireEvent.keyDown(first, { key: ' ' });
+    valid = false;
+    fireEvent.keyUp(first, { key: ' ' });
+
+    act(() => {
+      vi.runAllTimers();
+    });
+
     expect(onRead).not.toHaveBeenCalled();
+
+    valid = true;
+    fireEvent.keyDown(first, { key: ' ' });
+    fireEvent.keyUp(first, { key: ' ' });
+
+    act(() => {
+      vi.runAllTimers();
+    });
+
+    expect(onRead).toHaveBeenCalledTimes(1);
   });
 
   it('resets dwell timestamps when the read callback changes', () => {

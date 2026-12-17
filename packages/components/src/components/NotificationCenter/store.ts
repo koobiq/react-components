@@ -323,18 +323,24 @@ export function createStore(
       return !record || !removedRecords.has(record);
     });
 
-    publish(
-      Object.freeze({
-        ...snapshot,
-        items,
-        lastRead: lastRead ?? snapshot.lastRead,
-        unreadCount: formatUnreadCount(countUnread(items)),
-      })
-    );
+    try {
+      publish(
+        Object.freeze({
+          ...snapshot,
+          items,
+          lastRead: lastRead ?? snapshot.lastRead,
+          unreadCount: formatUnreadCount(countUnread(items)),
+        })
+      );
+    } finally {
+      closeToastKeys(toastKeys);
+    }
 
-    closeToastKeys(toastKeys);
-    beforeDelete?.();
-    onDelete?.({ type, items: removedEntries });
+    try {
+      beforeDelete?.();
+    } finally {
+      onDelete?.({ type, items: removedEntries });
+    }
   };
 
   const findRecordById = (id: string): EntryRecord | undefined => {
@@ -477,15 +483,17 @@ export function createStore(
       return;
     }
 
-    publish(
-      Object.freeze({
-        ...snapshot,
-        items: nextEntries,
-        unreadCount: formatUnreadCount(countUnread(nextEntries)),
-      })
-    );
-
-    closeToastKeys(toastKeys);
+    try {
+      publish(
+        Object.freeze({
+          ...snapshot,
+          items: nextEntries,
+          unreadCount: formatUnreadCount(countUnread(nextEntries)),
+        })
+      );
+    } finally {
+      closeToastKeys(toastKeys);
+    }
   };
 
   const push = (item: NotificationCenterItem) => {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 
 import {
   clsx,
@@ -65,7 +65,32 @@ export function Toast({
     onRead?.();
   }, [onRead]);
 
-  const readHandlers = useReadInteraction(onRead ? readToast : undefined);
+  const transitionRef = useRef(transition);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    transitionRef.current = transition;
+  }, [transition]);
+
+  useEffect(() => {
+    mountedRef.current = true;
+
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const isReadValid = useCallback(
+    () =>
+      mountedRef.current &&
+      transitionRef.current !== 'exiting' &&
+      transitionRef.current !== 'exited',
+    []
+  );
+
+  const readHandlers = useReadInteraction(onRead ? readToast : undefined, {
+    isReadValid,
+  });
 
   const toastProps = mergeProps(toastPropsAria, componentProps, readHandlers, {
     style: { ...componentStyle, ...style },

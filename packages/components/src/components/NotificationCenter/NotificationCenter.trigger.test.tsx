@@ -1,4 +1,4 @@
-import { StrictMode, createRef, useState } from 'react';
+import { StrictMode, createRef, useEffect, useState } from 'react';
 import type { ReactElement, RefObject } from 'react';
 
 import {
@@ -326,6 +326,68 @@ describe('NotificationCenter overlay and trigger', () => {
     expect(
       screen.getByTestId('kbq-notification-center-silent-mode-toggle')
     ).toHaveFocus();
+  });
+
+  it('marks an entry read when a keyboard action closes the controlled panel', async () => {
+    const user = userEvent.setup({ delay: 0 });
+    const onRead = vi.fn();
+
+    function Controlled() {
+      const [open, setOpen] = useState(true);
+
+      const [store] = useState(() =>
+        createNotificationCenterStore({
+          initialItems: [
+            {
+              id: 'closing-action',
+              date: DATE,
+              title: 'Action closes panel',
+              actions: (
+                <Button
+                  variant="fade-contrast-filled"
+                  onPress={() => setOpen(false)}
+                >
+                  Review
+                </Button>
+              ),
+            },
+          ],
+          onRead,
+        })
+      );
+
+      useEffect(
+        () => () => {
+          store.dispose();
+        },
+        [store]
+      );
+
+      return (
+        <Provider locale="en-US">
+          <NotificationCenter
+            store={store}
+            timeZone="UTC"
+            isOpen={open}
+            onOpenChange={setOpen}
+            control={bellControl}
+          />
+        </Provider>
+      );
+    }
+
+    render(<Controlled />);
+
+    const review = screen.getByRole('button', { name: 'Review' });
+
+    act(() => review.focus());
+    await user.keyboard(' ');
+
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    );
+
+    await waitFor(() => expect(onRead).toHaveBeenCalledTimes(1));
   });
 
   it('controlled open prop changes do not emit requests', () => {

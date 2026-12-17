@@ -266,6 +266,67 @@ describe('NotificationCenter store', () => {
     expect(onDelete).not.toHaveBeenCalled();
   });
 
+  it('closes detached toasts even when a subscriber throws during removal or replacement', () => {
+    const bridge: NotificationToastBridge = {
+      show: vi.fn((item) => `toast-${item.id}`),
+      close: vi.fn(),
+    };
+
+    const store = createStore({}, bridge);
+
+    const listener = () => {
+      throw new Error('subscriber failed');
+    };
+
+    store.push({ id: 'a', date: DATE });
+    const unsubscribeRemoval = store.subscribe(listener);
+
+    expect(() => store.remove('a')).toThrow('subscriber failed');
+    unsubscribeRemoval();
+
+    expect(bridge.close).toHaveBeenCalledWith('toast-a');
+
+    store.push({ id: 'b', date: DATE });
+    const unsubscribeReplacement = store.subscribe(listener);
+
+    expect(() => store.replaceItems([])).toThrow('subscriber failed');
+    unsubscribeReplacement();
+
+    expect(bridge.close).toHaveBeenCalledWith('toast-b');
+  });
+
+  it('still emits onDelete when onRead throws during readAndRemove', () => {
+    const onRead = vi.fn(() => {
+      throw new Error('read failed');
+    });
+
+    const onDelete = vi.fn();
+
+    const store = createStore({
+      initialItems: [{ id: 'n1', date: DATE }],
+      onRead,
+      onDelete,
+    });
+
+    const item = store.getSnapshot().items[0] as NotificationCenterEntry;
+
+    expect(() => getStoreActions(store).readAndRemove(item)).toThrow(
+      'read failed'
+    );
+
+    expect(onDelete).toHaveBeenCalledWith({
+      type: 'item',
+      items: [expect.objectContaining({ id: 'n1', read: true })],
+    });
+
+    expect(store.getSnapshot().items).toHaveLength(0);
+
+    expect(store.getSnapshot().lastRead).toMatchObject({
+      id: 'n1',
+      read: true,
+    });
+  });
+
   it('does not let a stale group delete a reused ID but removes live members', () => {
     const onDelete = vi.fn();
 

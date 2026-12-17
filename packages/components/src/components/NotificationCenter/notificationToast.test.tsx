@@ -382,6 +382,45 @@ describe('NotificationCenter toast integration', () => {
     });
   });
 
+  it('does not mark an entry read when its toast is dismissed before the action keyup', () => {
+    const onRead = vi.fn();
+
+    render(<ToastProvider />);
+
+    const store = createNotificationCenterStore({ onRead });
+
+    act(() => {
+      store.push({
+        id: 'dismissed-early',
+        date: DATE,
+        title: 'Dismissed before keyup',
+        actions: <Button variant="theme-transparent">Review</Button>,
+      });
+    });
+
+    const review = screen.getByRole('button', { name: 'Review' });
+
+    act(() => review.focus());
+    fireEvent.keyDown(review, { key: ' ' });
+
+    act(() => {
+      toast.clear();
+    });
+
+    fireEvent.keyUp(review, { key: ' ' });
+
+    act(() => {
+      vi.runAllTimers();
+    });
+
+    expect(onRead).not.toHaveBeenCalled();
+    expect(store.getSnapshot().items[0]?.read).toBe(false);
+
+    act(() => {
+      store.dispose();
+    });
+  });
+
   it('marks an explicitly dismissed toast as read before closing it', async () => {
     const onRead = vi.fn();
 
