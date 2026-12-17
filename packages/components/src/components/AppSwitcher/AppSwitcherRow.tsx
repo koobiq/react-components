@@ -158,11 +158,9 @@ export const AppSwitcherRow = (props: AppSwitcherRowProps) => {
         ) : null}
       </span>
       {isInlineGroup ? (
-        <IconChevronDownS16
-          data-slot="chevron"
-          aria-hidden="true"
-          className={s.chevron}
-        />
+        <span data-slot="toggle" aria-hidden="true">
+          <IconChevronDownS16 />
+        </span>
       ) : (
         <IconChevronRightS16
           data-slot="chevron"

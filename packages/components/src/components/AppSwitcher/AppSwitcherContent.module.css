@@ -16,7 +16,11 @@
 }
 
 .search {
-  padding-block-start: var(--kbq-size-xxs);
+  padding-block: var(--kbq-size-xxs);
+}
+
+.flyoutMenu {
+  padding: var(--kbq-size-xxs);
 }
 
 .menu {

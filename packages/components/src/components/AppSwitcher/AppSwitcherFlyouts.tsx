@@ -346,6 +346,7 @@ const SiteFlyout = ({
         ref={menuRef}
         role="menu"
         aria-orientation="vertical"
+        className={contentStyles.flyoutMenu}
         onPointerOver={handlePointerOver}
         onPointerOut={handlePointerOut}
       >
@@ -610,6 +611,7 @@ const GroupFlyout = ({
         ref={menuRef}
         role="menu"
         aria-orientation="vertical"
+        className={contentStyles.flyoutMenu}
         onPointerOver={handlePointerOver}
       >
         {renderApps(apps)}

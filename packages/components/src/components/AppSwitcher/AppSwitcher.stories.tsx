@@ -20,6 +20,7 @@ const meta = {
   parameters: {
     layout: 'centered',
   },
+  argTypes: {},
   tags: ['status:new', 'date:2026-12-11'],
 } satisfies Meta<typeof AppSwitcher>;
 
@@ -28,7 +29,7 @@ export default meta;
 type Story = StoryObj<AppSwitcherProps>;
 
 export const Base: Story = {
-  render: () => (
+  render: (args) => (
     <AppSwitcher
       sites={[
         {
@@ -46,6 +47,7 @@ export const Base: Story = {
           ],
         },
       ]}
+      {...args}
       control={(props) => (
         <IconButton {...props} aria-label="Applications">
           <IconGridSquares24 />
@@ -56,7 +58,7 @@ export const Base: Story = {
 };
 
 export const MultipleSites: Story = {
-  render: () => {
+  render: (args) => {
     const sites: AppSwitcherSite[] = [
       {
         id: 'hq',
@@ -82,6 +84,70 @@ export const MultipleSites: Story = {
       <AppSwitcher
         sites={sites}
         defaultSelectedSite={sites[0]}
+        {...args}
+        control={(props) => (
+          <IconButton {...props} aria-label="Applications">
+            <IconGridSquares24 />
+          </IconButton>
+        )}
+      />
+    );
+  },
+};
+
+export const MultipleSitesNestedGroups: Story = {
+  render: (args) => {
+    const sites: AppSwitcherSite[] = [
+      {
+        id: 'hq',
+        name: 'Headquarters',
+        status: 'Online',
+        apps: [
+          {
+            id: 'security',
+            name: 'Security',
+            icon,
+            aliases: [
+              { id: 'monitor', name: 'Monitor', caption: 'Events', icon },
+              { id: 'incidents', name: 'Incidents', icon },
+              {
+                id: 'audit',
+                name: 'Audit',
+                icon,
+                aliases: [
+                  { id: 'reports', name: 'Reports', icon },
+                  { id: 'archive', name: 'Archive', icon },
+                ],
+              },
+            ],
+          },
+          { id: 'backup', name: 'Backup', icon },
+        ],
+      },
+      {
+        id: 'dr',
+        name: 'Disaster recovery',
+        status: 'Standby',
+        apps: [
+          {
+            id: 'operations',
+            name: 'Operations',
+            icon,
+            aliases: [
+              { id: 'replica', name: 'Replica', icon },
+              { id: 'cold-storage', name: 'Cold storage', icon },
+            ],
+          },
+          { id: 'support', name: 'Support', icon },
+        ],
+      },
+    ];
+
+    return (
+      <AppSwitcher
+        sites={sites}
+        defaultSelectedSite={sites[0]}
+        {...args}
         control={(props) => (
           <IconButton {...props} aria-label="Applications">
             <IconGridSquares24 />
@@ -93,7 +159,7 @@ export const MultipleSites: Story = {
 };
 
 export const Search: Story = {
-  render: () => (
+  render: (args) => (
     <AppSwitcher
       defaultOpen
       sites={[
@@ -108,6 +174,7 @@ export const Search: Story = {
           })),
         },
       ]}
+      {...args}
       control={(props) => (
         <IconButton {...props} aria-label="Applications">
           <IconGridSquares24 />
@@ -118,7 +185,7 @@ export const Search: Story = {
 };
 
 export const Controlled: Story = {
-  render: function Render() {
+  render: function Render(args) {
     const sites: AppSwitcherSite[] = [
       {
         id: 'hq',
@@ -149,6 +216,7 @@ export const Controlled: Story = {
           selectedApp={app}
           onSelectedSiteChange={setSite}
           onSelectedAppChange={setApp}
+          {...args}
           control={(props) => (
             <IconButton {...props} aria-label="Applications">
               <IconGridSquares24 />
@@ -167,7 +235,7 @@ export const Controlled: Story = {
 };
 
 export const Tooltip: Story = {
-  render: () => (
+  render: (args) => (
     <AppSwitcher
       tooltip="Applications"
       sites={[
@@ -177,6 +245,7 @@ export const Tooltip: Story = {
           apps: [{ id: 'monitor', name: 'Monitor', icon }],
         },
       ]}
+      {...args}
       control={(props) => (
         <IconButton {...props} aria-label="Applications">
           <IconGridSquares24 />
@@ -187,7 +256,7 @@ export const Tooltip: Story = {
 };
 
 export const Placement: Story = {
-  render: () => (
+  render: (args) => (
     <FlexBox gap="xl" alignItems="center">
       <AppSwitcher
         placement="bottom start"
@@ -198,6 +267,7 @@ export const Placement: Story = {
             apps: [{ id: 'monitor', name: 'Monitor', icon }],
           },
         ]}
+        {...args}
         control={(props) => (
           <IconButton {...props} aria-label="Bottom start">
             <IconGridSquares24 />
@@ -215,6 +285,7 @@ export const Placement: Story = {
             apps: [{ id: 'monitor', name: 'Monitor', icon }],
           },
         ]}
+        {...args}
         control={(props) => (
           <IconButton {...props} aria-label="Top end, narrow">
             <IconGridSquares24 />

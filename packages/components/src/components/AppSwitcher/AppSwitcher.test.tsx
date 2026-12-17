@@ -1439,7 +1439,7 @@ describe('AppSwitcherRow', () => {
     expect(group.querySelector('svg[aria-hidden="true"]')).toBeInTheDocument();
   });
 
-  it('mirrors site and flyout-group chevrons in RTL', () => {
+  it('renders an inline group toggle instead of a right chevron and mirrors flyout chevrons in RTL', () => {
     const rows = (
       <div role="menu">
         <AppSwitcherRow
@@ -1477,7 +1477,15 @@ describe('AppSwitcherRow', () => {
 
     expect(getChevron(/Site A/)).toHaveAttribute('data-direction', 'ltr');
     expect(getChevron('Group')).toHaveAttribute('data-direction', 'ltr');
-    expect(getChevron('Inline')).not.toHaveAttribute('data-direction');
+
+    const inlineRow = screen.getByRole('menuitem', { name: 'Inline' });
+
+    expect(inlineRow.querySelector('[data-slot="chevron"]')).toBeNull();
+
+    const inlineToggle = inlineRow.querySelector('[data-slot="toggle"]');
+
+    expect(inlineToggle).toHaveAttribute('aria-hidden', 'true');
+    expect(inlineToggle?.querySelector('svg')).toBeInTheDocument();
 
     rerender(<Provider locale="ar-AE">{rows}</Provider>);
 
