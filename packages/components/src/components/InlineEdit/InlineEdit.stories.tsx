@@ -154,13 +154,12 @@ export const MixedList: Story = {
     <FlexBox
       direction="column"
       alignItems="stretch"
-      gap="s"
       style={{ inlineSize: 480 }}
     >
       <DescriptionList
         alignItems="center"
-        columns="160px minmax(0, 1fr)"
-        style={{ columnGap: 'var(--kbq-size-xl)', rowGap: 0 }}
+        columns="80px minmax(0, 1fr)"
+        style={{ columnGap: 'var(--kbq-size-xxs)', rowGap: 0 }}
       >
         {[
           ['country', 'Country', 'Spain'],
@@ -191,7 +190,7 @@ export const MixedList: Story = {
         label="Currency"
         defaultValue="Euro"
         style={{
-          marginInlineStart: 'calc(160px + var(--kbq-size-xl))',
+          marginInlineStart: 'calc(80px + var(--kbq-size-xxs))',
         }}
         renderView={(value) => value}
         renderEdit={({ value, onChange }) => (
@@ -638,11 +637,24 @@ export const SelectMultiline: Story = {
   ),
 };
 
+const roleOptions = [
+  'Editor',
+  'Reader',
+  'Admin',
+  'Owner',
+  'Maintainer',
+  'Developer',
+  'Designer',
+  'Analyst',
+  'Reviewer',
+  'Guest',
+];
+
 function PresetsExample() {
   const [name, setName] = useState('Editor');
   const [notes, setNotes] = useState('First line');
   const [role, setRole] = useState('editor');
-  const [roles, setRoles] = useState(['editor']);
+  const [roles, setRoles] = useState(['Editor']);
 
   const [day, setDay] = useState<CalendarDate | null>(
     new CalendarDate(2026, 3, 7)
@@ -680,11 +692,15 @@ function PresetsExample() {
         <InlineEdit.Select
           aria-label="Roles"
           selectionMode="multiple"
+          isClearable
           value={roles}
           onChange={(value) => setRoles(value as string[])}
         >
-          <SelectNext.Item id="editor">Editor</SelectNext.Item>
-          <SelectNext.Item id="reader">Reader</SelectNext.Item>
+          {roleOptions.map((option) => (
+            <SelectNext.Item id={option} key={option}>
+              {option}
+            </SelectNext.Item>
+          ))}
         </InlineEdit.Select>
       </InlineEdit>
       <InlineEdit label="Day">
