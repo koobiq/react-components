@@ -1,5 +1,6 @@
 {
   "ru-RU": {
+    "empty": "Не заполнено",
     "edit": "Редактировать",
     "saving": "Сохранение",
     "saveFailed": "Не удалось сохранить",
@@ -7,6 +8,7 @@
     "cancel": "Отменить"
   },
   "en-US": {
+    "empty": "Not filled",
     "edit": "Edit",
     "saving": "Saving",
     "saveFailed": "Save failed",

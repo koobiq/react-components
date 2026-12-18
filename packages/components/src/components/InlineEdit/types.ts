@@ -58,10 +58,12 @@ export type InlineEditProps<T> = Omit<
   menuAriaLabel?: string;
   /** Interactive view selectors. The supplied array replaces the default list. */
   interactiveSelectors?: string[];
-  /** Renders the current value in view mode. */
-  renderView: (value: T) => ReactNode;
+  /** Renders the current value in view mode. Overrides a registered preset view. */
+  renderView?: (value: T) => ReactNode;
   /** Renders the editor inside the edit overlay. */
-  renderEdit: (props: InlineEditRenderEditProps<T>) => ReactNode;
+  renderEdit?: (props: InlineEditRenderEditProps<T>) => ReactNode;
+  /** Preset compound parts that register View Mode and Edit Mode. */
+  children?: ReactNode;
   /**
    * Prevents user interaction from opening the editor.
    * @default false
