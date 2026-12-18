@@ -1,0 +1,24 @@
+.base {
+  --app-switcher-border-radius: var(--kbq-size-m);
+  --app-switcher-inline-size: 320px;
+
+  z-index: var(--kbq-layer-overlay);
+  overflow: auto;
+  box-sizing: border-box;
+  inline-size: var(
+    --kbq-app-switcher-inline-size,
+    var(--app-switcher-inline-size)
+  );
+  max-inline-size: calc(100vw - 24px);
+
+  /* Keeps a short viewport scrolling the rows, not the page, so search can stick. */
+  max-block-size: calc(100vh - 24px);
+  overscroll-behavior: contain;
+  border-radius: var(
+    --kbq-app-switcher-border-radius,
+    var(--app-switcher-border-radius)
+  );
+  outline: none;
+  box-shadow: var(--kbq-shadow-overlay);
+  background-color: var(--kbq-background-bg);
+}

@@ -1,0 +1,14 @@
+{
+  "en-US": {
+    "searchPlaceholder": "Search",
+    "searchEmptyResult": "Nothing found",
+    "sitesHeader": "Other sites",
+    "clearSearch": "Clear search"
+  },
+  "ru-RU": {
+    "searchPlaceholder": "Поиск",
+    "searchEmptyResult": "Ничего не найдено",
+    "sitesHeader": "Другие площадки",
+    "clearSearch": "Очистить поиск"
+  }
+}

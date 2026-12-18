@@ -1,0 +1,84 @@
+import {
+  Meta,
+  Story,
+  Props,
+  Status,
+} from '../../../../../.storybook/components';
+
+import * as Stories from './AppSwitcher.stories';
+
+<Meta of={Stories} />
+
+# AppSwitcher
+
+<Status variant="experimental" />
+
+Switcher for moving between applications and deployment sites from one control.
+
+## Import
+
+```tsx
+import { AppSwitcher, makeGroupsForApps } from '@koobiq/react-components';
+```
+
+## Usage
+
+The trigger is a `control` render function. Spread its props onto one focusable element and give that element an accessible name. The props accept a native button and a Koobiq `IconButton` without casts.
+
+```tsx
+import { AppSwitcher, IconButton } from '@koobiq/react-components';
+import { IconGridSquares24 } from '@koobiq/react-icons';
+
+<AppSwitcher
+  sites={sites}
+  control={(props) => (
+    <IconButton {...props} aria-label="Applications">
+      <IconGridSquares24 />
+    </IconButton>
+  )}
+/>;
+```
+
+<Story of={Stories.Base} />
+
+Icons are sanitized SVG markup strings (`icon`) or an image URL (`iconSrc`). A React node is not an icon. There is no imperative `show()` / `hide()` handle: open the panel with `isOpen` or the trigger.
+
+## Props
+
+<Props of={Stories.Base} />
+
+## Multiple sites
+
+With more than one site, the panel shows the selected site and the other sites. A site row opens a flyout; a grouped application opens another. Pass `scrollContainerRefs` for each external scroller that should close the panel. Scrolling inside the panel, or an unregistered element, does not.
+
+<Story of={Stories.MultipleSites} />
+
+## Nested app groups
+
+Applications with `aliases` render as inline expandable groups, and groups can be nested. Nested applications take part in search.
+
+<Story of={Stories.MultipleSitesNestedGroups} />
+
+## Search
+
+Search appears when the sites contain more than seven applications. A query filters by name and caption, marks the matching part of the name, and replaces the ordinary list until it is cleared.
+
+<Story of={Stories.Search} />
+
+## Controlled state
+
+`isOpen`, `selectedSite` and `selectedApp` can each be controlled. `null` is an explicit empty selection. A flyout pick requests the new site and application; it does not close the root panel.
+
+<Story of={Stories.Controlled} />
+
+## Tooltip
+
+`tooltip` composes a Koobiq tooltip on the same trigger. Opening the panel hides it, including through focus restoration. The next fresh pointer entry after close can show it again.
+
+<Story of={Stories.Tooltip} />
+
+## Placement
+
+`placement` defaults to `bottom start` and flips when the viewport is too small. `offset` is the gap in pixels. `--kbq-app-switcher-inline-size` overrides the 320px panel width; the panel also stays within the viewport.
+
+<Story of={Stories.Placement} />

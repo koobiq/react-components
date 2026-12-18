@@ -195,6 +195,7 @@ User-facing strings live next to the component in `intl.json` (or `intl.ts` when
 - Use logical CSS properties (`inline-size`, `padding-inline`, `inset`). `stylelint-plugin-logical-css` reports physical ones as warnings, which fail CI; `pnpm lint:fix` auto-converts them.
 - Stylelint also enforces: custom properties → declarations → nested rules order; the nesting selector `&` must start a compound selector; custom property names in kebab-case.
 - Only use CSS features supported by the project's [browserslist](package.json) targets.
+- Elements with native scrolling (`overflow: auto` or `scroll`) apply `utilClasses.nativeScrollbar` from `src/styles/utility` so the browser scrollbar uses Koobiq styling; use `utilClasses.nativeScrollbarDescendants` when the container includes content the component does not render itself.
 - Mostly plain CSS. Mixins (`postcss-mixins`) are used for typography and text ellipsis: `@import url('../../styles/mixins.css');` then `@mixin typography text-normal-medium;` / `@mixin ellipsis;`.
 - Theme classes `kbq-light` / `kbq-dark` (from `global.css`) set `color-scheme`; z-index layers are the `--kbq-layer-*` variables from `global.css`.
 

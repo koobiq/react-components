@@ -1,0 +1,170 @@
+@import url('../../styles/mixins.css');
+
+.base {
+  --app-switcher-row-radius: var(--kbq-size-xs);
+  --app-switcher-row-bg-color: transparent;
+
+  @mixin squircle var(--app-switcher-row-radius);
+  @mixin typography text-normal;
+
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--kbq-size-m);
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-block-size: 50px;
+  padding: var(--kbq-size-xxs) var(--kbq-size-m);
+  border: 0;
+  outline: none;
+  background-color: var(--app-switcher-row-bg-color);
+  color: var(--kbq-foreground-contrast);
+  text-decoration: none;
+  text-align: start;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+
+  /* Focus is the single active-row source for both keyboard and pointer navigation. */
+  &:focus-visible,
+  &:focus {
+    --app-switcher-row-bg-color: var(--kbq-states-background-transparent-hover);
+  }
+
+  /* Keyboard focus ring; the default focus token falls below 3:1 on light row backgrounds. */
+  &[data-focus-visible] {
+    outline: var(--kbq-size-3xs) solid var(--kbq-foreground-theme);
+    outline-offset: calc(-1 * var(--kbq-size-3xs));
+  }
+
+  &:active {
+    --app-switcher-row-bg-color: var(
+      --kbq-states-background-transparent-active
+    );
+  }
+
+  &[data-selected] {
+    --app-switcher-row-bg-color: var(--kbq-background-theme-less);
+
+    &:focus-visible,
+    &:focus {
+      --app-switcher-row-bg-color: var(
+        --kbq-states-background-theme-less-hover
+      );
+    }
+  }
+
+  & mark {
+    color: var(--kbq-highlight-color, var(--kbq-foreground-contrast));
+    border-radius: var(--kbq-highlight-border-radius, var(--kbq-size-xxs));
+    background-color: var(
+      --kbq-highlight-background-color,
+      var(--kbq-background-highlight)
+    );
+    font-weight: var(--kbq-highlight-font-weight, inherit);
+  }
+
+  & > [data-slot='icon'] {
+    display: inline-flex;
+    flex: 0 0 auto;
+    overflow: hidden;
+    inline-size: 24px;
+    block-size: 24px;
+
+    & > svg,
+    & > img {
+      inline-size: 24px;
+      block-size: 24px;
+    }
+  }
+
+  & > [data-slot='chevron'] {
+    flex: 0 0 auto;
+    margin-inline-start: auto;
+    color: var(--kbq-icon-contrast-fade);
+  }
+
+  & > [data-slot='chevron'][data-direction='rtl'] {
+    transform: scaleX(-1);
+  }
+
+  & > [data-slot='toggle'] {
+    @mixin squircle var(--kbq-size-xxs);
+
+    position: absolute;
+    inset-block-start: var(--kbq-size-m);
+    inset-inline-start: var(--kbq-size-m);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--kbq-size-xxl);
+    block-size: var(--kbq-size-xxl);
+    background-color: var(--kbq-states-background-transparent-hover);
+    color: var(--kbq-icon-contrast-fade);
+    pointer-events: none;
+  }
+}
+
+.site {
+  min-block-size: 38px;
+}
+
+.content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-inline-size: 0;
+}
+
+.name {
+  @mixin ellipsis;
+}
+
+.caption {
+  @mixin ellipsis;
+  @mixin typography text-compact;
+
+  color: var(--kbq-foreground-contrast-secondary);
+}
+
+.inline-group {
+  &:hover,
+  &:focus,
+  &:focus-visible {
+    & > [data-slot='icon'] {
+      visibility: hidden;
+    }
+
+    & > [data-slot='toggle'] {
+      display: flex;
+    }
+  }
+
+  &[aria-expanded='true'] > [data-slot='toggle'] > svg {
+    transform: rotate(180deg);
+  }
+}
+
+@media (hover: none) {
+  .inline-group {
+    & > [data-slot='icon'] {
+      visibility: hidden;
+    }
+
+    & > [data-slot='toggle'] {
+      display: flex;
+    }
+  }
+}
+
+.status {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+}
+
+.status + [data-slot='chevron'] {
+  margin-inline-start: 0;
+}
