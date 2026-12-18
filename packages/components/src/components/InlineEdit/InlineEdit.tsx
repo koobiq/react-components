@@ -158,6 +158,7 @@ function InlineEditRender<T>(
   const viewRef = useRef<HTMLDivElement>(null);
   const focusAnchorRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const [panelElement, setPanelElement] = useState<HTMLDivElement | null>(null);
   const controlContainerRef = useRef<HTMLDivElement>(null);
   const selectPopoverRef = useRef<HTMLDivElement>(null);
   const initialValueRef = useRef(value);
@@ -213,6 +214,11 @@ function InlineEditRender<T>(
     () =>
       hasLabel ? mergeRefs(ref, rootRef) : mergeRefs(ref, rootRef, anchorRef),
     [anchorRef, hasLabel, ref]
+  );
+
+  const panelMergedRef = useMemo(
+    () => mergeRefs<HTMLDivElement>(panelRef, setPanelElement),
+    []
   );
 
   const interactiveSelector = interactiveSelectors.join(',');
@@ -851,20 +857,18 @@ function InlineEditRender<T>(
   }, [isEdit, isSelect, selectOpen]);
 
   useLayoutEffect(() => {
-    if (!isEdit || isSelect) return;
+    if (!isEdit || isSelect || !panelElement) return;
 
-    const panel = panelRef.current;
-
-    const input = panel?.querySelector<HTMLInputElement | HTMLTextAreaElement>(
-      'input:not([type="file"]), textarea'
-    );
+    const input = panelElement.querySelector<
+      HTMLInputElement | HTMLTextAreaElement
+    >('input:not([type="file"]), textarea');
 
     const target =
-      input ?? panel?.querySelector<HTMLElement>(focusableSelector);
+      input ?? panelElement.querySelector<HTMLElement>(focusableSelector);
 
     target?.focus();
     if (input?.value) input.select();
-  }, [isEdit, isSelect]);
+  }, [isEdit, isSelect, panelElement]);
 
   useEffect(() => {
     if (!isEdit || !isInvalid) return;
@@ -1440,7 +1444,7 @@ function InlineEditRender<T>(
         </div>
       )}
       <Popover
-        ref={panelRef}
+        ref={panelMergedRef}
         data-slot="inline-edit-panel"
         data-editor={isSingleSelect ? 'select' : undefined}
         isOpen={isEdit}
