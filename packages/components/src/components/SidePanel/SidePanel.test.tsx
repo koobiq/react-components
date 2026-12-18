@@ -719,12 +719,10 @@ describe('SidePanel layout contract', () => {
 
   it('should use inner and outer padding from the spec', () => {
     expect(css).toMatch(
-      /padding-inline:\s*var\(--kbq-size-l\) var\(--kbq-size-xxl\)/
+      /\.card \.header \{[\s\S]*padding-inline:\s*var\(--kbq-size-xxl\) var\(--kbq-size-l\)/
     );
 
-    expect(css).toMatch(
-      /padding-inline:\s*var\(--kbq-size-xxl\) var\(--kbq-size-l\)/
-    );
+    expect(css).toMatch(/margin-inline-end:\s*var\(--kbq-size-l\)/);
 
     expect(css).toMatch(
       /padding:\s*1px var\(--kbq-size-xxl\) var\(--kbq-size-xxl\)/

@@ -113,7 +113,7 @@ test.describe('SidePanel', () => {
       paddingTop: actual.sizeL,
       paddingRight: '0px',
       paddingBottom: actual.sizeL,
-      paddingLeft: actual.sizeL,
+      paddingLeft: actual.sizeXxl,
       textOverflow: 'ellipsis',
       whiteSpace: 'nowrap',
     });
@@ -136,7 +136,7 @@ test.describe('SidePanel', () => {
     expect(actual.close).toEqual({
       position: 'static',
       marginLeft: actual.sizeS,
-      marginRight: actual.sizeXxl,
+      marginRight: actual.sizeL,
     });
 
     expect(actual.wrapperDisplay).toBe('contents');

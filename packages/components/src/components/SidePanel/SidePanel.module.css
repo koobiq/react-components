@@ -145,19 +145,7 @@
   margin-inline-start: var(--kbq-size-s);
 }
 
-.base.left .card:has(.header)[data-close-button='true'] > :first-child {
-  margin-inline-end: var(--kbq-size-xxl);
-}
-
-.base.right .card:has(.header)[data-close-button='true'] > :first-child {
-  margin-inline-end: var(--kbq-size-l);
-}
-
-.base.start .card:has(.header)[data-close-button='true'] > :first-child {
-  margin-inline-end: var(--kbq-size-xxl);
-}
-
-.base.end .card:has(.header)[data-close-button='true'] > :first-child {
+.base .card:has(.header)[data-close-button='true'] > :first-child {
   margin-inline-end: var(--kbq-size-l);
 }
 
@@ -168,28 +156,13 @@
   grid-row: 1;
   min-inline-size: 0;
   padding-block: var(--kbq-size-l);
+  padding-inline: var(--kbq-size-xxl) var(--kbq-size-l);
 
   @mixin ellipsis;
 }
 
 .card:not([data-close-button='true']) .header {
   grid-column: 1 / -1;
-}
-
-.base.left .card .header {
-  padding-inline: var(--kbq-size-l) var(--kbq-size-xxl);
-}
-
-.base.right .card .header {
-  padding-inline: var(--kbq-size-xxl) var(--kbq-size-l);
-}
-
-.base.start .card .header {
-  padding-inline: var(--kbq-size-l) var(--kbq-size-xxl);
-}
-
-.base.end .card .header {
-  padding-inline: var(--kbq-size-xxl) var(--kbq-size-l);
 }
 
 .base .card[data-close-button='true'] .header {
