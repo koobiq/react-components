@@ -70,6 +70,7 @@ export function ToastRegionRender(
     regionPropsAria,
     {
       className: clsx(s.base, s[placement], s[stackDirection]),
+      'data-slot': 'toast-region',
       'data-placement': placement,
       'data-stack-direction': stackDirection,
       ref: domRef,

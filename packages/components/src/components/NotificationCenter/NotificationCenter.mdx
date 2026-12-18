@@ -1,0 +1,142 @@
+import {
+  Meta,
+  Story,
+  Props,
+  Status,
+} from '../../../../../.storybook/components';
+
+import * as Stories from './NotificationCenter.stories';
+
+<Meta of={Stories} />
+
+# NotificationCenter
+
+<Status variant="experimental" />
+
+`NotificationCenter` combines transient toast notifications with a browsable,
+paginated history and an unread counter backed by a Koobiq-owned store.
+
+## Import
+
+```tsx
+import {
+  createNotificationCenterStore,
+  NotificationCenter,
+  useNotificationCenter,
+} from '@koobiq/react-components';
+```
+
+## Usage
+
+Pass a `control` render prop to open the panel from a trigger. The trigger
+receives the ref, activation handlers and ARIA attributes for a single focusable
+element, plus `isOpen` and the formatted `unreadCount`. With a mounted
+`ToastProvider`, `store.push` shows a toast as well as adding the item to the
+history. Clicking or dwelling on a row or its toast marks the item as read.
+
+<Story of={Stories.Base} />
+
+## Props
+
+<Props of={Stories.Base} />
+
+## Store ownership and disposal
+
+Create the store once per owning application scope (or per request on the
+server) with `createNotificationCenterStore` and subscribe read-only consumers,
+such as a navbar badge, with `useNotificationCenter(store)`.
+
+Call `store.dispose()` when retiring that scope — for example on sign-out or an
+account switch. `dispose()` closes only that store's toasts, clears its state
+and subscribers, and makes late callbacks and further commands no-ops. Opening,
+closing or unmounting the panel does **not** dispose the store.
+
+If a React component owns the scope, create and retire the store in the same
+effect so React StrictMode effect replay disposes only a superseded instance
+and never leaves a disposed memoized store behind:
+
+```tsx
+const [store, setStore] = useState<NotificationCenterStore | null>(null);
+
+useEffect(() => {
+  const instance = createNotificationCenterStore({ onNextPage });
+
+  setStore(instance);
+
+  return () => {
+    instance.dispose();
+    setStore(null);
+  };
+}, []);
+
+if (!store) return null;
+```
+
+Alternatively, keep the store in an external session or scope object that
+creates it once and calls `dispose()` on explicit retirement (sign-out,
+account switch or unmounting that scope's owner).
+
+Mount at most one panel per store so a single scroll viewport owns pagination.
+The library does not fetch data: the application owns requests, persistence and
+error recovery through `replaceItems`, `push` and the store setters.
+
+## Inline and silent history
+
+Without `control`, `NotificationCenter` renders the panel in place without a
+portal, focus trap or close button. Push notifications only while the silent
+mode is off and a `ToastProvider` is mounted; a silent history works without a
+`ToastProvider` at all.
+
+<Story of={Stories.Inline} />
+
+## Custom content
+
+`title`, `caption`, `content`, `actions` and a custom `icon` accept React nodes
+or render functions receiving the readonly normalized item. Set `icon={false}`
+to hide the status icon. Use `popoverMode` to place the panel below the trigger,
+`panelHeight` to bound its block size, and `placement="start"` or `"end"` for
+side placement.
+
+<Story of={Stories.CustomContent} />
+
+## Localization, time zone and custom dates
+
+Labels follow the active `Provider` locale (`en-US` and `ru-RU` are built in).
+Use `strings` to override individual labels while the remaining labels and date
+headings keep following the locale.
+
+Dates are grouped and formatted in `timeZone` (the browser zone after
+hydration, UTC on the server). `parseDate(raw, timeZone)` replaces the default
+ISO parser so legacy date formats can be normalized with `@internationalized/date`
+without adding a date library.
+
+<Story of={Stories.LocaleAndTimeZone} />
+
+## Pagination and errors
+
+When the list scrolls within `scrolledToBottomOffset` (plus a 2 px tolerance) of
+the bottom, the store calls `onNextPage` once until `loadingMore`, an error or
+`hasMore: false` stops it. A short successful page automatically requests
+another page while the viewport is still at the bottom.
+
+Bottom retry keeps focus in the list, clears the bottom error and requests the
+page once. Full `errorMode` retry calls `onReload` without clearing the error.
+
+<Story of={Stories.Pagination} />
+
+## Independent stores
+
+Each store owns its items, read state, badge and toasts. Two stores never see
+each other's items or events, even though toasts share the library's
+`ToastProvider` queue.
+
+<Story of={Stories.IndependentStores} />
+
+## Accessibility
+
+In overlay mode the panel is a labelled `role="dialog"`. Enter or Space opens it
+from a focused trigger, initial focus lands on the notification-mode control
+(with a visible focus ring for keyboard use only), and Tab / Shift+Tab stay
+inside the panel and its menu. Escape dismisses a nested tooltip or menu first,
+then the panel without closing an enclosing dialog, and focus returns to the
+trigger.

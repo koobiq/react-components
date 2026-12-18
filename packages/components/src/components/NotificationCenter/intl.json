@@ -1,0 +1,30 @@
+{
+  "en-US": {
+    "notifications": "Notifications",
+    "remove": "Delete",
+    "removeAll": "Delete all",
+    "doNotDisturb": "Turn off notifications",
+    "showPopUpNotifications": "Turn on notifications",
+    "noNotifications": "No notifications yet",
+    "failedToLoadNotifications": "Failed to load notifications.",
+    "repeat": "Try again",
+    "loadingMore": "Loading notifications",
+    "unread": "Unread",
+    "close": "Close",
+    "removeAllLabel": "Remove all"
+  },
+  "ru-RU": {
+    "notifications": "Уведомления",
+    "remove": "Удалить",
+    "removeAll": "Удалить все",
+    "doNotDisturb": "Отключить уведомления",
+    "showPopUpNotifications": "Включить уведомления",
+    "noNotifications": "Нет уведомлений",
+    "failedToLoadNotifications": "Не удалось загрузить уведомления.",
+    "repeat": "Повторить",
+    "loadingMore": "Загрузка уведомлений",
+    "unread": "Не прочитано",
+    "close": "Закрыть",
+    "removeAllLabel": "Удалить все"
+  }
+}

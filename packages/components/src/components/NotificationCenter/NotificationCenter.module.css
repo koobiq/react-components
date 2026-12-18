@@ -1,0 +1,313 @@
+@import url('../../styles/mixins.css');
+
+.base {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  inline-size: min(400px, 100%);
+  block-size: var(--kbq-notification-center-popover-height, 100vh);
+  border-inline: 1px solid var(--kbq-line-contrast-less);
+  background: var(--kbq-background-card);
+
+  @mixin typography text-normal-medium;
+}
+
+.overlay {
+  position: fixed;
+  z-index: var(--kbq-layer-overlay);
+}
+
+.popover {
+  inline-size: min(400px, calc(100vw - var(--kbq-size-m)));
+  block-size: var(
+    --kbq-notification-center-popover-height,
+    calc(100vh - var(--kbq-size-5xl))
+  );
+  border: none;
+  border-radius: var(--kbq-size-xs);
+  box-shadow: var(--kbq-shadow-popup);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--kbq-size-m) var(--kbq-size-xl) var(--kbq-size-xxs)
+    var(--kbq-size-xxl);
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: var(--kbq-size-xxs);
+}
+
+.titleText {
+  color: var(--kbq-foreground-contrast);
+
+  @mixin typography text-big-strong;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+}
+
+.toolbarDivider {
+  block-size: var(--kbq-size-m);
+}
+
+.list {
+  flex: 1;
+  min-block-size: 0;
+  padding-block-end: var(--kbq-size-xl);
+  overflow: auto;
+  outline: none;
+  overflow-anchor: none;
+  scroll-behavior: smooth;
+  scroll-padding-block-start: calc(var(--kbq-size-s) * 2 + var(--kbq-size-xl));
+}
+
+.list:focus-visible {
+  outline: var(--kbq-size-3xs) solid var(--kbq-states-line-focus-theme);
+  outline-offset: calc(-1 * var(--kbq-size-3xs));
+}
+
+.base.animationsDisabled .list {
+  scroll-behavior: auto;
+}
+
+.base.animationsDisabled .groupRemoveButton,
+.base.animationsDisabled .rowRemoveButton {
+  transition: none;
+}
+
+.group {
+  position: relative;
+}
+
+.subHeader {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--kbq-layer-absolute);
+  padding: var(--kbq-size-s) var(--kbq-size-xl);
+  background: var(--kbq-background-card);
+  color: var(--kbq-foreground-contrast-secondary);
+
+  @mixin typography text-normal-medium;
+}
+
+.subHeader[data-scrolled] {
+  box-shadow: var(--kbq-shadow-overflow-normal-bottom);
+}
+
+.groupRemoveButton {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: var(--kbq-size-xl);
+}
+
+.empty,
+.error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  block-size: 100%;
+  gap: var(--kbq-size-xl);
+  padding: var(--kbq-size-xl);
+  text-align: center;
+  color: var(--kbq-foreground-contrast-secondary);
+}
+
+.error {
+  color: var(--kbq-foreground-error);
+}
+
+.loader {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  block-size: 100%;
+  min-block-size: 120px;
+  background: var(--kbq-background-card);
+}
+
+.loadMore {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-block: calc(var(--kbq-size-xxl) + var(--kbq-size-3xs));
+}
+
+.loadMoreError {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--kbq-size-s);
+  padding: var(--kbq-size-xxs) var(--kbq-size-xxl);
+  text-align: center;
+  color: var(--kbq-foreground-error);
+}
+
+.row {
+  position: relative;
+  display: flex;
+  margin-inline: var(--kbq-size-m);
+  border-radius: var(--kbq-size-s);
+  background: var(--kbq-background-card);
+  color: var(--kbq-foreground-contrast);
+
+  @mixin typography text-normal;
+}
+
+.row:hover,
+.row:focus-within {
+  background: var(--kbq-states-background-transparent-hover);
+}
+
+.rowTime {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--kbq-size-3xs);
+  padding-inline-start: var(--kbq-size-l);
+  color: var(--kbq-foreground-contrast-secondary);
+
+  @mixin typography text-compact;
+}
+
+.rowTimeValue {
+  flex-shrink: 0;
+}
+
+.rowDot {
+  flex-shrink: 0;
+  color: var(--kbq-icon-theme);
+}
+
+.rowTimeRead .rowDot {
+  order: -1;
+  visibility: hidden;
+}
+
+.rowIcon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--kbq-size-l);
+  block-size: var(--kbq-size-l);
+  margin-block-start: calc(var(--kbq-size-m) + var(--kbq-size-3xs));
+  margin-inline: var(--kbq-size-m) var(--kbq-size-s);
+}
+
+.statusInfo {
+  color: var(--kbq-icon-contrast);
+}
+
+.statusSuccess {
+  color: var(--kbq-icon-success);
+}
+
+.statusWarning {
+  color: var(--kbq-foreground-warning);
+}
+
+.statusError {
+  color: var(--kbq-icon-error);
+}
+
+.rowContent {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+  padding-block: var(--kbq-size-m);
+  padding-inline-end: var(--kbq-size-s);
+  overflow: hidden;
+}
+
+.rowTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kbq-size-s);
+  overflow: hidden;
+  color: var(--kbq-foreground-contrast);
+
+  @mixin typography text-normal-medium;
+}
+
+.rowTitleWithContent {
+  margin-block-end: var(--kbq-size-xxs);
+}
+
+.rowTitleText {
+  min-inline-size: 0;
+  margin: 0;
+
+  @mixin ellipsis;
+}
+
+.rowCaption {
+  color: var(--kbq-foreground-contrast-secondary);
+}
+
+.rowBody {
+  white-space: pre-wrap;
+}
+
+.rowActions {
+  display: flex;
+  gap: var(--kbq-size-m);
+  padding-block-start: var(--kbq-size-s);
+}
+
+.rowRemoveButton {
+  position: absolute;
+  inset-block-start: var(--kbq-size-xs);
+  inset-inline-end: var(--kbq-size-s);
+}
+
+@media (hover: hover) {
+  .groupRemoveButton,
+  .rowRemoveButton {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--kbq-transition-default);
+  }
+
+  .subHeader:hover .groupRemoveButton,
+  .subHeader:focus-within .groupRemoveButton,
+  .row:hover .rowRemoveButton,
+  .row:focus-within .rowRemoveButton {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .row:hover .rowTime,
+  .row:focus-within .rowTime {
+    visibility: hidden;
+  }
+}
+
+@media (hover: none) {
+  .rowTime {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .list {
+    scroll-behavior: auto;
+  }
+
+  .groupRemoveButton,
+  .rowRemoveButton {
+    transition: none;
+  }
+}
