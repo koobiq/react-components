@@ -10,6 +10,8 @@ import {
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createPortal } from 'react-dom';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi, afterEach } from 'vitest';
 
 import { Input } from '../Input';
@@ -1008,6 +1010,51 @@ it('focuses and selects the existing input text on open', async () => {
   await vi.waitFor(() => expect(input).toHaveFocus());
   expect(input.selectionStart).toBe(0);
   expect(input.selectionEnd).toBe(input.value.length);
+});
+
+it('focuses the editor on open without focusing the dialog container first', () => {
+  renderStringEdit({ defaultMode: 'edit' });
+
+  expect(screen.getByRole('dialog', { name: 'Edit' })).not.toHaveFocus();
+  expect(screen.getByRole('textbox', { name: 'Editor' })).toHaveFocus();
+});
+
+it('focuses the editor after hydration when the panel portal mounts', async () => {
+  const element = (
+    <InlineEdit
+      aria-label="Editor"
+      defaultValue="Security team"
+      defaultMode="edit"
+      renderView={(value) => value}
+      renderEdit={({ value, onChange }) => (
+        <input
+          aria-label="Editor"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+        />
+      )}
+    />
+  );
+
+  const container = document.createElement('div');
+
+  const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+  container.innerHTML = renderToString(element);
+  document.body.append(container);
+
+  const root = hydrateRoot(container, element);
+
+  await act(async () => {});
+
+  try {
+    expect(consoleError).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog', { name: 'Editor' })).not.toHaveFocus();
+    expect(screen.getByRole('textbox', { name: 'Editor' })).toHaveFocus();
+  } finally {
+    act(() => root.unmount());
+    container.remove();
+  }
 });
 
 it('returns focus to the view after Escape', async () => {
