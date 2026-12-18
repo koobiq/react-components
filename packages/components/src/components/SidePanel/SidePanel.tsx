@@ -1,6 +1,15 @@
 'use client';
 
-import { forwardRef, useEffect, useState } from 'react';
+import {
+  Children,
+  Fragment,
+  cloneElement,
+  forwardRef,
+  isValidElement,
+  useEffect,
+  useState,
+  type ReactNode,
+} from 'react';
 
 import { deprecate } from '@koobiq/logger';
 import {
@@ -24,6 +33,12 @@ import {
   DialogBody,
   DialogFooter,
   DialogHeader,
+  type DialogBodyProps,
+  type DialogBodyRef,
+  type DialogFooterProps,
+  type DialogFooterRef,
+  type DialogHeaderProps,
+  type DialogHeaderRef,
   type DialogProps,
 } from '../Dialog';
 import { Resizable } from '../Resizable';
@@ -31,6 +46,103 @@ import { Resizable } from '../Resizable';
 import s from './SidePanel.module.css';
 import type { SidePanelProps, SidePanelRef } from './types';
 import { useSidePanelResize } from './useSidePanelResize';
+
+const SidePanelHeader = forwardRef<DialogHeaderRef, DialogHeaderProps>(
+  ({ className, ...other }, ref) => (
+    <DialogHeader {...other} ref={ref} className={clsx(s.header, className)} />
+  )
+);
+
+SidePanelHeader.displayName = 'SidePanelHeader';
+
+const SidePanelBody = forwardRef<DialogBodyRef, DialogBodyProps>(
+  ({ className, ...other }, ref) => (
+    <DialogBody {...other} ref={ref} className={clsx(s.body, className)} />
+  )
+);
+
+SidePanelBody.displayName = 'SidePanelBody';
+
+const SidePanelFooter = forwardRef<DialogFooterRef, DialogFooterProps>(
+  ({ className, ...other }, ref) => (
+    <DialogFooter {...other} ref={ref} className={clsx(s.footer, className)} />
+  )
+);
+
+SidePanelFooter.displayName = 'SidePanelFooter';
+
+const isCompoundSection = (node: ReactNode) =>
+  isValidElement(node) &&
+  (node.type === SidePanelHeader ||
+    node.type === SidePanelBody ||
+    node.type === SidePanelFooter);
+
+const flattenChildren = (nodes: ReactNode, prefix = ''): ReactNode[] => {
+  const result: ReactNode[] = [];
+
+  Children.toArray(nodes).forEach((child, index) => {
+    if (isValidElement(child) && child.type === Fragment) {
+      result.push(
+        ...flattenChildren(
+          (child.props as { children?: ReactNode }).children,
+          `${prefix}${child.key ?? index}-`
+        )
+      );
+
+      return;
+    }
+
+    if (prefix && isValidElement(child)) {
+      result.push(
+        cloneElement(child, { key: `${prefix}${child.key ?? index}` })
+      );
+
+      return;
+    }
+
+    result.push(child);
+  });
+
+  return result;
+};
+
+const wrapCustomChildren = (children: ReactNode): ReactNode => {
+  const items = flattenChildren(children);
+  const hasSection = items.some(isCompoundSection);
+  const hasCustom = items.some((item) => !isCompoundSection(item));
+
+  if (!hasSection || !hasCustom) return children;
+
+  const result: ReactNode[] = [];
+  let custom: ReactNode[] = [];
+  let key = 0;
+
+  const flushCustom = () => {
+    if (custom.length === 0) return;
+
+    result.push(
+      <div className={s.customContent} key={`sidepanel-custom-${key}`}>
+        {custom}
+      </div>
+    );
+
+    key += 1;
+    custom = [];
+  };
+
+  items.forEach((item) => {
+    if (isCompoundSection(item)) {
+      flushCustom();
+      result.push(item);
+    } else {
+      custom.push(item);
+    }
+  });
+
+  flushCustom();
+
+  return result;
+};
 
 const SidePanelComponent = forwardRef<SidePanelRef, SidePanelProps>(
   (props, ref) => {
@@ -180,13 +292,16 @@ const SidePanelComponent = forwardRef<SidePanelRef, SidePanelProps>(
       slotProps?.backdrop
     );
 
+    const resolvedChildren =
+      typeof children === 'function' ? children({ close }) : children;
+
     const dialogProps: DialogProps = mergeProps(
       {
         onClose: close,
         role: 'dialog',
         hideCloseButton,
-        children:
-          typeof children === 'function' ? children({ close }) : children,
+        className: s.card,
+        children: wrapCustomChildren(resolvedChildren),
       },
       overlayProps,
       slotProps?.dialog
@@ -259,7 +374,7 @@ SidePanelComponent.displayName = 'SidePanel';
  * used for navigation, menus, or to display details about the page a user is on.
  */
 export const SidePanel = Object.assign(SidePanelComponent, {
-  Header: DialogHeader,
-  Body: DialogBody,
-  Footer: DialogFooter,
+  Header: SidePanelHeader,
+  Body: SidePanelBody,
+  Footer: SidePanelFooter,
 });

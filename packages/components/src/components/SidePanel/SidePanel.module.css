@@ -1,3 +1,5 @@
+@import url('../../styles/mixins.css');
+
 .base {
   inset: 0;
   display: flex;
@@ -71,21 +73,126 @@
 
 /* panel */
 .panel {
-  --dialog-padding-inline-size: var(--kbq-size-3xl);
+  --dialog-padding-inline-size: var(--kbq-size-xxl);
 
   display: flex;
+  box-sizing: border-box;
   block-size: 100%;
   inline-size: 100%;
   position: absolute;
-  pointer-events: auto;
-  box-shadow: var(--kbq-shadow-overlay);
+  pointer-events: none;
   max-inline-size: var(--side-panel-size);
-  background-color: var(--kbq-background-bg);
+  padding-block: var(--kbq-size-s);
+  background-color: transparent;
+  box-shadow: none;
   transition: transform var(--kbq-transition-slow);
   transform: translate(var(--side-panel-start-position), 0);
 }
 
-/* Keep the drag hit-area on the panel, not the empty overlay outside it. */
+/* Outer edge keeps the gap; inner edge stays flush. `start`/`end` follow `left`/`right` so placement wins. */
+.base.left .panel {
+  padding-inline: var(--kbq-size-s) 0;
+}
+
+.base.right .panel {
+  padding-inline: 0 var(--kbq-size-s);
+}
+
+.base.start .panel {
+  padding-inline: var(--kbq-size-s) 0;
+}
+
+.base.end .panel {
+  padding-inline: 0 var(--kbq-size-s);
+}
+
+/* card */
+.panel .card {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  align-self: stretch;
+  min-inline-size: 0;
+  min-block-size: 0;
+  pointer-events: auto;
+  background-color: var(--kbq-background-bg);
+  box-shadow: var(--kbq-shadow-overlay);
+
+  @mixin squircle var(--kbq-size-border-radius);
+}
+
+/* The Dialog wrapper is the card's content column. Compound sections keep it
+   as a non-scrolling layout container; custom-only children scroll inside it. */
+.card > :last-child {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow: hidden;
+  background-color: transparent;
+}
+
+.card:not(
+    :has(
+      > :last-child > .header,
+      > :last-child > .body,
+      > :last-child > .footer
+    )
+  )
+  > :last-child {
+  overflow: auto;
+}
+
+/* Custom children mixed with compound sections get their own scroll area. */
+.customContent {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow: auto;
+}
+
+/* header */
+.card .header {
+  display: block;
+  flex: 0 0 auto;
+  min-inline-size: 0;
+  padding-block: var(--kbq-size-l);
+  padding-inline: var(--kbq-size-xxl) var(--kbq-size-l);
+
+  @mixin ellipsis;
+}
+
+.base .card[data-close-button='true'] .header {
+  /* Matches the Angular header height: 32px close button + 2 × 16px padding.
+     The right padding reserves room for the absolutely positioned close button. */
+  line-height: calc(var(--kbq-size-l) * 2);
+  padding-inline-end: calc(var(--kbq-size-l) * 2 + var(--kbq-size-xxl));
+}
+
+/* Reserve room for the close button when there is no header to sit beside. */
+.card[data-close-button='true']:not(:has(.header)) > :last-child {
+  padding-block-start: calc(var(--kbq-size-l) * 2 + var(--kbq-size-xxl));
+}
+
+/* 1px keeps the first focus outline inside the card. */
+.panel .card .body {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  padding: 1px var(--kbq-size-xxl) var(--kbq-size-xxl);
+}
+
+/* footer */
+.panel .card .footer {
+  flex: 0 0 auto;
+  margin-block-start: 0;
+  gap: var(--kbq-size-l);
+  padding: var(--kbq-size-xl) var(--kbq-size-xxl);
+}
+
+/* Keep the drag hit-area on the panel, not the empty overlay outside it.
+   The shell is `pointer-events: none` so the gap closes the panel; the handle
+   has to opt back in or the card swallows the drag. */
 .handle {
   --kbq-resizable-handle-transform: none;
+
+  pointer-events: auto;
 }
