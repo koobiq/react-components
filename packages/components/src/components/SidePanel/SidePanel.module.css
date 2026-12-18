@@ -193,6 +193,8 @@
 }
 
 .base .card[data-close-button='true'] .header {
+  /* Matches the Angular header height: 32px close button + 2 × 16px padding. */
+  line-height: calc(var(--kbq-size-l) * 2);
   padding-inline-end: 0;
 }
 
