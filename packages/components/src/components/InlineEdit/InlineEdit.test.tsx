@@ -1010,6 +1010,13 @@ it('focuses and selects the existing input text on open', async () => {
   expect(input.selectionEnd).toBe(input.value.length);
 });
 
+it('focuses the editor on open without focusing the dialog container first', () => {
+  renderStringEdit({ defaultMode: 'edit' });
+
+  expect(screen.getByRole('dialog', { name: 'Edit' })).not.toHaveFocus();
+  expect(screen.getByRole('textbox', { name: 'Editor' })).toHaveFocus();
+});
+
 it('returns focus to the view after Escape', async () => {
   renderStringEdit();
   const view = screen.getByRole('button', { name: 'Edit' });

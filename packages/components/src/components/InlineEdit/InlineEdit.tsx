@@ -850,24 +850,20 @@ function InlineEditRender<T>(
     return () => clearTimeout(timer);
   }, [isEdit, isSelect, selectOpen]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!isEdit || isSelect) return;
 
-    const timer = setTimeout(() => {
-      const panel = panelRef.current;
+    const panel = panelRef.current;
 
-      const input = panel?.querySelector<
-        HTMLInputElement | HTMLTextAreaElement
-      >('input:not([type="file"]), textarea');
+    const input = panel?.querySelector<HTMLInputElement | HTMLTextAreaElement>(
+      'input:not([type="file"]), textarea'
+    );
 
-      const target =
-        input ?? panel?.querySelector<HTMLElement>(focusableSelector);
+    const target =
+      input ?? panel?.querySelector<HTMLElement>(focusableSelector);
 
-      target?.focus();
-      if (input?.value) input.select();
-    }, 0);
-
-    return () => clearTimeout(timer);
+    target?.focus();
+    if (input?.value) input.select();
   }, [isEdit, isSelect]);
 
   useEffect(() => {
