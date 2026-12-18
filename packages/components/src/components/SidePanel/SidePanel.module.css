@@ -108,9 +108,8 @@
 
 /* card */
 .panel .card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  display: flex;
+  flex-direction: column;
   flex: 1 1 auto;
   align-self: stretch;
   min-inline-size: 0;
@@ -122,38 +121,39 @@
   @mixin squircle var(--kbq-size-border-radius);
 }
 
-/* Dialog renders the close button beside this wrapper, not inside the header.
-   Flatten only when Header/Body/Footer must be card grid items. Custom
-   children keep the wrapper as a constrained scroll area. */
-.card:has(.header, .body, .footer) > :last-child {
-  display: contents;
+/* The Dialog wrapper is the card's content column. Compound sections keep it
+   as a non-scrolling layout container; custom-only children scroll inside it. */
+.card > :last-child {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow: hidden;
+  background-color: transparent;
 }
 
-.card:not(:has(.header, .body, .footer)) > :last-child {
-  grid-column: 1 / -1;
-  grid-row: 1 / -1;
-  min-block-size: 0;
+.card:not(
+    :has(
+      > :last-child > .header,
+      > :last-child > .body,
+      > :last-child > .footer
+    )
+  )
+  > :last-child {
   overflow: auto;
 }
 
-.card:has(.header)[data-close-button='true'] > :first-child {
-  position: static;
-  inset: auto;
-  grid-column: 2;
-  grid-row: 1;
-  align-self: center;
-  margin-inline-start: var(--kbq-size-s);
-}
-
-.base .card:has(.header)[data-close-button='true'] > :first-child {
-  margin-inline-end: var(--kbq-size-l);
+/* Custom children mixed with compound sections get their own scroll area. */
+.customContent {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow: auto;
 }
 
 /* header */
 .card .header {
   display: block;
-  grid-column: 1;
-  grid-row: 1;
+  flex: 0 0 auto;
   min-inline-size: 0;
   padding-block: var(--kbq-size-l);
   padding-inline: var(--kbq-size-xxl) var(--kbq-size-l);
@@ -161,28 +161,28 @@
   @mixin ellipsis;
 }
 
-.card:not([data-close-button='true']) .header {
-  grid-column: 1 / -1;
+.base .card[data-close-button='true'] .header {
+  /* Matches the Angular header height: 32px close button + 2 × 16px padding.
+     The right padding reserves room for the absolutely positioned close button. */
+  line-height: calc(var(--kbq-size-l) * 2);
+  padding-inline-end: calc(var(--kbq-size-l) * 2 + var(--kbq-size-xxl));
 }
 
-.base .card[data-close-button='true'] .header {
-  /* Matches the Angular header height: 32px close button + 2 × 16px padding. */
-  line-height: calc(var(--kbq-size-l) * 2);
-  padding-inline-end: 0;
+/* Reserve room for the close button when there is no header to sit beside. */
+.card[data-close-button='true']:not(:has(.header)) > :last-child {
+  padding-block-start: calc(var(--kbq-size-l) * 2 + var(--kbq-size-xxl));
 }
 
 /* 1px keeps the first focus outline inside the card. */
 .panel .card .body {
-  grid-column: 1 / -1;
-  grid-row: 2;
+  flex: 1 1 auto;
   min-block-size: 0;
   padding: 1px var(--kbq-size-xxl) var(--kbq-size-xxl);
 }
 
 /* footer */
 .panel .card .footer {
-  grid-column: 1 / -1;
-  grid-row: 3;
+  flex: 0 0 auto;
   margin-block-start: 0;
   gap: var(--kbq-size-l);
   padding: var(--kbq-size-xl) var(--kbq-size-xxl);

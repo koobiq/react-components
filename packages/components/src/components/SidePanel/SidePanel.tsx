@@ -1,6 +1,15 @@
 'use client';
 
-import { forwardRef, useEffect, useState } from 'react';
+import {
+  Children,
+  Fragment,
+  cloneElement,
+  forwardRef,
+  isValidElement,
+  useEffect,
+  useState,
+  type ReactNode,
+} from 'react';
 
 import { deprecate } from '@koobiq/logger';
 import {
@@ -61,6 +70,79 @@ const SidePanelFooter = forwardRef<DialogFooterRef, DialogFooterProps>(
 );
 
 SidePanelFooter.displayName = 'SidePanelFooter';
+
+const isCompoundSection = (node: ReactNode) =>
+  isValidElement(node) &&
+  (node.type === SidePanelHeader ||
+    node.type === SidePanelBody ||
+    node.type === SidePanelFooter);
+
+const flattenChildren = (nodes: ReactNode, prefix = ''): ReactNode[] => {
+  const result: ReactNode[] = [];
+
+  Children.toArray(nodes).forEach((child, index) => {
+    if (isValidElement(child) && child.type === Fragment) {
+      result.push(
+        ...flattenChildren(
+          (child.props as { children?: ReactNode }).children,
+          `${prefix}${child.key ?? index}-`
+        )
+      );
+
+      return;
+    }
+
+    if (prefix && isValidElement(child)) {
+      result.push(
+        cloneElement(child, { key: `${prefix}${child.key ?? index}` })
+      );
+
+      return;
+    }
+
+    result.push(child);
+  });
+
+  return result;
+};
+
+const wrapCustomChildren = (children: ReactNode): ReactNode => {
+  const items = flattenChildren(children);
+  const hasSection = items.some(isCompoundSection);
+  const hasCustom = items.some((item) => !isCompoundSection(item));
+
+  if (!hasSection || !hasCustom) return children;
+
+  const result: ReactNode[] = [];
+  let custom: ReactNode[] = [];
+  let key = 0;
+
+  const flushCustom = () => {
+    if (custom.length === 0) return;
+
+    result.push(
+      <div className={s.customContent} key={`sidepanel-custom-${key}`}>
+        {custom}
+      </div>
+    );
+
+    key += 1;
+    custom = [];
+  };
+
+  items.forEach((item) => {
+    if (isCompoundSection(item)) {
+      flushCustom();
+      result.push(item);
+    } else {
+      custom.push(item);
+    }
+  });
+
+  flushCustom();
+
+  return result;
+};
 
 const SidePanelComponent = forwardRef<SidePanelRef, SidePanelProps>(
   (props, ref) => {
@@ -210,14 +292,16 @@ const SidePanelComponent = forwardRef<SidePanelRef, SidePanelProps>(
       slotProps?.backdrop
     );
 
+    const resolvedChildren =
+      typeof children === 'function' ? children({ close }) : children;
+
     const dialogProps: DialogProps = mergeProps(
       {
         onClose: close,
         role: 'dialog',
         hideCloseButton,
         className: s.card,
-        children:
-          typeof children === 'function' ? children({ close }) : children,
+        children: wrapCustomChildren(resolvedChildren),
       },
       overlayProps,
       slotProps?.dialog

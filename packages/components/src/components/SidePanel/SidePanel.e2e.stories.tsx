@@ -54,6 +54,23 @@ export const Resizable: Story = {
   ),
 };
 
+export const MixedChildren: Story = {
+  render: () => (
+    <SidePanel
+      defaultOpen
+      size="small"
+      slotProps={{
+        dialog: { 'data-testid': 'card' },
+      }}
+    >
+      <SidePanel.Header data-testid="header">Rule details</SidePanel.Header>
+      <div data-testid="custom" style={{ minHeight: 800 }}>
+        Tall custom content
+      </div>
+    </SidePanel>
+  ),
+};
+
 export const CustomChildren: Story = {
   render: () => (
     <SidePanel

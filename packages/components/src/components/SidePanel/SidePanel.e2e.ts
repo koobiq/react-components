@@ -92,10 +92,13 @@ test.describe('SidePanel', () => {
         },
         close: {
           position: close.position,
+          top: close.top,
+          right: close.right,
           marginLeft: close.marginLeft,
           marginRight: close.marginRight,
         },
         wrapperDisplay: wrapper.display,
+        wrapperFlexDirection: wrapper.flexDirection,
       };
     });
 
@@ -111,7 +114,7 @@ test.describe('SidePanel', () => {
 
     expect(actual.header).toEqual({
       paddingTop: actual.sizeL,
-      paddingRight: '0px',
+      paddingRight: `${parseFloat(actual.sizeL) * 2 + parseFloat(actual.sizeXxl)}px`,
       paddingBottom: actual.sizeL,
       paddingLeft: actual.sizeXxl,
       textOverflow: 'ellipsis',
@@ -134,12 +137,43 @@ test.describe('SidePanel', () => {
     });
 
     expect(actual.close).toEqual({
-      position: 'static',
-      marginLeft: actual.sizeS,
-      marginRight: actual.sizeL,
+      position: 'absolute',
+      top: actual.sizeL,
+      right: actual.sizeL,
+      marginLeft: '0px',
+      marginRight: '0px',
     });
 
-    expect(actual.wrapperDisplay).toBe('contents');
+    expect(actual.wrapperDisplay).toBe('flex');
+    expect(actual.wrapperFlexDirection).toBe('column');
+  });
+
+  test('custom children scroll when mixed with sections', async ({ page }) => {
+    await e2eGotoStory(page, 'e2e-sidepanel--mixed-children');
+
+    const metrics = await page.evaluate(() => {
+      const card = document.querySelector('[data-testid="card"]')!;
+      const header = document.querySelector('[data-testid="header"]')!;
+      const custom = document.querySelector('[data-testid="custom"]')!;
+      const wrapper = card.lastElementChild as HTMLElement;
+      const scrollArea = custom.parentElement as HTMLElement;
+      const style = getComputedStyle(scrollArea);
+
+      return {
+        headerIsDirectChild: header.parentElement === wrapper,
+        scrollAreaIsDirectChild: scrollArea.parentElement === wrapper,
+        overflow: style.overflow,
+        minBlockSize: style.minBlockSize,
+        clientHeight: scrollArea.clientHeight,
+        scrollHeight: scrollArea.scrollHeight,
+      };
+    });
+
+    expect(metrics.headerIsDirectChild).toBe(true);
+    expect(metrics.scrollAreaIsDirectChild).toBe(true);
+    expect(metrics.overflow).toMatch(/auto|scroll/);
+    expect(metrics.minBlockSize).toBe('0px');
+    expect(metrics.scrollHeight).toBeGreaterThan(metrics.clientHeight);
   });
 
   test('custom children scroll inside the card', async ({ page }) => {

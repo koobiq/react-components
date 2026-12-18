@@ -12,6 +12,7 @@ import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
 import { Button } from '../Button';
 import { Provider } from '../Provider';
 
+import { SidePanelContent, SidePanelFooter, SidePanelHeader } from './index';
 import { SidePanel } from './SidePanel';
 import panelStyles from './SidePanel.module.css';
 import {
@@ -338,6 +339,12 @@ describe('SidePanel', () => {
       expect(screen.getByText('Body')).toHaveClass(panelStyles.body);
       expect(screen.getByText('Footer')).toHaveClass(panelStyles.footer);
     });
+
+    it('should keep deprecated aliases bound to the compound sections', () => {
+      expect(SidePanelHeader).toBe(SidePanel.Header);
+      expect(SidePanelContent).toBe(SidePanel.Body);
+      expect(SidePanelFooter).toBe(SidePanel.Footer);
+    });
   });
 
   describe('content', () => {
@@ -365,6 +372,41 @@ describe('SidePanel', () => {
       expect(wrapper).not.toHaveClass(panelStyles.header);
       expect(wrapper).not.toHaveClass(panelStyles.body);
       expect(wrapper).not.toHaveClass(panelStyles.footer);
+    });
+
+    it('should wrap custom children in a scroll area when mixed with sections', () => {
+      render(
+        <SidePanel {...baseProps} isOpen>
+          <SidePanel.Header>Title</SidePanel.Header>
+          <div data-testid="custom">Tall custom content</div>
+          <SidePanel.Footer>Footer</SidePanel.Footer>
+        </SidePanel>
+      );
+
+      const dialog = getDialog();
+      const custom = screen.getByTestId('custom');
+      const scrollArea = custom.parentElement as HTMLElement;
+
+      expect(scrollArea).toHaveClass(panelStyles.customContent);
+      expect(scrollArea.parentElement).toBe(dialog.lastElementChild);
+      expect(screen.getByText('Title')).toHaveClass(panelStyles.header);
+      expect(screen.getByText('Footer')).toHaveClass(panelStyles.footer);
+    });
+
+    it('should not treat a nested section as a direct compound section', () => {
+      render(
+        <SidePanel {...baseProps} isOpen>
+          <div data-testid="custom">
+            <SidePanel.Header>Nested title</SidePanel.Header>
+          </div>
+        </SidePanel>
+      );
+
+      const dialog = getDialog();
+      const wrapper = dialog.lastElementChild as HTMLElement;
+
+      expect(wrapper).toContainElement(screen.getByTestId('custom'));
+      expect(screen.getByTestId('custom').parentElement).toBe(wrapper);
     });
 
     it('should display the content as the render function', () => {
@@ -466,14 +508,6 @@ describe('SidePanel', () => {
       expect(screen.getByRole('separator').className).toContain(
         panelStyles.handle
       );
-    });
-
-    it('lets the handle receive pointer events over the shell', () => {
-      render(<SidePanel {...baseProps} isOpen isResizable placement="end" />);
-
-      expect(
-        getComputedStyle(screen.getByRole('separator')).pointerEvents
-      ).toBe('auto');
     });
 
     it('flips the handle for placement start and for RTL', () => {
@@ -689,19 +723,19 @@ describe('SidePanel layout contract', () => {
     expect(css).toMatch(/\.handle[\s\S]*pointer-events:\s*auto/);
   });
 
-  it('should flatten the dialog wrapper only for compound sections', () => {
+  it('should keep the dialog wrapper as a layout column for compound sections', () => {
     expect(css).toMatch(
-      /\.card:has\(\.header, \.body, \.footer\) > :last-child[\s\S]*display:\s*contents/
+      /\.card > :last-child \{[\s\S]*display:\s*flex[\s\S]*flex-direction:\s*column[\s\S]*min-block-size:\s*0[\s\S]*overflow:\s*hidden/
+    );
+
+    expect(css).toMatch(
+      /\.card:not\([\s\S]*> :last-child > \.header,[\s\S]*> :last-child > \.body,[\s\S]*> :last-child > \.footer[\s\S]*> :last-child \{[\s\S]*overflow:\s*auto/
     );
   });
 
   it('should keep a constrained scroll area for custom children', () => {
     expect(css).toMatch(
-      /\.card:not\(:has\(\.header, \.body, \.footer\)\) > :last-child[\s\S]*min-block-size:\s*0/
-    );
-
-    expect(css).toMatch(
-      /\.card:not\(:has\(\.header, \.body, \.footer\)\) > :last-child[\s\S]*overflow:\s*auto/
+      /\.customContent \{[\s\S]*flex:[\s\S]*min-block-size:\s*0[\s\S]*overflow:\s*auto/
     );
   });
 
@@ -711,18 +745,36 @@ describe('SidePanel layout contract', () => {
     expect(css).toMatch(/@mixin squircle var\(--kbq-size-border-radius\)/);
   });
 
-  it('should place the close button in the header flow', () => {
-    expect(css).toMatch(/position:\s*static/);
-    expect(css).toMatch(/margin-inline-start:\s*var\(--kbq-size-s\)/);
+  it('should reserve header space for the close button', () => {
+    expect(css).toMatch(
+      /\.card\[data-close-button='true'\] \.header \{[\s\S]*line-height:\s*calc\(var\(--kbq-size-l\) \* 2\)[\s\S]*padding-inline-end:\s*calc\(var\(--kbq-size-l\) \* 2 \+ var\(--kbq-size-xxl\)\)/
+    );
+
     expect(css).toMatch(/@mixin ellipsis/);
+  });
+
+  it('should map placement padding to the outer shell edge', () => {
+    expect(css).toMatch(
+      /\.base\.left \.panel \{[\s\S]*padding-inline:\s*var\(--kbq-size-s\) 0/
+    );
+
+    expect(css).toMatch(
+      /\.base\.right \.panel \{[\s\S]*padding-inline:\s*0 var\(--kbq-size-s\)/
+    );
+
+    expect(css).toMatch(
+      /\.base\.start \.panel \{[\s\S]*padding-inline:\s*var\(--kbq-size-s\) 0/
+    );
+
+    expect(css).toMatch(
+      /\.base\.end \.panel \{[\s\S]*padding-inline:\s*0 var\(--kbq-size-s\)/
+    );
   });
 
   it('should use inner and outer padding from the spec', () => {
     expect(css).toMatch(
       /\.card \.header \{[\s\S]*padding-inline:\s*var\(--kbq-size-xxl\) var\(--kbq-size-l\)/
     );
-
-    expect(css).toMatch(/margin-inline-end:\s*var\(--kbq-size-l\)/);
 
     expect(css).toMatch(
       /padding:\s*1px var\(--kbq-size-xxl\) var\(--kbq-size-xxl\)/
