@@ -588,7 +588,7 @@ export const States: Story = {
               add={{}}
               reset={{}}
             />
-            <br />
+            {index < STATES_FILTERS.length - 1 && <br />}
           </Fragment>
         ))}
       </div>
