@@ -35,6 +35,10 @@ describe('PipeControl', () => {
     expect(screen.getByText('Status')).toBeInTheDocument();
     expect(screen.getByText('Active')).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
+
+    expect(screen.getByText('Status').parentElement?.className).toMatch(
+      /(^|_)readonlyLabel(_|-)/
+    );
   });
 
   it('disables the action button and suppresses its tooltip when disabled', async () => {

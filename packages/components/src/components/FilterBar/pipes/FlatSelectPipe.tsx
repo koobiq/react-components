@@ -769,7 +769,6 @@ export const FlatSelectPipe = (props: FilterBarPipeRendererProps) => {
       className={s.selectPopover}
       control={(popoverProps) => (
         <PipeControl
-          className={s.select}
           label={label}
           valueLabel={
             isMultiple && displayValues.length > 1 ? (

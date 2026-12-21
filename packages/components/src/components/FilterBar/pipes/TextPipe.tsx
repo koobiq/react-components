@@ -93,7 +93,6 @@ export const TextPipe = (props: FilterBarPipeRendererProps) => {
       data-slot="filter-bar-text-popover"
       control={(popoverProps) => (
         <PipeControl
-          className={s.text}
           label={label}
           valueLabel={isValueEmpty ? undefined : value}
           isEmpty={isValueEmpty}
@@ -117,6 +116,7 @@ export const TextPipe = (props: FilterBarPipeRendererProps) => {
               variant={
                 isValueEmpty ? 'fade-contrast-outline' : 'fade-contrast-filled'
               }
+              aria-haspopup="dialog"
             />
           )}
         />

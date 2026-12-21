@@ -120,6 +120,21 @@ describe('Text and input pipes', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
+  it('marks the text pipe trigger as a dialog popup', () => {
+    renderBar(
+      <FilterBar
+        defaultFilter={createFilter([
+          createPipe({ type: 'text', name: 'Note' }),
+        ])}
+      />
+    );
+
+    expect(screen.getByRole('button', { name: 'Note' })).toHaveAttribute(
+      'aria-haspopup',
+      'dialog'
+    );
+  });
+
   it('commits only when the debounce elapses, ignoring Enter and blur at 199ms', async () => {
     vi.useFakeTimers();
     const user = setupFakeTimerUser();

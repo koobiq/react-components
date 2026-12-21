@@ -476,7 +476,6 @@ export const DatePipe = (props: FilterBarPipeRendererProps) => {
       className={s.datePopover}
       control={(popoverProps) => (
         <PipeControl
-          className={s.date}
           label={label}
           valueLabel={triggerText || undefined}
           isEmpty={isEmpty}
@@ -500,6 +499,7 @@ export const DatePipe = (props: FilterBarPipeRendererProps) => {
               variant={
                 isEmpty ? 'fade-contrast-outline' : 'fade-contrast-filled'
               }
+              aria-haspopup="dialog"
               onPointerDown={handleTriggerPointerDown}
               onTouchStart={() => {
                 isTouchOpenRef.current = true;
@@ -529,7 +529,7 @@ export const DatePipe = (props: FilterBarPipeRendererProps) => {
             }}
           />
         ) : draft ? (
-          <div ref={editorRef} className={s.dateEditorHost}>
+          <div ref={editorRef}>
             <DatePeriodEditor
               draft={draft}
               bounds={bounds}

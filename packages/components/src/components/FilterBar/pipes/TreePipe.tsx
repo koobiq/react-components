@@ -967,7 +967,6 @@ export const TreePipe = (props: FilterBarPipeRendererProps) => {
       className={s.selectPopover}
       control={(popoverProps) => (
         <PipeControl
-          className={s.select}
           label={label}
           valueLabel={
             isMultiple && committedEntries.length > 1 && triggerCount > 0 ? (

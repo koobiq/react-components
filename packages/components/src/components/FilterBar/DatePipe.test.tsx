@@ -147,6 +147,20 @@ describe('DatePipe and DateTimePipe', () => {
     expect(defaultFilterBarPipes.get('datetime')).toBeDefined();
   });
 
+  it('marks the date trigger as a dialog popup', () => {
+    renderBar(
+      <FilterBar
+        defaultFilter={createFilter([createPipe()])}
+        pipeTemplates={[createTemplate()]}
+      />
+    );
+
+    expect(screen.getByRole('button', { name: 'Date' })).toHaveAttribute(
+      'aria-haspopup',
+      'dialog'
+    );
+  });
+
   it('opens the preset list first and seeds custom dates with Back focused', async () => {
     const user = setupFakeTimerUser();
     const pipe = createPipe();
