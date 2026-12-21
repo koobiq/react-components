@@ -1,0 +1,106 @@
+{
+  "en-US": {
+    "reset": {
+      "buttonName": "Reset"
+    },
+    "search": {
+      "tooltip": "Search",
+      "placeholder": "Search"
+    },
+    "filters": {
+      "defaultName": "Filters",
+      "saveNewFilterTooltip": "Save as new",
+      "searchPlaceholder": "Search",
+      "searchEmptyResult": "Nothing found",
+      "saveAsNewFilter": "Save as new",
+      "saveChangesHeader": "New name",
+      "saveChangesButton": "Save",
+      "saveAsNewHeader": "New filter",
+      "saveAsNewButton": "Save as new",
+      "change": "Rename",
+      "resetChanges": "Reset",
+      "remove": "Delete",
+      "errorHint": "A filter with this name already exists",
+      "saveButton": "Save",
+      "cancelButton": "Cancel",
+      "actionsTooltip": "Filter actions"
+    },
+    "add": {
+      "tooltip": "Add filter",
+      "addedAnnouncement": "The \"{name}\" filter was added"
+    },
+    "refresher": {
+      "refresh": "Refresh",
+      "settings": "Refresh settings"
+    },
+    "pipe": {
+      "clearButtonTooltip": "Clear",
+      "removeButtonTooltip": "Remove",
+      "applyButton": "Apply",
+      "emptySearchResult": "Nothing found",
+      "selectAll": "Select all",
+      "noOptions": "No options"
+    },
+    "datePipe": {
+      "customPeriod": "Custom period",
+      "customPeriodFrom": "from",
+      "customPeriodTo": "to",
+      "customPeriodErrorHint": "The period cannot start later than it ends",
+      "customPeriodMinIntervalErrorHint": "The period cannot be shorter than {value}",
+      "customPeriodMaxIntervalErrorHint": "The period cannot be longer than {value}",
+      "backToPeriodSelection": "Back"
+    }
+  },
+  "ru-RU": {
+    "reset": {
+      "buttonName": "Сбросить"
+    },
+    "search": {
+      "tooltip": "Поиск",
+      "placeholder": "Поиск"
+    },
+    "filters": {
+      "defaultName": "Фильтры",
+      "saveNewFilterTooltip": "Сохранить как новый",
+      "searchPlaceholder": "Поиск",
+      "searchEmptyResult": "Ничего не найдено",
+      "saveAsNewFilter": "Сохранить как новый",
+      "saveChangesHeader": "Новое название",
+      "saveChangesButton": "Сохранить",
+      "saveAsNewHeader": "Новый фильтр",
+      "saveAsNewButton": "Сохранить как новый",
+      "change": "Переименовать",
+      "resetChanges": "Сбросить изменения",
+      "remove": "Удалить",
+      "errorHint": "Такой фильтр уже есть",
+      "saveButton": "Сохранить",
+      "cancelButton": "Отмена",
+      "actionsTooltip": "Действия с фильтром"
+    },
+    "add": {
+      "tooltip": "Добавить фильтр",
+      "addedAnnouncement": "Фильтр «{name}» добавлен"
+    },
+    "refresher": {
+      "refresh": "Обновить",
+      "settings": "Настройки обновления"
+    },
+    "pipe": {
+      "clearButtonTooltip": "Очистить",
+      "removeButtonTooltip": "Удалить",
+      "applyButton": "Применить",
+      "emptySearchResult": "Ничего не найдено",
+      "selectAll": "Выбрать все",
+      "noOptions": "Нет доступных опций"
+    },
+    "datePipe": {
+      "customPeriod": "Произвольный период",
+      "customPeriodFrom": "с",
+      "customPeriodTo": "по",
+      "customPeriodErrorHint": "Начало периода не может быть позже окончания",
+      "customPeriodMinIntervalErrorHint": "Период не может быть короче {value}",
+      "customPeriodMaxIntervalErrorHint": "Период не может быть длиннее {value}",
+      "backToPeriodSelection": "Назад"
+    }
+  }
+}
