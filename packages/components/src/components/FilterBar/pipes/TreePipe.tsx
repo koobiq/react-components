@@ -212,7 +212,11 @@ const TreeCollectionContent = ({
         key={key}
         id={key}
         textValue={nodeLabel}
-        align={multiline || renderOption ? 'start' : 'center'}
+        align={
+          multiline || Boolean(renderOption) || Boolean(node.caption)
+            ? 'start'
+            : 'center'
+        }
         aria-checked={
           isMultiple
             ? isIndeterminate
