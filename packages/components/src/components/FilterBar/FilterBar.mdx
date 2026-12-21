@@ -35,6 +35,17 @@ corresponding controls.
 
 <Props of={Stories.Base} />
 
+## Operating modes
+
+Do not mix clean and delete modes on the same screen: a cross that clears one
+pipe and removes another is confusing. Use cleanable pipes when a few popular
+filters should stay on the bar, and removable pipes behind `add` when the user
+builds the filter set. A pipe with neither flag is required and always keeps a
+value; `readonly` pipes display a fixed value with an optional clear or remove
+action; `disabled` pipes cannot be edited or removed.
+
+<Story of={Stories.PipeModes} />
+
 ## Controlled filter and ref
 
 Pass `filter` together with `onFilterChange` to own the active filter. Editing a
@@ -74,6 +85,17 @@ re-enable the dialog and show an inline alert. Outcomes arriving when no save
 dialog is pending are ignored.
 
 <Story of={Stories.SavedFilters} />
+
+## Custom options and list limits
+
+Set `multilineOptions` to wrap long option names and captions instead of
+truncating them, and `panelMaxHeight` to cap the scrollable list height (256px
+by default). `lockedValues` stay checked and disabled and are ignored by
+select-all. `compareWith` matches selected values by a business key such as
+`value` when options are recreated without a shared `id`. Templates with empty
+`values` hide the search and select-all rows and show `noOptionsText`.
+
+<Story of={Stories.CustomOptions} />
 
 ## Date and selection pipes
 

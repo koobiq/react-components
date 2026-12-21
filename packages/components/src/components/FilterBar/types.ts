@@ -471,16 +471,27 @@ export type FilterBarResetConfig = {
 
 export type FilterBarBaseProps = ExtendableProps<
   {
+    /** Controlled active filter. Use together with `onFilterChange`. */
     filter?: FilterBarFilter | null;
+    /** Initial active filter for uncontrolled usage. */
     defaultFilter?: FilterBarFilter | null;
+    /** Called with the next active filter whenever a pipe or filter changes. */
     onFilterChange?: (filter: FilterBarFilter | null) => void;
+    /** Called with the pipe record after its value is edited. */
     onChangePipe?: (pipe: FilterBarPipe) => void;
+    /** Called with the pipe record after its value is cleared. */
     onClearPipe?: (pipe: FilterBarPipe) => void;
+    /** Called with the pipe record after it is removed from the bar. */
     onRemovePipe?: (pipe: FilterBarPipe) => void;
+    /** Called with the pipe record after its popover closes. */
     onClosePipe?: (pipe: FilterBarPipe) => void;
+    /** Available filter definitions offered by the add-pipe menu. */
     pipeTemplates?: readonly FilterBarPipeTemplate[];
+    /** Maps pipe `type` values to renderers; replaces `defaultFilterBarPipes` whole. */
     pipeRegistry?: FilterBarPipeRegistry;
+    /** Resolves `nameKey` on pipes, templates, options, presets and tree nodes. */
     nameResolver?: FilterBarNameResolver;
+    /** Overrides individual built-in UI strings per group. */
     localeOverrides?: FilterBarLocaleOverrides;
     /**
      * Keeps the full option array when every option of a multiselect pipe is
@@ -500,12 +511,17 @@ export type FilterBarBaseProps = ExtendableProps<
      * `<body>` (or its author `id`), scoped under `kbq.react.filter-bar:`.
      */
     stateSavingKey?: string;
+    /** Saved-filter picker configuration; omit to hide the picker. */
     filters?: FilterBarFiltersConfig;
+    /** Add-pipe button configuration; omit to hide the button. */
     add?: FilterBarAddConfig;
+    /** Reset button configuration; omit to hide the button. */
     reset?: FilterBarResetConfig;
     /** Mounts the built-in refresh and refresh-settings buttons after `search`. */
     refresher?: boolean;
+    /** Custom search control rendered at the right end of the bar. */
     search?: ReactNode;
+    /** Extra controls between the pipes and `add`, or a render prop for `FilterBarDerivedState`. */
     children?: ReactNode | ((state: FilterBarDerivedState) => ReactNode);
     className?: string;
     style?: CSSProperties;

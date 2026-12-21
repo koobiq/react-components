@@ -1,13 +1,21 @@
 import { useRef, useState } from 'react';
 
-import { useLocale } from '@koobiq/react-core';
-import { IconSquare16 } from '@koobiq/react-icons';
+import { mergeProps, useLocale } from '@koobiq/react-core';
+import {
+  IconCheck16,
+  IconSquare16,
+  IconTriangleExclamation16,
+} from '@koobiq/react-icons';
 import type { Meta, StoryObj } from '@storybook/react';
 
 import { Badge } from '../Badge';
 import { Button } from '../Button';
+import { Checkbox } from '../Checkbox';
 import { FlexBox } from '../FlexBox';
+import { Highlight } from '../Highlight';
+import { Popover } from '../Popover';
 import { SearchInput } from '../SearchInput';
+import { Typography } from '../Typography';
 
 import { FilterBar } from './FilterBar';
 import { defaultFilterBarPipes } from './pipeRegistry';
@@ -50,48 +58,123 @@ const createFilter = (
   ...overrides,
 });
 
+const ROLE_OPTIONS: FilterBarSelectOption<string>[] = [
+  { id: 'admin', name: 'Administrator', value: 'admin' },
+  { id: 'operator', name: 'Operator', value: 'operator' },
+  { id: 'auditor', name: 'Auditor', value: 'auditor' },
+  { id: 'viewer', name: 'Viewer', value: 'viewer' },
+];
+
+const PERIOD_PRESETS: FilterBarDatePreset[] = [
+  { name: 'Today', nameKey: 'today', start: { days: 0 } },
+  { name: 'Last 7 days', nameKey: 'last7days', start: { days: -7 } },
+  { name: 'Last 30 days', nameKey: 'last30days', start: { days: -30 } },
+];
+
+const ROLE_TREE = buildFilterBarTree({
+  'No roles': 'no-roles',
+  'Management and Configuration': {
+    Administrator: { value: 'mgmt-admin' },
+    Operator: 'mgmt-operator',
+    User: 'mgmt-user',
+  },
+  'MP 10': {
+    Administrator: 'mp10-admin',
+    Operator: 'mp10-operator',
+    User: 'mp10-user',
+  },
+  'Knowledge Base': {
+    Administrator: 'kb-admin',
+    Operator: 'kb-operator',
+    User: 'kb-user',
+  },
+});
+
 export const Base: Story = {
   render: function Render(args) {
-    const statusOptions: FilterBarSelectOption<string>[] = [
-      { id: 'open', name: 'Open', value: 'open' },
-      { id: 'investigating', name: 'Investigating', value: 'investigating' },
-      { id: 'resolved', name: 'Resolved', value: 'resolved' },
-    ];
-
-    const severityOptions: FilterBarSelectOption<number>[] = [
-      { id: 1, name: 'Critical', value: 1 },
-      { id: 2, name: 'High', value: 2 },
-      { id: 3, name: 'Medium', value: 3 },
-      { id: 4, name: 'Low', value: 4 },
-    ];
-
     const pipeTemplates = [
       {
-        id: 'status',
-        name: 'Status',
+        id: 'role',
+        name: 'Role',
         type: 'select',
-        values: statusOptions,
+        values: ROLE_OPTIONS,
+        search: true,
         cleanable: true,
-        removable: true,
+        removable: false,
         disabled: false,
       },
       {
-        id: 'severity',
-        name: 'Severity',
+        id: 'roles',
+        name: 'Roles',
         type: 'multiselect',
-        values: severityOptions,
+        values: ROLE_OPTIONS,
+        search: true,
+        selectAll: true,
+        selectAllCounter: true,
+        cleanable: true,
+        removable: false,
+        disabled: false,
+      },
+      {
+        id: 'scope',
+        name: 'Scope',
+        type: 'tree-select',
+        values: ROLE_TREE,
+        cleanable: true,
+        removable: false,
+        disabled: false,
+      },
+      {
+        id: 'scopes',
+        name: 'Scopes',
+        type: 'multi-tree-select',
+        values: ROLE_TREE,
         search: true,
         selectAll: true,
         cleanable: true,
-        removable: true,
+        removable: false,
         disabled: false,
       },
       {
-        id: 'assignee',
-        name: 'Assignee',
+        id: 'note',
+        name: 'Note',
+        type: 'text',
+        cleanable: true,
+        removable: false,
+        disabled: false,
+      },
+      {
+        id: 'date',
+        name: 'Date',
+        type: 'date',
+        values: PERIOD_PRESETS,
+        cleanable: true,
+        removable: false,
+        disabled: false,
+      },
+      {
+        id: 'detected-at',
+        name: 'Detected at',
+        type: 'datetime',
+        values: PERIOD_PRESETS,
+        cleanable: true,
+        removable: false,
+        disabled: false,
+      },
+      {
+        id: 'query',
+        name: 'Query',
         type: 'input',
         cleanable: true,
-        removable: true,
+        removable: false,
+        disabled: false,
+      },
+      {
+        id: 'source',
+        name: 'Source',
+        type: 'readonly',
+        cleanable: false,
+        removable: false,
         disabled: false,
       },
     ] satisfies FilterBarPipeTemplate[];
@@ -99,15 +182,37 @@ export const Base: Story = {
     return (
       <FilterBar
         {...args}
+        stateSavingKey="filter-bar-base"
         pipeTemplates={pipeTemplates}
         defaultFilter={createFilter([
           {
-            id: 'status',
-            name: 'Status',
+            id: 'role',
+            name: 'Role',
             type: 'select',
-            value: statusOptions[0] ?? null,
+            value: ROLE_OPTIONS[0] ?? null,
             cleanable: true,
-            removable: true,
+            removable: false,
+            disabled: false,
+          },
+          {
+            id: 'roles',
+            name: 'Roles',
+            type: 'multiselect',
+            value: [ROLE_OPTIONS[1] ?? null, ROLE_OPTIONS[2] ?? null],
+            search: true,
+            selectAll: true,
+            selectAllCounter: true,
+            cleanable: true,
+            removable: false,
+            disabled: false,
+          },
+          {
+            id: 'source',
+            name: 'Source',
+            type: 'readonly',
+            value: 'Production',
+            cleanable: false,
+            removable: false,
             disabled: false,
           },
         ])}
@@ -128,18 +233,12 @@ export const Base: Story = {
 
 export const Controlled: Story = {
   render: function Render() {
-    const statusOptions: FilterBarSelectOption<string>[] = [
-      { id: 'open', name: 'Open', value: 'open' },
-      { id: 'investigating', name: 'Investigating', value: 'investigating' },
-      { id: 'resolved', name: 'Resolved', value: 'resolved' },
-    ];
-
     const pipeTemplates = [
       {
-        id: 'status',
-        name: 'Status',
+        id: 'role',
+        name: 'Role',
         type: 'select',
-        values: statusOptions,
+        values: ROLE_OPTIONS,
         cleanable: true,
         removable: false,
         disabled: false,
@@ -151,8 +250,8 @@ export const Controlled: Story = {
     const [filter, setFilter] = useState<FilterBarFilter | null>(() =>
       createFilter([
         {
-          id: 'status',
-          name: 'Status',
+          id: 'role',
+          name: 'Role',
           type: 'select',
           value: null,
           cleanable: true,
@@ -166,6 +265,7 @@ export const Controlled: Story = {
       <FlexBox direction="column" gap="m" alignItems="flex-start">
         <FilterBar
           ref={barRef}
+          stateSavingKey="filter-bar-controlled"
           filter={filter}
           onFilterChange={setFilter}
           pipeTemplates={pipeTemplates}
@@ -180,9 +280,9 @@ export const Controlled: Story = {
         <FlexBox gap="s">
           <Button
             variant="fade-contrast-outline"
-            onPress={() => barRef.current?.requestOpen('status')}
+            onPress={() => barRef.current?.requestOpen('role')}
           >
-            Open Status
+            Open Role
           </Button>
           <Button
             variant="fade-contrast-outline"
@@ -202,56 +302,208 @@ export const Controlled: Story = {
   },
 };
 
-export const SavedFilters: Story = {
+export const PipeModes: Story = {
   render: function Render() {
-    const statusOptions: FilterBarSelectOption<string>[] = [
-      { id: 'open', name: 'Open', value: 'open' },
-      { id: 'resolved', name: 'Resolved', value: 'resolved' },
-    ];
-
     const pipeTemplates = [
       {
-        id: 'status',
-        name: 'Status',
+        id: 'mode-select',
+        name: 'Select',
         type: 'select',
-        values: statusOptions,
+        values: ROLE_OPTIONS,
         cleanable: true,
         removable: true,
         disabled: false,
       },
     ] satisfies FilterBarPipeTemplate[];
 
+    const option = ROLE_OPTIONS[0] ?? null;
+
+    return (
+      <FilterBar
+        disableStateSaving
+        pipeTemplates={pipeTemplates}
+        defaultFilter={createFilter([
+          {
+            id: 'required',
+            name: 'Required',
+            type: 'select',
+            value: option,
+            cleanable: false,
+            removable: false,
+            disabled: false,
+          },
+          {
+            id: 'cleanable',
+            name: 'Cleanable',
+            type: 'select',
+            value: option,
+            cleanable: true,
+            removable: false,
+            disabled: false,
+          },
+          {
+            id: 'cleanable-empty',
+            name: 'Cleanable empty',
+            type: 'select',
+            value: null,
+            cleanable: true,
+            removable: false,
+            disabled: false,
+          },
+          {
+            id: 'removable',
+            name: 'Removable',
+            type: 'select',
+            value: option,
+            cleanable: false,
+            removable: true,
+            disabled: false,
+          },
+          {
+            id: 'removable-empty',
+            name: 'Removable empty',
+            type: 'select',
+            value: null,
+            cleanable: false,
+            removable: true,
+            disabled: false,
+          },
+          {
+            id: 'readonly-removable',
+            name: 'Readonly',
+            type: 'readonly',
+            value: 'Production',
+            cleanable: false,
+            removable: true,
+            disabled: false,
+          },
+          {
+            id: 'readonly-locked',
+            name: 'Readonly fixed',
+            type: 'readonly',
+            value: 'Audit',
+            cleanable: false,
+            removable: false,
+            disabled: false,
+          },
+          {
+            id: 'inactive-filled',
+            name: 'Inactive',
+            type: 'select',
+            value: option,
+            cleanable: true,
+            removable: true,
+            disabled: true,
+          },
+          {
+            id: 'inactive-empty',
+            name: 'Inactive empty',
+            type: 'select',
+            value: null,
+            cleanable: true,
+            removable: true,
+            disabled: true,
+          },
+        ])}
+        add={{}}
+      />
+    );
+  },
+};
+
+export const SavedFilters: Story = {
+  render: function Render() {
+    const pipeTemplates = [
+      {
+        id: 'role',
+        name: 'Role',
+        type: 'select',
+        values: ROLE_OPTIONS,
+        cleanable: true,
+        removable: true,
+        disabled: false,
+      },
+      {
+        id: 'note',
+        name: 'Note',
+        type: 'text',
+        cleanable: true,
+        removable: true,
+        disabled: false,
+      },
+    ] satisfies FilterBarPipeTemplate[];
+
+    const pristineFilter = createFilter(
+      [
+        {
+          id: 'role',
+          name: 'Role',
+          type: 'select',
+          value: ROLE_OPTIONS[0] ?? null,
+          cleanable: true,
+          removable: false,
+          disabled: false,
+        },
+        {
+          id: 'note',
+          name: 'Note',
+          type: 'text',
+          value: 'Angular rules',
+          cleanable: true,
+          removable: false,
+          disabled: false,
+        },
+      ],
+      { name: 'Saved Filter 1', saved: true }
+    );
+
     const [savedItems, setSavedItems] = useState<FilterBarFilter[]>([
+      pristineFilter,
       createFilter(
         [
           {
-            id: 'status',
-            name: 'Status',
+            id: 'role',
+            name: 'Role',
             type: 'select',
-            value: statusOptions[0] ?? null,
+            value: ROLE_OPTIONS[3] ?? null,
             cleanable: true,
             removable: true,
             disabled: false,
           },
         ],
-        { name: 'Open incidents', saved: true }
+        { name: 'Saved Filter 2', saved: true }
       ),
     ]);
+
+    const [activeFilter, setActiveFilter] = useState<FilterBarFilter>(() => ({
+      ...pristineFilter,
+      changed: true,
+      pipes: [
+        ...(pristineFilter.pipes[0]
+          ? [{ ...pristineFilter.pipes[0], value: ROLE_OPTIONS[1] ?? null }]
+          : []),
+        ...(pristineFilter.pipes[1] ? [{ ...pristineFilter.pipes[1] }] : []),
+      ],
+    }));
 
     const [simulateError, setSimulateError] = useState(true);
 
     return (
       <FlexBox direction="column" gap="m" alignItems="flex-start">
         <FilterBar
+          disableStateSaving
+          filter={activeFilter}
+          onFilterChange={(next) => {
+            if (next) setActiveFilter(next);
+          }}
           pipeTemplates={pipeTemplates}
-          defaultFilter={createFilter([], {
-            name: 'Open incidents',
-            saved: true,
-          })}
           filters={{
             items: savedItems,
             onSave: ({ filter, filterBar, status }) => {
-              if (simulateError && status === 'newFilter') {
+              if (
+                simulateError &&
+                (status === 'newFilter' || status === 'newName')
+              ) {
                 filterBar.filterSavedUnsuccessfully({
                   nameAlreadyExists: true,
                   text: 'Choose a different filter name',
@@ -263,64 +515,206 @@ export const SavedFilters: Story = {
               setSavedItems((items) => {
                 const exists = items.some((item) => item.name === filter.name);
 
-                const next = exists
+                return exists
                   ? items.map((item) =>
                       item.name === filter.name ? filter : item
                     )
                   : [...items, filter];
-
-                return next;
               });
 
+              setActiveFilter(filter);
               filterBar.filterSavedSuccessfully();
             },
-            onSelectFilter: (selected) =>
+            onSelectFilter: (selected) => setActiveFilter(selected),
+            onResetFilterChanges: (reset) =>
               setSavedItems((items) =>
-                items.some((item) => item.name === selected.name)
-                  ? items
-                  : [...items, selected]
+                items.map((item) => (item.name === reset.name ? reset : item))
               ),
-            onResetFilterChanges: () => {},
-            onRemoveFilter: (removed) =>
+            onRemoveFilter: (removed) => {
               setSavedItems((items) =>
                 items.filter((item) => item.name !== removed.name)
-              ),
+              );
+
+              setActiveFilter(createFilter([]));
+            },
           }}
           add={{}}
-          reset={{}}
+          reset={{
+            onResetFilter: () => setActiveFilter(createFilter([])),
+          }}
         />
-        <label>
-          <input
-            type="checkbox"
-            checked={simulateError}
-            onChange={(event) => setSimulateError(event.target.checked)}
-          />{' '}
-          Reject &quot;Save as new&quot; with a name error
-        </label>
+        <Checkbox isSelected={simulateError} onChange={setSimulateError}>
+          Reject &quot;Save as new&quot; and &quot;Rename&quot; with a name
+          error
+        </Checkbox>
       </FlexBox>
+    );
+  },
+};
+
+export const CustomOptions: Story = {
+  render: function Render() {
+    const statusById = {
+      '4.3.0.269': 'success',
+      '5.0.0.0': 'success',
+      'incompatible-os': 'error',
+      'unknown-error': 'error',
+    } as const;
+
+    const countById: Record<string, number> = {
+      '4.3.0.269': 0,
+      '5.0.0.0': 210,
+      'incompatible-os': 789,
+      'unknown-error': 12345,
+    };
+
+    const agentVersions: FilterBarSelectOption<string>[] = [
+      { id: 'v1', name: '4.3.0.269', value: '4.3.0.269' },
+      { id: 'v2', name: '5.0.0.0', value: '5.0.0.0' },
+      { id: 'v3', name: 'Incompatible OS', value: 'incompatible-os' },
+      { id: 'v4', name: 'Unknown error', value: 'unknown-error' },
+    ];
+
+    const longValues: FilterBarSelectOption[] = [
+      {
+        id: 'warning',
+        name: 'Warning: additional information about the event that is far too long to be shown on a single line of the dropdown panel',
+        value: 'warning',
+        caption:
+          'A caption long enough to need a second line of its own once the panel stops growing',
+      },
+      {
+        id: 'action',
+        name: 'Event: Action',
+        value: 'action',
+        caption: 'action',
+      },
+    ];
+
+    const renderAgentOption = (
+      option: FilterBarSelectOption | { name: string; value: unknown },
+      query?: string | null
+    ) => {
+      const id = 'id' in option ? String(option.id) : '';
+      const tone = statusById[id as keyof typeof statusById];
+
+      return (
+        <FlexBox alignItems="center" gap="s" style={{ inlineSize: '100%' }}>
+          {tone === 'success' ? (
+            <IconCheck16 color="success" aria-hidden />
+          ) : (
+            <IconTriangleExclamation16 color="error" aria-hidden />
+          )}
+          <span style={{ flex: '1 1 auto', minInlineSize: 0 }}>
+            <Highlight text={option.name} query={query ?? ''} />
+          </span>
+          <Typography
+            variant="text-compact"
+            color="contrast-secondary"
+            style={{ flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}
+          >
+            {countById[id]}
+          </Typography>
+        </FlexBox>
+      );
+    };
+
+    const pipeTemplates = [
+      {
+        id: 'agent-version',
+        name: 'Agent version',
+        type: 'multiselect',
+        values: agentVersions,
+        search: true,
+        selectAll: true,
+        selectAllCounter: true,
+        renderOption: renderAgentOption,
+        getOptionText: (option) => option.name,
+        lockedValues: [agentVersions[0]],
+        cleanable: true,
+        removable: false,
+        disabled: false,
+      },
+      {
+        id: 'compare-by-value',
+        name: 'Compare by value',
+        type: 'select',
+        values: ROLE_OPTIONS.map(({ name, value }) => ({ name, value })),
+        compareWith: (a, b) => Boolean(a && b && a.value === b.value),
+        cleanable: true,
+        removable: false,
+        disabled: false,
+      },
+      {
+        id: 'event-field',
+        name: 'Event field',
+        type: 'select',
+        values: longValues,
+        multilineOptions: true,
+        panelMaxHeight: 160,
+        cleanable: true,
+        removable: false,
+        disabled: false,
+      },
+      {
+        id: 'empty-tenant',
+        name: 'Tenant',
+        type: 'select',
+        values: [],
+        noOptionsText: 'No tenants are available for this account',
+        cleanable: true,
+        removable: false,
+        disabled: false,
+      },
+    ] satisfies FilterBarPipeTemplate[];
+
+    return (
+      <FilterBar
+        disableStateSaving
+        pipeTemplates={pipeTemplates}
+        defaultFilter={createFilter([
+          {
+            id: 'agent-version',
+            name: 'Agent version',
+            type: 'multiselect',
+            value: [agentVersions[1] ?? null],
+            search: true,
+            selectAll: true,
+            selectAllCounter: true,
+            cleanable: true,
+            removable: false,
+            disabled: false,
+          },
+          {
+            id: 'compare-by-value',
+            name: 'Compare by value',
+            type: 'select',
+            value: { name: 'Operator', value: 'operator' },
+            cleanable: true,
+            removable: false,
+            disabled: false,
+          },
+        ])}
+        add={{}}
+      />
     );
   },
 };
 
 export const DateAndSelection: Story = {
   render: function Render() {
-    const toneByCaption = {
-      error: 'error',
-      warning: 'warning',
-      success: 'success',
-    } as const;
+    const toneById: Record<string, 'error' | 'warning' | 'success'> = {
+      'gw-01': 'error',
+      'db-02': 'warning',
+      'app-03': 'success',
+      'cache-04': 'success',
+    };
 
     const hostOptions: FilterBarSelectOption<string>[] = [
-      { id: 'h1', name: 'gw-01', value: 'h1', caption: 'error' },
-      { id: 'h2', name: 'db-02', value: 'h2', caption: 'warning' },
-      { id: 'h3', name: 'app-03', value: 'h3', caption: 'success' },
-      { id: 'h4', name: 'cache-04', value: 'h4', caption: 'success' },
-    ];
-
-    const periodPresets: FilterBarDatePreset[] = [
-      { name: 'Today', start: { days: 0 } },
-      { name: 'Last 7 days', start: { days: -7 } },
-      { name: 'Last 30 days', start: { days: -30 } },
+      { id: 'gw-01', name: 'gw-01', value: 'h1', caption: 'Gateway' },
+      { id: 'db-02', name: 'db-02', value: 'h2', caption: 'PostgreSQL' },
+      { id: 'app-03', name: 'app-03', value: 'h3', caption: 'API server' },
+      { id: 'cache-04', name: 'cache-04', value: 'h4', caption: 'Redis' },
     ];
 
     const pipeTemplates = [
@@ -332,7 +726,9 @@ export const DateAndSelection: Story = {
         renderOption: (option) => (
           <>
             <IconSquare16
-              color={`var(--kbq-foreground-${toneByCaption[option.caption as keyof typeof toneByCaption] ?? 'theme'})`}
+              color={
+                toneById['id' in option ? String(option.id) : ''] ?? 'theme'
+              }
             />{' '}
             {option.name}
           </>
@@ -346,7 +742,8 @@ export const DateAndSelection: Story = {
         id: 'period',
         name: 'Period',
         type: 'date',
-        values: periodPresets,
+        values: PERIOD_PRESETS,
+        minInterval: { days: 1 },
         maxInterval: { days: 90 },
         cleanable: true,
         removable: true,
@@ -356,7 +753,8 @@ export const DateAndSelection: Story = {
         id: 'detected-at',
         name: 'Detected at',
         type: 'datetime',
-        values: periodPresets,
+        values: PERIOD_PRESETS,
+        maxInterval: { days: 7 },
         cleanable: true,
         removable: true,
         disabled: false,
@@ -365,6 +763,7 @@ export const DateAndSelection: Story = {
 
     return (
       <FilterBar
+        disableStateSaving
         pipeTemplates={pipeTemplates}
         defaultFilter={createFilter([
           {
@@ -380,7 +779,10 @@ export const DateAndSelection: Story = {
             id: 'period',
             name: 'Period',
             type: 'date',
-            value: periodPresets[0] ?? null,
+            value: {
+              start: '2026-12-12T00:00:00',
+              end: '2026-12-19T00:00:00',
+            },
             cleanable: true,
             removable: true,
             disabled: false,
@@ -395,27 +797,13 @@ export const DateAndSelection: Story = {
 
 export const TreeSelection: Story = {
   render: function Render() {
-    const categories = buildFilterBarTree({
-      endpoints: {
-        workstations: 'workstations',
-        servers: 'servers',
-      },
-      network: {
-        firewalls: 'firewalls',
-        routers: 'routers',
-      },
-    });
-
     const pipeTemplates = [
       {
         id: 'category',
         name: 'Category',
         type: 'multi-tree-select',
-        values: categories,
+        values: ROLE_TREE,
         defaultExpanded: false,
-        selectionCount: 'leaves',
-        selectAll: true,
-        selectAllCounter: true,
         cleanable: true,
         removable: true,
         disabled: false,
@@ -424,13 +812,30 @@ export const TreeSelection: Story = {
 
     return (
       <FilterBar
+        disableStateSaving
         pipeTemplates={pipeTemplates}
         defaultFilter={createFilter([
           {
             id: 'category',
             name: 'Category',
             type: 'multi-tree-select',
-            value: ['workstations', 'routers'],
+            value: ['mgmt-admin', 'mgmt-operator', 'mp10-admin'],
+            search: true,
+            selectAll: true,
+            selectAllCounter: true,
+            selectionCount: 'leaves',
+            cleanable: true,
+            removable: true,
+            disabled: false,
+          },
+          {
+            id: 'teams',
+            name: 'Teams',
+            type: 'multi-tree-select',
+            value: ['kb-admin', 'kb-operator', 'kb-user'],
+            selectAll: true,
+            selectAllCounter: true,
+            selectionCount: 'branches',
             cleanable: true,
             removable: true,
             disabled: false,
@@ -447,10 +852,28 @@ export const Localization: Story = {
   render: function Render() {
     const { locale } = useLocale();
 
-    const dictionary =
-      locale === 'ru-RU'
-        ? { severity: 'Критичность', critical: 'Критическая' }
-        : { severity: 'Severity', critical: 'Critical' };
+    const dictionary: Record<string, Record<string, string>> = {
+      'en-US': {
+        severity: 'Severity',
+        critical: 'Critical',
+        low: 'Low',
+        clearFilters: 'Clear filters',
+        myFilters: 'My filters',
+        today: 'Today',
+        last7days: 'Last 7 days',
+      },
+      'ru-RU': {
+        severity: 'Критичность',
+        critical: 'Критическая',
+        low: 'Низкая',
+        clearFilters: 'Сбросить фильтры',
+        myFilters: 'Мои фильтры',
+        today: 'Сегодня',
+        last7days: 'Последние 7 дней',
+      },
+    };
+
+    const dictionaryForLocale = dictionary[locale] ?? dictionary['en-US']!;
 
     const pipeTemplates = [
       {
@@ -464,18 +887,29 @@ export const Localization: Story = {
             name: 'Critical',
             nameKey: 'critical',
             value: 1,
-            caption: 'Highest priority',
           },
           { id: 2, name: 'Low', nameKey: 'low', value: 2 },
         ],
+        search: true,
+        selectAll: true,
         cleanable: true,
         removable: true,
+        disabled: false,
+      },
+      {
+        id: 'period',
+        name: 'Period',
+        type: 'date',
+        values: PERIOD_PRESETS,
+        cleanable: true,
+        removable: false,
         disabled: false,
       },
     ] satisfies FilterBarPipeTemplate[];
 
     return (
       <FilterBar
+        disableStateSaving
         pipeTemplates={pipeTemplates}
         defaultFilter={createFilter([
           {
@@ -484,17 +918,19 @@ export const Localization: Story = {
             nameKey: 'severity',
             type: 'multiselect',
             value: [pipeTemplates[0]?.values?.[0] ?? null],
+            search: true,
+            selectAll: true,
             cleanable: true,
             removable: true,
             disabled: false,
           },
         ])}
         nameResolver={({ nameKey, fallback }) =>
-          dictionary[nameKey as keyof typeof dictionary] ?? fallback
+          dictionaryForLocale[nameKey ?? ''] ?? fallback
         }
         localeOverrides={{
-          reset: { buttonName: 'Clear filters' },
-          filters: { defaultName: 'My filters' },
+          reset: { buttonName: dictionaryForLocale.clearFilters },
+          filters: { defaultName: dictionaryForLocale.myFilters },
         }}
         add={{}}
         reset={{}}
@@ -507,6 +943,7 @@ export const Persistence: Story = {
   render: function Render() {
     const barRef = useRef<FilterBarRef>(null);
     const [disabled, setDisabled] = useState(false);
+    const [hasSavedState, setHasSavedState] = useState(false);
 
     return (
       <FlexBox direction="column" gap="m" alignItems="flex-start">
@@ -514,6 +951,9 @@ export const Persistence: Story = {
           ref={barRef}
           stateSavingKey="incidents-table"
           disableStateSaving={disabled}
+          onFilterChange={() =>
+            setHasSavedState(Boolean(barRef.current?.hasSavedState))
+          }
           defaultFilter={createFilter([
             {
               id: 'query',
@@ -534,7 +974,10 @@ export const Persistence: Story = {
               setDisabled((value) => {
                 const next = !value;
 
-                if (!next) barRef.current?.clearSavedState();
+                if (!next) {
+                  barRef.current?.clearSavedState();
+                  setHasSavedState(false);
+                }
 
                 return next;
               })
@@ -543,8 +986,7 @@ export const Persistence: Story = {
             {disabled ? 'Enable saving (remount to restore)' : 'Disable saving'}
           </Button>
           <span>
-            Saved in localStorage:{' '}
-            {String(barRef.current?.hasSavedState ?? false)}
+            Saved in localStorage: {String(!disabled && hasSavedState)}
           </span>
         </FlexBox>
       </FlexBox>
@@ -554,36 +996,120 @@ export const Persistence: Story = {
 
 export const CustomPipe: Story = {
   render: function Render() {
+    const swatches = ['#ff0000', '#f5a623', '#2e7d32', '#1976d2'];
+
     const ColorPipe = ({
       pipe,
       label,
       isOpen,
+      onOpenChange,
       onChange,
       onClear,
+      onRemove,
     }: FilterBarPipeRendererProps) => {
       const value = typeof pipe.value === 'string' ? pipe.value : null;
 
       return (
-        <FilterBar.PipeControl
-          label={label}
-          valueLabel={value ?? undefined}
+        <Popover
           isOpen={isOpen}
-          action={value ? 'clear' : undefined}
-          onAction={() => onClear(null)}
-          control={(controlProps) => (
-            <Button
-              {...controlProps}
-              variant={
-                isOpen || value
-                  ? 'fade-contrast-filled'
-                  : 'fade-contrast-outline'
+          onOpenChange={onOpenChange}
+          placement="bottom start"
+          offset={4}
+          size="auto"
+          hideCloseButton
+          hideArrow
+          isNonModal
+          aria-label={label}
+          slotProps={{ backdrop: { hidden: true } }}
+          control={(popoverProps) => (
+            <FilterBar.PipeControl
+              label={label}
+              valueLabel={
+                value ? (
+                  <span
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 'var(--kbq-size-xxs)',
+                    }}
+                  >
+                    <span
+                      aria-hidden
+                      style={{
+                        inlineSize: 12,
+                        blockSize: 12,
+                        borderRadius: 2,
+                        backgroundColor: value,
+                      }}
+                    />
+                    {value}
+                  </span>
+                ) : undefined
               }
-              onPress={() => onChange(value ? null : '#ff0000')}
-            >
-              {controlProps.children}
-            </Button>
+              valueText={value ?? undefined}
+              isEmpty={!value}
+              isOpen={isOpen}
+              action={value ? 'clear' : undefined}
+              onAction={() => onClear(null)}
+              control={(controlProps) => (
+                <Button
+                  {...mergeProps(popoverProps, controlProps)}
+                  ref={(node) => {
+                    if (typeof popoverProps.ref === 'function')
+                      popoverProps.ref(node);
+                    else if (popoverProps.ref) popoverProps.ref.current = node;
+
+                    controlProps.ref?.(node);
+                  }}
+                  variant={
+                    isOpen || value
+                      ? 'fade-contrast-filled'
+                      : 'fade-contrast-outline'
+                  }
+                  aria-haspopup="dialog"
+                />
+              )}
+            />
           )}
-        />
+        >
+          <Popover.Body>
+            <FlexBox gap="xs" style={{ padding: 'var(--kbq-size-xxs)' }}>
+              {swatches.map((color) => (
+                <Button
+                  key={color}
+                  onlyIcon
+                  variant={
+                    value === color ? 'contrast-filled' : 'contrast-transparent'
+                  }
+                  aria-label={color}
+                  onPress={() => {
+                    onChange(color);
+                    onOpenChange(false);
+                  }}
+                >
+                  <span
+                    aria-hidden
+                    style={{
+                      inlineSize: 16,
+                      blockSize: 16,
+                      borderRadius: 2,
+                      backgroundColor: color,
+                    }}
+                  />
+                </Button>
+              ))}
+              <Button
+                variant="fade-contrast-outline"
+                onPress={() => {
+                  onRemove();
+                  onOpenChange(false);
+                }}
+              >
+                Remove
+              </Button>
+            </FlexBox>
+          </Popover.Body>
+        </Popover>
       );
     };
 
@@ -604,6 +1130,7 @@ export const CustomPipe: Story = {
 
     return (
       <FilterBar
+        disableStateSaving
         pipeTemplates={pipeTemplates}
         pipeRegistry={pipeRegistry}
         defaultFilter={createFilter([
