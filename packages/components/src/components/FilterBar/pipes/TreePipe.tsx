@@ -17,7 +17,10 @@ import {
   TreeItemContent as AriaTreeItemContent,
   useTreeState,
 } from '@koobiq/react-primitives';
-import type { TreeItemContentRenderProps } from '@koobiq/react-primitives';
+import type {
+  TreeItemContentRenderProps,
+  TreeProps,
+} from '@koobiq/react-primitives';
 
 import { utilClasses } from '../../../styles/utility';
 import { AnimatedIcon } from '../../AnimatedIcon';
@@ -427,21 +430,29 @@ const FilterBarTreeCollection = ({
     <TreeInner
       treeRef={treeRef}
       state={filteredTreeState}
-      props={{
-        id,
-        'aria-label': label,
-        selectionMode: isMultiple ? 'multiple' : 'single',
-        selectionBehavior: 'toggle',
-        escapeKeyBehavior: 'none',
-        style,
-        className: clsx(s.selectList, s.treeList, utilClasses.list),
-        renderEmptyState: () =>
-          showEmptyMessage ? (
-            <div role="status" className={s.selectEmpty}>
-              {noItemsText}
-            </div>
-          ) : null,
-      }}
+      props={
+        {
+          id,
+          'aria-label': label,
+          selectionMode: isMultiple ? 'multiple' : 'single',
+          selectionBehavior: 'toggle',
+          escapeKeyBehavior: 'none',
+          style,
+          'data-padded': true,
+          className: clsx(
+            'kbq-Tree',
+            s.selectList,
+            s.treeList,
+            utilClasses.list
+          ),
+          renderEmptyState: () =>
+            showEmptyMessage ? (
+              <div role="status" className={s.selectEmpty}>
+                {noItemsText}
+              </div>
+            ) : null,
+        } as TreeProps<FilterBarTreeNode>
+      }
     />
   );
 };

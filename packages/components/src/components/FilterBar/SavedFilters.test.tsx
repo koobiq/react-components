@@ -259,27 +259,33 @@ describe('SavedFilters', () => {
       items: string[];
       saveNew?: boolean;
       divider?: boolean;
+      arrow?: boolean;
     }[] = [
       {
         filter: createFilter({ saved: true, changed: true }),
         items: ['Save', 'Save as new', 'Rename', 'Reset', 'Delete'],
+        arrow: true,
       },
       {
         filter: createFilter({ saved: true, changed: true, readonly: true }),
         items: ['Save as new', 'Reset'],
+        arrow: true,
       },
       {
         filter: createFilter({ saved: true, changed: false, readonly: true }),
         items: ['Save as new'],
+        arrow: true,
       },
       {
         filter: createFilter({ saved: true, changed: false }),
         items: ['Save as new', 'Rename', 'Delete'],
+        arrow: true,
       },
       {
         filter: createFilter({ saved: false, changed: true }),
         items: [],
         saveNew: true,
+        divider: true,
       },
       {
         filter: createFilter({ saved: false, changed: false }),
@@ -320,6 +326,20 @@ describe('SavedFilters', () => {
         expect(
           document.querySelector('[data-slot="filter-bar-filters-divider"]')
         ).toBeInTheDocument();
+
+        expect(
+          document.querySelector('[data-slot="filter-bar-filters-arrow"]')
+        ).not.toBeInTheDocument();
+      }
+
+      if (scenario.arrow) {
+        expect(
+          document.querySelector('[data-slot="filter-bar-filters-arrow"]')
+        ).toBeInTheDocument();
+
+        expect(
+          document.querySelector('[data-slot="filter-bar-filters-divider"]')
+        ).not.toBeInTheDocument();
       }
 
       unmount();
@@ -740,5 +760,30 @@ describe('SavedFilters', () => {
         name: 'Alpha',
       })
     ).toBeInTheDocument();
+  });
+
+  it('marks the save-new button expanded while SaveFilterPopover is open', async () => {
+    const user = userEvent.setup();
+    const filter = createFilter({ saved: false, changed: true });
+
+    renderBar(
+      <FilterBar
+        defaultFilter={filter}
+        filters={{ items: [filter], onSave: vi.fn() }}
+      />
+    );
+
+    const saveNewButton = screen.getByRole('button', { name: 'Save as new' });
+
+    expect(saveNewButton).not.toHaveAttribute('aria-expanded');
+
+    await user.click(saveNewButton);
+    expect(saveNewButton).toHaveAttribute('aria-expanded', 'true');
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    await waitFor(() => {
+      expect(saveNewButton).not.toHaveAttribute('aria-expanded');
+    });
   });
 });

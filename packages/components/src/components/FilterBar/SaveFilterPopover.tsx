@@ -83,7 +83,7 @@ export const SaveFilterPopover = ({
       }}
     >
       <Popover.Header>{title}</Popover.Header>
-      <Popover.Body>
+      <Popover.Body className={s.saveBody}>
         {error && (
           <Alert status="error" isColored isCompact className={s.saveError}>
             {error.text ?? strings.format('filters', 'errorHint')}

@@ -175,7 +175,9 @@ const FlatSelectOptionItem = ({
       {...mergeProps(optionProps, hoverProps, pressProps)}
       ref={domRef}
       data-slot={isSelectAll ? 'filter-bar-select-all' : 'filter-bar-option'}
-      data-align={option?.caption && !renderOption ? 'start' : 'center'}
+      data-align={
+        (option?.caption && !renderOption) || multiline ? 'start' : 'center'
+      }
       data-hovered={isHovered || undefined}
       data-pressed={isPressed || undefined}
       data-disabled={isDisabled || undefined}
@@ -331,7 +333,13 @@ const FlatSelectList = ({
       if (!isMultiple) {
         const [first] = keys;
 
-        if (first !== undefined) onToggleOption(first);
+        if (first !== undefined) {
+          onToggleOption(first);
+        } else {
+          const [current] = selectedKeys;
+
+          if (current !== undefined) onToggleOption(current);
+        }
       } else {
         onToggleKeys(new Set(keys));
       }

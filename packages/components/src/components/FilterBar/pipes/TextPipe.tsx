@@ -91,6 +91,7 @@ export const TextPipe = (props: FilterBarPipeRendererProps) => {
       isNonModal
       slotProps={{ backdrop: { hidden: true } }}
       data-slot="filter-bar-text-popover"
+      className={s.textPopover}
       control={(popoverProps) => (
         <PipeControl
           label={label}
@@ -122,8 +123,9 @@ export const TextPipe = (props: FilterBarPipeRendererProps) => {
         />
       )}
     >
-      <Popover.Body>
+      <Popover.Body className={s.textBody}>
         <Textarea
+          autoFocus
           fullWidth
           rows={1}
           expand="auto-size"

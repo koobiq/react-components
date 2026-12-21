@@ -64,10 +64,10 @@ const E2E_LONG_VALUE = {
 const LONG_OPTION_NAME =
   'Warning: additional information about the event that is far too long to be shown on a single line of the dropdown panel';
 
-const OPTION_COLORS: Record<string, 'error' | 'warning' | 'success'> = {
-  error: 'error',
-  warning: 'warning',
-  success: 'success',
+const OPTION_COLORS: Record<string, string> = {
+  error: 'var(--kbq-icon-error)',
+  warning: 'var(--kbq-icon-warning)',
+  success: 'var(--kbq-icon-success)',
 };
 
 const buildOptions = (count: number, prefix = 'Option') =>
@@ -253,11 +253,7 @@ const buildStatesFilters = (): FilterBarFilter[] => {
       'tree-select',
       mapStates(
         'tree-select',
-        multiStates.map(([n, , f], i) => [
-          n,
-          i % 2 === 0 ? 'value 0' : null,
-          f,
-        ]),
+        selectStates.map(([n, v, f]) => [n, v ? 'value 0' : null, f]),
         'E2ETreeSelect'
       )
     ),
@@ -418,7 +414,7 @@ const STATES_TEMPLATES = [
 
       return (
         <>
-          <IconSquare16 color={tone} /> {option.name}
+          <IconSquare16 style={{ color: tone }} /> {option.name}
         </>
       );
     },
@@ -439,7 +435,7 @@ const STATES_TEMPLATES = [
 
       return (
         <>
-          <IconSquare16 color={tone} /> {option.name}
+          <IconSquare16 style={{ color: tone }} /> {option.name}
         </>
       );
     },
@@ -1093,17 +1089,21 @@ export const CustomTreeValue: Story = {
                   {custom.icon === 'check' && (
                     <IconCheck16
                       className="e2e-filter-bar-multi-tree-select-value-template__icon"
-                      color="success"
                       aria-hidden
-                      style={{ flex: '0 0 auto' }}
+                      style={{
+                        flex: '0 0 auto',
+                        color: 'var(--kbq-icon-success)',
+                      }}
                     />
                   )}
                   {custom.icon === 'error' && (
                     <IconTriangleExclamation16
                       className="e2e-filter-bar-multi-tree-select-value-template__icon"
-                      color="error"
                       aria-hidden
-                      style={{ flex: '0 0 auto' }}
+                      style={{
+                        flex: '0 0 auto',
+                        color: 'var(--kbq-icon-error)',
+                      }}
                     />
                   )}
                   <span

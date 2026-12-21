@@ -601,9 +601,15 @@ export const CustomOptions: Story = {
       return (
         <FlexBox alignItems="center" gap="s" style={{ inlineSize: '100%' }}>
           {tone === 'success' ? (
-            <IconCheck16 color="success" aria-hidden />
+            <IconCheck16
+              aria-hidden
+              style={{ color: 'var(--kbq-icon-success)' }}
+            />
           ) : (
-            <IconTriangleExclamation16 color="error" aria-hidden />
+            <IconTriangleExclamation16
+              aria-hidden
+              style={{ color: 'var(--kbq-icon-error)' }}
+            />
           )}
           <span style={{ flex: '1 1 auto', minInlineSize: 0 }}>
             <Highlight text={option.name} query={query ?? ''} />
@@ -703,11 +709,11 @@ export const CustomOptions: Story = {
 
 export const DateAndSelection: Story = {
   render: function Render() {
-    const toneById: Record<string, 'error' | 'warning' | 'success'> = {
-      'gw-01': 'error',
-      'db-02': 'warning',
-      'app-03': 'success',
-      'cache-04': 'success',
+    const toneById: Record<string, string> = {
+      'gw-01': 'var(--kbq-icon-error)',
+      'db-02': 'var(--kbq-icon-warning)',
+      'app-03': 'var(--kbq-icon-success)',
+      'cache-04': 'var(--kbq-icon-success)',
     };
 
     const hostOptions: FilterBarSelectOption<string>[] = [
@@ -726,9 +732,11 @@ export const DateAndSelection: Story = {
         renderOption: (option) => (
           <>
             <IconSquare16
-              color={
-                toneById['id' in option ? String(option.id) : ''] ?? 'theme'
-              }
+              style={{
+                color:
+                  toneById['id' in option ? String(option.id) : ''] ??
+                  'var(--kbq-icon-theme)',
+              }}
             />{' '}
             {option.name}
           </>

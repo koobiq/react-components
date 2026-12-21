@@ -3,6 +3,7 @@
 import { clsx } from '@koobiq/react-core';
 
 import s from '../FilterBar.module.css';
+import { useFilterBarContext } from '../FilterBarContext';
 import { PipeControl } from '../PipeControl';
 import { isFilterBarBuiltInPipe } from '../types';
 import type { FilterBarPipeRendererProps } from '../types';
@@ -14,6 +15,9 @@ export const ReadonlyPipe = ({
   onClear,
   onRemove,
 }: FilterBarPipeRendererProps) => {
+  const context = useFilterBarContext();
+  const isDisabled = Boolean(context?.isDisabled || pipe.disabled);
+
   const value = isFilterBarBuiltInPipe(pipe, 'readonly')
     ? pipe.value
     : pipe.value == null
@@ -31,12 +35,12 @@ export const ReadonlyPipe = ({
 
   return (
     <PipeControl
-      className={clsx(s.readonly)}
+      className={clsx(s.readonly, pipe.cleanable && s.readonlyCleanable)}
       label={label}
       valueLabel={isEmpty ? undefined : String(value)}
       isEmpty={isEmpty}
       isOpen={false}
-      isDisabled={pipe.disabled}
+      isDisabled={isDisabled}
       action={action}
       onAction={action === 'clear' ? () => onClear(null) : onRemove}
     />

@@ -294,6 +294,51 @@ describe('DatePipe and DateTimePipe', () => {
     );
   });
 
+  it('formats ru-RU March range with abbreviated genitive month like Angular', async () => {
+    const pipe = createPipe({
+      value: {
+        start: '2025-03-10T00:00:00',
+        end: '2025-03-14T00:00:00',
+      },
+    });
+
+    renderBar(
+      <FilterBar
+        defaultFilter={createFilter([pipe])}
+        pipeTemplates={[createTemplate()]}
+      />,
+      'ru-RU'
+    );
+
+    const trigger = screen.getByRole('button', { name: /Date/ });
+
+    await waitFor(() =>
+      expect(
+        trigger.querySelectorAll('span')[
+          trigger.querySelectorAll('span').length - 1
+        ]?.textContent
+      ).toBe('10\u201314\u00A0\u043C\u0430\u0440 2025')
+    );
+  });
+
+  it('exposes hover state on date preset options', async () => {
+    const user = setupFakeTimerUser();
+
+    renderBar(
+      <FilterBar
+        defaultFilter={createFilter([createPipe()])}
+        pipeTemplates={[createTemplate()]}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Date' }));
+
+    const presetOption = screen.getByRole('option', { name: 'Last 7 days' });
+
+    await user.hover(presetOption);
+    expect(presetOption).toHaveAttribute('data-hovered', 'true');
+  });
+
   it('formats a ru-RU datetime range like Angular rangeShortDateTime', async () => {
     const pipe = createPipe({
       type: 'datetime',
@@ -533,13 +578,12 @@ describe('DatePipe and DateTimePipe', () => {
 
     await user.click(screen.getByRole('button', { name: 'Window' }));
 
-    expect(screen.getByTestId('date-from')).toHaveTextContent(
-      /2026-03-08.*12:00/
-    );
-
-    expect(screen.getByTestId('date-to')).toHaveTextContent(
-      /2026-03-08.*11:59/
-    );
+    expect(screen.getByTestId('date-from')).toHaveTextContent('2026-03-08');
+    expect(screen.getByTestId('date-from')).not.toHaveTextContent('12:00');
+    expect(screen.getByTestId('time-from')).toHaveTextContent(/12:00/);
+    expect(screen.getByTestId('date-to')).toHaveTextContent('2026-03-08');
+    expect(screen.getByTestId('date-to')).not.toHaveTextContent('11:59');
+    expect(screen.getByTestId('time-to')).toHaveTextContent(/11:59/);
 
     const timeFrom = screen.getByTestId('time-from');
 
@@ -660,5 +704,62 @@ describe('DatePipe and DateTimePipe', () => {
     expect(
       screen.getByRole('button', { name: /Применить/ })
     ).toBeInTheDocument();
+  });
+
+  it('closes the preset popover when clicking the already-selected preset', async () => {
+    const user = setupFakeTimerUser();
+    const pipe = createPipe({ value: PRESETS[0] });
+
+    renderBar(
+      <FilterBar
+        defaultFilter={createFilter([pipe])}
+        pipeTemplates={[createTemplate()]}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: /Date/ }));
+    await user.click(screen.getByRole('option', { name: 'Last 7 days' }));
+    advance(150);
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('dialog', { name: 'Date' })
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  it('does not invalidate from-time on an earlier day when end-time is earlier', async () => {
+    const user = setupFakeTimerUser();
+
+    const pipe = createPipe({
+      type: 'datetime',
+      name: 'Window',
+      value: {
+        start: '2026-03-01T14:00:00+00:00',
+        end: '2026-03-05T08:00:00+00:00',
+      },
+    });
+
+    renderBar(
+      <FilterBar
+        defaultFilter={createFilter([pipe])}
+        pipeTemplates={[
+          createTemplate({
+            type: 'datetime',
+            name: 'Window',
+            values: undefined,
+          }),
+        ]}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: /Window/ }));
+
+    expect(screen.getByTestId('time-from')).not.toHaveAttribute(
+      'data-invalid',
+      'true'
+    );
+
+    expect(screen.getByRole('button', { name: /Apply/ })).toBeEnabled();
   });
 });

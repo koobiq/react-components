@@ -8,7 +8,7 @@ import {
   useResizeObserver,
 } from '@koobiq/react-core';
 import type { FocusableElement } from '@koobiq/react-core';
-import { IconXmark16 } from '@koobiq/react-icons';
+import { IconXmarkS16 } from '@koobiq/react-icons';
 
 import { Button } from '../Button';
 import { Tooltip } from '../Tooltip';
@@ -166,7 +166,7 @@ export const PipeControl = (props: FilterBarPipeControlProps) => {
                   isEmpty ? 'fade-contrast-outline' : 'fade-contrast-filled'
                 }
                 onlyIcon
-                startIcon={<IconXmark16 />}
+                startIcon={<IconXmarkS16 />}
                 isDisabled={isDisabled}
                 aria-label={actionLabel}
                 onPress={onAction}

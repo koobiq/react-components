@@ -3,6 +3,7 @@
 import { cloneElement, isValidElement } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 
+import { Divider } from '../../Divider';
 import s from '../FilterBar.module.css';
 
 export const DEFAULT_SELECT_PANEL_MAX_HEIGHT = 256;
@@ -36,7 +37,12 @@ export const SelectPanel = ({
     data-testid={testId}
     className={s.selectPanel}
   >
-    {search && <div className={s.selectSearch}>{search}</div>}
+    {search && (
+      <>
+        <div className={s.selectSearch}>{search}</div>
+        <Divider orientation="horizontal" disablePaddings />
+      </>
+    )}
     {emptyMessage !== undefined ? (
       <div className={s.selectEmpty} role="status">
         {emptyMessage}

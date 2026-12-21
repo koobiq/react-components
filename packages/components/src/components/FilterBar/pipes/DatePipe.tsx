@@ -8,11 +8,13 @@ import {
   clsx,
   mergeProps,
   useDateFormatter,
+  useHover,
   useIsomorphicEffect,
   useLocale,
+  usePress,
 } from '@koobiq/react-core';
 import type { Key, Node } from '@koobiq/react-core';
-import { IconChevronRightS16 } from '@koobiq/react-icons';
+import { IconChevronRight16 } from '@koobiq/react-icons';
 import {
   Item,
   useListBox,
@@ -67,28 +69,36 @@ type DatePresetItemProps = {
 const DatePresetItem = ({ node, state, label }: DatePresetItemProps) => {
   const ref = useRef<HTMLLIElement>(null);
 
-  const { optionProps, isSelected, isDisabled } = useOption(
+  const { optionProps, isSelected, isDisabled, isFocusVisible } = useOption(
     { key: node.key },
     state,
     ref
   );
 
+  const { hoverProps, isHovered } = useHover({ isDisabled });
+  const { pressProps, isPressed } = usePress({ isDisabled });
+
   return (
     <li
-      {...optionProps}
+      {...mergeProps(optionProps, hoverProps, pressProps)}
       ref={ref}
       data-slot={
         node.value?.custom ? 'filter-bar-date-custom' : 'filter-bar-date-preset'
       }
+      data-hovered={isHovered || undefined}
+      data-pressed={isPressed || undefined}
       data-selected={isSelected || undefined}
       data-disabled={isDisabled || undefined}
+      data-focus-visible={isFocusVisible || undefined}
       className={clsx(
         utilClasses.listItem,
         utilClasses.typography['text-normal']
       )}
     >
       <span className={s.datePresetLabel}>{label}</span>
-      {node.value?.custom && <IconChevronRightS16 />}
+      {node.value?.custom && (
+        <IconChevronRight16 className={s.datePresetChevron} />
+      )}
     </li>
   );
 };
@@ -139,14 +149,15 @@ const DatePresetList = ({
       if (keys === 'all') return;
 
       const [first] = keys;
+      const targetKey = first ?? [...selectedKeys][0];
 
-      if (first === CUSTOM_KEY) {
+      if (targetKey === CUSTOM_KEY) {
         onSelectCustom();
 
         return;
       }
 
-      const entry = entries.find((item) => item.key === first);
+      const entry = entries.find((item) => item.key === targetKey);
 
       if (entry?.preset) onSelectPreset(entry.preset);
     },
@@ -232,7 +243,10 @@ export const DatePipe = (props: FilterBarPipeRendererProps) => {
       : { dateStyle: 'medium', timeStyle: 'short' }
   );
 
-  const shortMonthFormatter = useDateFormatter({ month: 'short' });
+  const shortMonthFormatter = useDateFormatter({
+    day: 'numeric',
+    month: 'short',
+  });
 
   const timeFormatter = useDateFormatter({
     hour: 'numeric',
@@ -241,7 +255,11 @@ export const DatePipe = (props: FilterBarPipeRendererProps) => {
 
   const shortRangeFormatters = useMemo(
     () => ({
-      shortMonth: (date: Date) => shortMonthFormatter.format(date),
+      shortMonth: (date: Date) =>
+        shortMonthFormatter
+          .formatToParts(date)
+          .find((part) => part.type === 'month')?.value ??
+        shortMonthFormatter.format(date),
       time: (date: Date) => timeFormatter.format(date),
     }),
     [shortMonthFormatter, timeFormatter]
@@ -463,7 +481,8 @@ export const DatePipe = (props: FilterBarPipeRendererProps) => {
       onOpenChange={onOpenChange}
       placement="bottom start"
       offset={4}
-      size={320}
+      size="auto"
+      maxBlockSize={9999}
       hideCloseButton
       hideArrow
       isNonModal

@@ -9,10 +9,12 @@ import {
   mergeRefs,
   useHover,
   useIsomorphicEffect,
+  usePress,
+  useResizeObserver,
 } from '@koobiq/react-core';
 import type { Node } from '@koobiq/react-core';
 import {
-  IconChevronDownS16,
+  IconChevronRightS16,
   IconCircleXmark16,
   IconEllipsisVertical16,
   IconFloppyDisk16,
@@ -84,13 +86,14 @@ const PickerOption = ({
   );
 
   const { hoverProps, isHovered } = useHover({ isDisabled });
+  const { pressProps, isPressed } = usePress({ isDisabled });
 
   const entry = node.value;
   const label = entry?.filter?.name ?? saveNewText;
 
   return (
     <li
-      {...mergeProps(optionProps, hoverProps)}
+      {...mergeProps(optionProps, hoverProps, pressProps)}
       ref={domRef}
       data-slot={
         entry?.filter
@@ -100,6 +103,7 @@ const PickerOption = ({
             : 'filter-bar-picker-save-new'
       }
       data-hovered={isHovered || undefined}
+      data-pressed={isPressed || undefined}
       data-disabled={isDisabled || undefined}
       data-selected={
         isSelected || entry?.filter?.name === currentName || undefined
@@ -119,7 +123,7 @@ const PickerOption = ({
           <span>{emptyText}</span>
         ) : (
           <>
-            <ListItemAddon disableMargin>
+            <ListItemAddon>
               <IconPlus16 />
             </ListItemAddon>
             <ListItemText>{label}</ListItemText>
@@ -251,13 +255,33 @@ export const SavedFilters = ({
 
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [isActionsOpen, setIsActionsOpen] = useState(false);
-  const [query, setQuery] = useState('');
 
+  const [saveOpener, setSaveOpener] = useState<
+    'main' | 'save-new' | 'actions' | null
+  >(null);
+
+  const [query, setQuery] = useState('');
+  const [isNameClipped, setIsNameClipped] = useState(false);
+
+  const [triggerSizeRef, triggerRect] = useResizeObserver<HTMLButtonElement>();
   const mainButtonRef = useRef<HTMLButtonElement | null>(null);
+  const nameRef = useRef<HTMLSpanElement | null>(null);
   const saveNewButtonRef = useRef<HTMLButtonElement | null>(null);
   const actionsButtonRef = useRef<HTMLButtonElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const listRef = useRef<HTMLUListElement | null>(null);
+
+  const isSaveDialogOpen = save.draft !== null;
+
+  useIsomorphicEffect(() => {
+    if (!isSaveDialogOpen) setSaveOpener(null);
+  }, [isSaveDialogOpen]);
+
+  useIsomorphicEffect(() => {
+    const node = nameRef.current;
+
+    setIsNameClipped(Boolean(node && node.scrollWidth > node.clientWidth));
+  }, [filter?.name, triggerRect.width]);
 
   useIsomorphicEffect(() => {
     if (!isPickerOpen) return;
@@ -297,9 +321,14 @@ export const SavedFilters = ({
   );
 
   const openSaveDialog = useCallback(
-    (mode: 'newFilter' | 'newName', opener: HTMLElement | null) => {
+    (
+      mode: 'newFilter' | 'newName',
+      opener: HTMLElement | null,
+      openerKind: 'main' | 'save-new' | 'actions'
+    ) => {
       setIsPickerOpen(false);
       setIsActionsOpen(false);
+      setSaveOpener(openerKind);
       save.open(mode, opener);
     },
     [save]
@@ -329,10 +358,10 @@ export const SavedFilters = ({
         }
 
         case 'save-new':
-          openSaveDialog('newFilter', actionsButtonRef.current);
+          openSaveDialog('newFilter', actionsButtonRef.current, 'actions');
           break;
         case 'rename':
-          openSaveDialog('newName', actionsButtonRef.current);
+          openSaveDialog('newName', actionsButtonRef.current, 'actions');
           break;
 
         case 'reset': {
@@ -383,25 +412,36 @@ export const SavedFilters = ({
   const showSaveNew = state.isChanged && !state.isSaved;
   const showActions = state.isSaved;
   const hasAdjacentButton = showSaveNew || showActions;
+  const isHighlightedFilter = Boolean(filter?.changed || filter?.saved);
 
-  const triggerVariant =
-    filter?.changed || filter?.saved
-      ? 'fade-contrast-filled'
-      : 'fade-contrast-outline';
+  const triggerVariant = isHighlightedFilter
+    ? 'fade-contrast-filled'
+    : 'fade-contrast-outline';
 
   const defaultName =
     config.defaultName ?? strings.format('filters', 'defaultName');
 
+  const showDefaultIcon = !filter?.name && !config.children;
+
   const triggerContent = filter?.name ? (
-    <span className={s.filtersName}>{filter.name}</span>
+    <span ref={nameRef} className={s.filtersName}>
+      {filter.name}
+    </span>
   ) : (
     (config.children ?? (
-      <>
-        <IconList16 />
-        <span className={s.filtersName}>{defaultName}</span>
-      </>
+      <span ref={nameRef} className={s.filtersName}>
+        {defaultName}
+      </span>
     ))
   );
+
+  const isMainExpanded =
+    isPickerOpen || (isSaveDialogOpen && saveOpener === 'main');
+
+  const isSaveNewExpanded = isSaveDialogOpen && saveOpener === 'save-new';
+
+  const isActionsExpanded =
+    isActionsOpen || (isSaveDialogOpen && saveOpener === 'actions');
 
   const pickerLabel = filter?.name || defaultName;
   const saveNewLabel = strings.format('filters', 'saveNewFilterTooltip');
@@ -437,7 +477,9 @@ export const SavedFilters = ({
             saveNewText={strings.format('filters', 'saveAsNewFilter')}
             emptyText={strings.format('filters', 'searchEmptyResult')}
             onSelectFilter={selectFilter}
-            onSaveNew={() => openSaveDialog('newFilter', mainButtonRef.current)}
+            onSaveNew={() =>
+              openSaveDialog('newFilter', mainButtonRef.current, 'main')
+            }
           />
         ) : (
           <div className={s.filtersPicker}>
@@ -477,31 +519,50 @@ export const SavedFilters = ({
               emptyText={strings.format('filters', 'searchEmptyResult')}
               onSelectFilter={selectFilter}
               onSaveNew={() =>
-                openSaveDialog('newFilter', mainButtonRef.current)
+                openSaveDialog('newFilter', mainButtonRef.current, 'main')
               }
             />
           </div>
         )}
       </Popover>
 
-      <Button
-        ref={mergeRefs(mainButtonRef, save.fallbackFocusRef)}
-        className={clsx(
-          s.filtersTrigger,
-          hasAdjacentButton && s.filtersHasAction
+      <Tooltip
+        isDisabled={
+          !isNameClipped || isSaving || isPickerOpen || isSaveDialogOpen
+        }
+        control={({ ref: tooltipRef, ...tooltipProps }) => (
+          <Button
+            {...tooltipProps}
+            ref={(node) => {
+              mainButtonRef.current = node;
+              save.fallbackFocusRef.current = node;
+              triggerSizeRef.current = node;
+              tooltipRef?.(node);
+            }}
+            className={clsx(
+              s.filtersTrigger,
+              isHighlightedFilter && s.filtersChanged,
+              hasAdjacentButton && s.filtersHasAction
+            )}
+            variant={triggerVariant}
+            startIcon={showDefaultIcon ? <IconList16 /> : undefined}
+            isDisabled={isSaving}
+            data-changed-filter={isHighlightedFilter || undefined}
+            aria-expanded={isMainExpanded || undefined}
+            aria-haspopup="listbox"
+            onPress={() => setIsPickerOpen((open) => !open)}
+          >
+            {triggerContent}
+          </Button>
         )}
-        variant={triggerVariant}
-        isDisabled={isSaving}
-        aria-expanded={isPickerOpen || undefined}
-        aria-haspopup="listbox"
-        onPress={() => setIsPickerOpen((open) => !open)}
       >
-        {triggerContent}
-      </Button>
+        {pickerLabel}
+      </Tooltip>
 
       {showSaveNew && (
         <div className={s.actionWrapper}>
           <Tooltip
+            isDisabled={isSaving || isSaveNewExpanded}
             control={({ ref: tooltipRef, ...tooltipProps }) => (
               <Button
                 {...tooltipProps}
@@ -509,14 +570,23 @@ export const SavedFilters = ({
                   saveNewButtonRef.current = node;
                   tooltipRef?.(node);
                 }}
-                className={s.action}
+                className={clsx(
+                  s.action,
+                  isHighlightedFilter && s.filtersChanged
+                )}
                 variant={triggerVariant}
                 onlyIcon
                 startIcon={<IconFloppyDisk16 />}
                 isDisabled={isSaving}
+                data-changed-filter={isHighlightedFilter || undefined}
+                aria-expanded={isSaveNewExpanded || undefined}
                 aria-label={saveNewLabel}
                 onPress={() =>
-                  openSaveDialog('newFilter', saveNewButtonRef.current)
+                  openSaveDialog(
+                    'newFilter',
+                    saveNewButtonRef.current,
+                    'save-new'
+                  )
                 }
               />
             )}
@@ -540,15 +610,22 @@ export const SavedFilters = ({
                 ref={mergeRefs(actionsButtonRef, menuControlProps.ref)}
                 className={clsx(
                   s.action,
-                  isSavedAndChanged && s.filtersChangedIndicator
+                  isHighlightedFilter && s.filtersChanged
                 )}
                 variant={triggerVariant}
                 onlyIcon
                 startIcon={<IconEllipsisVertical16 />}
-                endIcon={<IconChevronDownS16 />}
                 isDisabled={isSaving}
+                data-changed-filter={isHighlightedFilter || undefined}
+                aria-expanded={isActionsExpanded || undefined}
                 aria-label={actionsLabel}
               />
+              {isSavedAndChanged && (
+                <span
+                  className={s.filtersChangedIndicator}
+                  aria-hidden="true"
+                />
+              )}
               <span className={s.divider} aria-hidden="true" />
             </div>
           )}
@@ -558,19 +635,23 @@ export const SavedFilters = ({
               key="save"
               textValue={strings.format('filters', 'saveChangesButton')}
             >
-              <ListItemAddon disableMargin>
+              <ListItemAddon>
                 <IconFloppyDisk16 />
               </ListItemAddon>
               <ListItemText>
                 {strings.format('filters', 'saveChangesButton')}
               </ListItemText>
+              <span
+                className={s.filtersMenuChangeIndicator}
+                aria-hidden="true"
+              />
             </Menu.Item>
           ) : null}
           <Menu.Item
             key="save-new"
             textValue={strings.format('filters', 'saveAsNewButton')}
           >
-            <ListItemAddon disableMargin>
+            <ListItemAddon>
               <IconPlus16 />
             </ListItemAddon>
             <ListItemText>
@@ -582,7 +663,7 @@ export const SavedFilters = ({
               key="rename"
               textValue={strings.format('filters', 'change')}
             >
-              <ListItemAddon disableMargin>
+              <ListItemAddon>
                 <IconPencil16 />
               </ListItemAddon>
               <ListItemText>{strings.format('filters', 'change')}</ListItemText>
@@ -594,7 +675,7 @@ export const SavedFilters = ({
               key="reset"
               textValue={strings.format('filters', 'resetChanges')}
             >
-              <ListItemAddon disableMargin>
+              <ListItemAddon>
                 <IconCircleXmark16 />
               </ListItemAddon>
               <ListItemText>
@@ -607,7 +688,7 @@ export const SavedFilters = ({
               key="delete"
               textValue={strings.format('filters', 'remove')}
             >
-              <ListItemAddon disableMargin>
+              <ListItemAddon>
                 <IconTrash16 />
               </ListItemAddon>
               <ListItemText>{strings.format('filters', 'remove')}</ListItemText>
@@ -616,7 +697,13 @@ export const SavedFilters = ({
         </Menu>
       )}
 
-      {!hasAdjacentButton && (
+      {showActions ? (
+        <IconChevronRightS16
+          aria-hidden="true"
+          data-slot="filter-bar-filters-arrow"
+          className={s.filtersArrow}
+        />
+      ) : (
         <Divider
           orientation="vertical"
           disablePaddings

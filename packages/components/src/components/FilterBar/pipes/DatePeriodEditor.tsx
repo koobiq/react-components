@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { KeyboardEvent, Ref } from 'react';
 
 import {
@@ -11,7 +11,7 @@ import {
 } from '@internationalized/date';
 import type { DateValue } from '@internationalized/date';
 import { clsx } from '@koobiq/react-core';
-import { IconCalendarO16, IconChevronLeftS16 } from '@koobiq/react-icons';
+import { IconCalendarO16, IconChevronLeft16 } from '@koobiq/react-icons';
 
 import { utilClasses } from '../../../styles/utility';
 import { Button } from '../../Button';
@@ -69,6 +69,10 @@ export const DatePeriodCalendarField = ({
   onTab,
   onKeyDown,
 }: DatePeriodCalendarFieldProps) => {
+  const labelId = useId();
+  const dateValue = value ? toCalendarDate(value) : null;
+  const minDateValue = minValue ? toCalendarDate(minValue) : undefined;
+  const maxDateValue = maxValue ? toCalendarDate(maxValue) : undefined;
   const timeValue = value && 'hour' in value ? toTime(value) : null;
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -76,23 +80,32 @@ export const DatePeriodCalendarField = ({
   };
 
   return (
-    <div className={s.dateField}>
+    <>
+      <span
+        id={labelId}
+        className={clsx(s.dateLabel, utilClasses.typography['text-normal'])}
+      >
+        {label}
+      </span>
       <div className={clsx(s.dateFieldControls, withTime && s.withTime)}>
         <DateInput
-          label={label}
-          labelPlacement="side"
+          aria-labelledby={labelId}
           fullWidth
-          value={value}
+          className={s.dateFieldDate}
+          value={dateValue}
           onChange={onDateChange}
-          minValue={minValue}
-          maxValue={maxValue}
+          minValue={minDateValue}
+          maxValue={maxDateValue}
           isInvalid={isInvalid}
           isDisabled={isDisabled}
           endAddon={<IconCalendarO16 />}
           data-testid={`date-${field}`}
           onKeyDown={onKeyDown}
           slotProps={{
-            root: { onFocus: onFocusDate },
+            root: {
+              onFocus: onFocusDate,
+              'data-calendar-open': isCalendarOpen || undefined,
+            },
             group: { onKeyDown: handleKeyDown },
           }}
         />
@@ -100,6 +113,7 @@ export const DatePeriodCalendarField = ({
           <TimePicker
             aria-label={label}
             isLabelHidden
+            className={s.dateFieldTime}
             value={timeValue}
             onChange={onTimeChange}
             minValue={minTime}
@@ -112,26 +126,26 @@ export const DatePeriodCalendarField = ({
             }}
           />
         )}
-        {isCalendarOpen && !isDisabled && (
-          <div className={s.dateFieldCalendar}>
-            <Calendar
-              aria-label={label}
-              className={s.calendarGrid}
-              value={value ? toCalendarDate(value) : null}
-              onChange={(date) =>
-                onDateChange(
-                  withTime
-                    ? toCalendarDateTime(date, timeValue ?? new Time(0, 0))
-                    : date
-                )
-              }
-              minValue={minValue ? toCalendarDate(minValue) : undefined}
-              maxValue={maxValue ? toCalendarDate(maxValue) : undefined}
-            />
-          </div>
-        )}
       </div>
-    </div>
+      {isCalendarOpen && !isDisabled && (
+        <div className={s.dateFieldCalendar}>
+          <Calendar
+            aria-label={label}
+            className={s.calendarGrid}
+            value={dateValue}
+            onChange={(date) =>
+              onDateChange(
+                withTime
+                  ? toCalendarDateTime(date, timeValue ?? new Time(0, 0))
+                  : date
+              )
+            }
+            minValue={minDateValue}
+            maxValue={maxDateValue}
+          />
+        </div>
+      )}
+    </>
   );
 };
 
@@ -260,7 +274,7 @@ export const DatePeriodEditor = ({
             variant="theme-transparent"
             fullWidth
             className={s.dateBackButton}
-            startIcon={<IconChevronLeftS16 />}
+            startIcon={<IconChevronLeft16 />}
             onPress={onBack}
             onKeyDownCapture={handleEditorKeyDown}
           >
@@ -287,7 +301,11 @@ export const DatePeriodEditor = ({
               ? toOptionalTime(bounds.min)
               : undefined
           }
-          maxTime={toOptionalTime(startMax)}
+          maxTime={
+            startMax && sameDay(draft.start, startMax)
+              ? toOptionalTime(startMax)
+              : undefined
+          }
           onDateChange={(value) => updateEndpoint('from', value)}
           onTimeChange={(time) => updateTime('from', time)}
           onFocusDate={() => setActiveCalendar('from')}

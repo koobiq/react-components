@@ -894,4 +894,24 @@ describe('Flat select and multiselect pipes', () => {
       expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     });
   });
+
+  it('closes single-select panel when clicking the already-selected option', async () => {
+    const user = userEvent.setup();
+    const values = createOptions(2);
+    const pipe = createPipe({ value: values[0] });
+
+    renderBar(
+      <FilterBar
+        defaultFilter={createFilter([pipe])}
+        pipeTemplates={[createTemplate({ values })]}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: /Status/ }));
+    await user.click(getOption('Option 1'));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    });
+  });
 });
