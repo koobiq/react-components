@@ -954,7 +954,11 @@ export const TreePipe = (props: FilterBarPipeRendererProps) => {
       onOpenChange={onOpenChange}
       placement="bottom start"
       offset={4}
-      size={Math.max(width, 200)}
+      size="auto"
+      style={{
+        minInlineSize: Math.max(width, 200),
+        maxInlineSize: 'var(--kbq-panel-size-width-max, 640px)',
+      }}
       hideCloseButton
       hideArrow
       isNonModal

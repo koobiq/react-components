@@ -217,7 +217,7 @@
     );
   }
 
-  [data-slot='filter-bar-select-all'][data-selected='true'] {
+  [data-slot='filter-bar-select-all'] {
     --list-item-bg-color: var(--kbq-background-contrast-less);
   }
 }
@@ -290,7 +290,7 @@
     );
   }
 
-  [data-slot='tree-select-all'][data-selected='true'] {
+  [data-slot='tree-select-all'] {
     --list-item-bg-color: var(--kbq-background-contrast-less);
   }
 }
@@ -309,7 +309,13 @@
 }
 
 .selectEmpty {
-  padding: var(--kbq-size-m);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  block-size: var(--kbq-size-3xl);
+  margin-block: var(--kbq-size-3xl);
+  padding-inline: var(--kbq-size-m);
   color: var(--kbq-foreground-contrast-secondary);
 }
 
@@ -346,6 +352,7 @@
 
 .dateEditorBody {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--kbq-size-s);
   padding-block-end: var(--kbq-size-s);
 
@@ -355,11 +362,13 @@
 }
 
 .dateField {
+  min-inline-size: 0;
   padding-inline: var(--kbq-size-l);
 }
 
 .dateFieldControls {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--kbq-size-s);
   min-inline-size: 0;
 }
@@ -369,9 +378,10 @@
 }
 
 .dateFieldCalendar {
+  margin-inline: calc(-1 * var(--kbq-size-l));
   padding: var(--kbq-size-s);
+  border-block-end: var(--kbq-size-3xs) solid var(--kbq-line-contrast-less);
   background-color: var(--kbq-background-bg-tertiary);
-  border-radius: var(--kbq-size-s);
 }
 
 /* Secondary text on bg-tertiary is 4.31:1; weekday headers use primary contrast for WCAG AA. */

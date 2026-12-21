@@ -253,6 +253,63 @@ describe('DatePipe and DateTimePipe', () => {
     expect(trigger).not.toHaveClass(/empty/);
   });
 
+  it('formats a ru-RU date range like Angular rangeShortDate', async () => {
+    const pipe = createPipe({
+      value: {
+        start: '2025-12-12T10:10:00',
+        end: '2025-12-09T10:10:00',
+      },
+    });
+
+    renderBar(
+      <FilterBar
+        defaultFilter={createFilter([pipe])}
+        pipeTemplates={[createTemplate()]}
+      />,
+      'ru-RU'
+    );
+
+    const trigger = screen.getByRole('button', { name: /Date/ });
+
+    await waitFor(() =>
+      expect(
+        trigger.querySelectorAll('span')[
+          trigger.querySelectorAll('span').length - 1
+        ]?.textContent
+      ).toBe('12\u20139\u00A0\u0434\u0435\u043A 2025')
+    );
+  });
+
+  it('formats a ru-RU datetime range like Angular rangeShortDateTime', async () => {
+    const pipe = createPipe({
+      type: 'datetime',
+      value: {
+        start: '2025-12-12T10:10:00',
+        end: '2025-12-09T10:10:00',
+      },
+    });
+
+    renderBar(
+      <FilterBar
+        defaultFilter={createFilter([pipe])}
+        pipeTemplates={[createTemplate({ type: 'datetime' })]}
+      />,
+      'ru-RU'
+    );
+
+    const trigger = screen.getByRole('button', { name: /Date/ });
+
+    await waitFor(() =>
+      expect(
+        trigger.querySelectorAll('span')[
+          trigger.querySelectorAll('span').length - 1
+        ]?.textContent
+      ).toBe(
+        '12\u00A0\u0434\u0435\u043A 2025, 10:10\u202F\u2014\u20099\u00A0\u0434\u0435\u043A 2025, 10:10'
+      )
+    );
+  });
+
   it('no presets opens the editor with from focused except after touch', async () => {
     const user = setupFakeTimerUser();
 

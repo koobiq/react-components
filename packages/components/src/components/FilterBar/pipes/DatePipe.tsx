@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent, RefObject } from 'react';
 
-import { getLocalTimeZone, now } from '@internationalized/date';
+import { getLocalTimeZone, now, today } from '@internationalized/date';
 import {
   clsx,
   mergeProps,
@@ -41,6 +41,7 @@ import { usePipeEditor } from '../usePipeEditor';
 import { DatePeriodEditor } from './DatePeriodEditor';
 import {
   formatInterval,
+  formatShortRange,
   parsePeriodRange,
   resolveDateBounds,
   seedPeriod,
@@ -231,6 +232,21 @@ export const DatePipe = (props: FilterBarPipeRendererProps) => {
       : { dateStyle: 'medium', timeStyle: 'short' }
   );
 
+  const shortMonthFormatter = useDateFormatter({ month: 'short' });
+
+  const timeFormatter = useDateFormatter({
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+
+  const shortRangeFormatters = useMemo(
+    () => ({
+      shortMonth: (date: Date) => shortMonthFormatter.format(date),
+      time: (date: Date) => timeFormatter.format(date),
+    }),
+    [shortMonthFormatter, timeFormatter]
+  );
+
   const presets = useMemo<readonly FilterBarDatePreset[]>(() => {
     const raw: readonly unknown[] | undefined = template?.values;
 
@@ -271,6 +287,17 @@ export const DatePipe = (props: FilterBarPipeRendererProps) => {
 
   const triggerText = (() => {
     if (range && timeZone) {
+      if (locale === 'ru-RU') {
+        return formatShortRange(
+          range.start,
+          range.end,
+          mode,
+          today(timeZone).year,
+          timeZone,
+          shortRangeFormatters
+        );
+      }
+
       return dateFormatter.formatRange(
         range.start.toDate(timeZone),
         range.end.toDate(timeZone)

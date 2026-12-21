@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 
 import {
@@ -577,7 +577,7 @@ export const States: Story = {
     <RuFixture>
       <div data-testid="e2eScreenshotTarget">
         {STATES_FILTERS.map((filter, index) => (
-          <div key={filter.name}>
+          <Fragment key={filter.name}>
             <FilterBar
               disableStateSaving
               pipeTemplates={STATES_TEMPLATES}
@@ -588,8 +588,8 @@ export const States: Story = {
               add={{}}
               reset={{}}
             />
-            {index < STATES_FILTERS.length - 1 && <br />}
-          </div>
+            <br />
+          </Fragment>
         ))}
       </div>
     </RuFixture>
@@ -625,8 +625,8 @@ export const Filters: Story = {
     return (
       <RuFixture>
         <div data-testid="e2eScreenshotTarget">
-          {states.map((filter, index) => (
-            <div key={filter?.name ?? 'empty'}>
+          {states.map((filter) => (
+            <Fragment key={filter?.name ?? 'empty'}>
               <FilterBar
                 disableStateSaving
                 pipeTemplates={pipeTemplates}
@@ -634,8 +634,8 @@ export const Filters: Story = {
                 filters={{ items: savedFilters }}
                 add={{}}
               />
-              {index < states.length - 1 && <br />}
-            </div>
+              <br />
+            </Fragment>
           ))}
         </div>
       </RuFixture>

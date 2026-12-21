@@ -328,7 +328,7 @@ kill "$ANGULAR_SERVER_PID"
 | `tsc --noEmit` (`packages/components`)                       | Verified locally                                                                                                           |
 | ESLint / Stylelint / Prettier on touched files               | Verified locally (`--max-warnings=0`)                                                                                      |
 | `node --test tools/e2e/filter-bar-parity/compare.test.mjs`   | Verified locally (5/5; RED before `compare.mjs`, then GREEN)                                                               |
-| FilterBar + TreeSelect Vitest suites                         | Verified locally (235/235, including outside-click and whole-change review RED → GREEN)                                    |
+| FilterBar + TreeSelect Vitest suites                         | Verified locally (238/238, including `ru-RU` short range format and custom tree `nowrap`)                                  |
 | 40 non-visual Playwright scenarios in local Windows Chromium | Verified locally (40/40 passed; non-visual assertions only)                                                                |
 | 10 visual screenshot tests / `__screenshots__/` baselines    | **Not generated or verified** — accidental Windows PNGs discarded; baselines belong to React CI                            |
 | Paired Angular ↔ React 20-image pixel comparison             | **Unconfirmed** — requires `ubuntu-24.04-arm` run; `reviewedRegions: []`                                                   |
@@ -345,3 +345,13 @@ kill "$ANGULAR_SERVER_PID"
 - **All 20 arm64 actuals captured:** 9 of 10 scenes now match Angular's exact pixel dimensions (only `02-filters` row spacing and `09` popover width still differ).
 - **Custom tree option wrapping (`TreePipe.tsx`):** `renderOption` is now wrapped in a flex track that applies `white-space: nowrap` when `multilineOptions` is off (matching Angular's `.kbq-option-text` inheritance).
 - **Weekday header contrast (`FilterBar.module.css`):** axe measured 4.31:1 for `--kbq-foreground-contrast-secondary` on `--kbq-background-bg-tertiary`; switched to `--kbq-foreground-contrast` to clear the 4.5:1 WCAG AA threshold.
+
+### CI run 50767480710 follow-up
+
+- **CI result:** all **248** non-visual FilterBar checks passed in Linux arm64 (including the axe audit on every state); the 10 visual tests failed only because `__screenshots__/` baselines do not exist yet. Actuals from this run were compared against the Angular PNGs outside the repository without writing baselines.
+- **Shrink-to-fit popovers (`FlatSelectPipe.tsx`, `TreePipe.tsx`):** switched `Popover` to `size="auto"` with `minInlineSize: max(triggerWidth, 200)` and `maxInlineSize: var(--kbq-panel-size-width-max, 640px)`, matching Angular's `KbqTreeSelect` (`panelWidth = null`) and `KbqSelect` panel sizing.
+- **Empty state (`FilterBar.module.css`):** `.selectEmpty` now matches Angular's `--kbq-size-3xl` block size and margins (`05`, `06`).
+- **Date editor grid overflow (`FilterBar.module.css`):** explicit `grid-template-columns: minmax(0, 1fr)` and `min-inline-size: 0` on `.dateEditorBody`, `.dateField` and `.dateFieldControls` stop the segmented `DateInput` from overflowing the 320px popover (`07`, `10` now measure `720×1040` and `720×1120` device px, identical to Angular).
+- **`ru-RU` trigger range format (`dateRanges.ts`, `DatePipe.tsx`):** `formatShortRange` mirrors `@koobiq/date-formatter` `rangeShortDate` / `rangeShortDateTime` (`12–9 дек 2025` with NBSP, no month dot and no ` г.`; `12 дек 2025, 10:10 — 9 дек 2025, 10:10`), covered by RED → GREEN unit tests.
+- **Fixture row breaks (`FilterBar.e2e.stories.tsx`):** `States` and `Filters` render `<FilterBar>` + `<br />` as direct children of `e2eScreenshotTarget` (via `<Fragment>`), matching Angular's templates including the trailing `<br />`.
+- **Local Chromium bounding-box check (non-visual):** `03`–`08` and `10` match Angular's exact device-pixel dimensions; `01` is within 4 CSS px (`2400×1280` vs `2400×1272`); `09` popover is `534×608` vs Angular's `560×618` device px (scrollbar reservation and font metrics). Paired CI diff still gates baseline generation.

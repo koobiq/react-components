@@ -303,6 +303,67 @@ export function parsePeriodRange(
   return { start: toEndpoint(start, mode), end: toEndpoint(end, mode) };
 }
 
+export type ShortRangeFormatters = {
+  shortMonth: (date: Date) => string;
+  time: (date: Date) => string;
+};
+
+const NBSP = '\u00A0';
+const DASH = '\u2013';
+const LONG_DASH = '\u202F\u2014\u2009';
+
+/**
+ * Mirrors @koobiq/date-formatter `rangeShortDate` / `rangeShortDateTime` for
+ * `ru-RU`, where punctuation and dash spacing differ from ICU `formatRange`.
+ */
+export function formatShortRange(
+  start: DateValue,
+  end: DateValue,
+  mode: DatePeriodMode,
+  currentYear: number,
+  timeZone: string,
+  formatters: ShortRangeFormatters
+): string {
+  const startDate = start.toDate(timeZone);
+  const endDate = end.toDate(timeZone);
+  const sameMonth = start.year === end.year && start.month === end.month;
+  const sameDay = sameMonth && start.day === end.day;
+
+  const bothCurrentYear =
+    start.year === currentYear && end.year === currentYear;
+
+  const shortDate = (date: Date, day: number, year: number): string => {
+    const month = formatters.shortMonth(date).replace(/\.$/, '');
+    const datePart = `${day}${NBSP}${month}`;
+
+    return bothCurrentYear ? datePart : `${datePart} ${year}`;
+  };
+
+  const time = (date: Date): string => formatters.time(date).replace(/\s/g, '');
+
+  if (mode === 'date') {
+    const startPart = sameMonth
+      ? String(start.day)
+      : shortDate(startDate, start.day, start.year);
+
+    const endPart = shortDate(endDate, end.day, end.year);
+
+    return sameMonth
+      ? `${startPart}${DASH}${endPart}`
+      : `${startPart}${LONG_DASH}${endPart}`;
+  }
+
+  const startPart = `${shortDate(startDate, start.day, start.year)}, ${time(startDate)}`;
+
+  const endPart = sameDay
+    ? time(endDate)
+    : `${shortDate(endDate, end.day, end.year)}, ${time(endDate)}`;
+
+  return sameDay
+    ? `${startPart}${DASH}${endPart}`
+    : `${startPart}${LONG_DASH}${endPart}`;
+}
+
 /** Validates candidate endpoints against order, date bounds and interval limits. */
 export function validatePeriod(
   draft: DatePeriodDraft,
