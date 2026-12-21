@@ -176,7 +176,7 @@ describe('InlineEdit presets', () => {
       expect(screen.queryByText('B')).not.toBeInTheDocument();
     });
 
-    it('clears the error hold when cancelling a reopened failed save', async () => {
+    it('releases the error hold when cancelling a reopened failed save', async () => {
       const onSave = vi.fn(() => Promise.reject(new Error('Rejected')));
 
       const Controlled = () => {
@@ -218,7 +218,7 @@ describe('InlineEdit presets', () => {
 
       expect(screen.getByTestId('root')).toHaveAttribute(
         'data-save-status',
-        'idle'
+        'error'
       );
 
       await userEvent.click(

@@ -205,7 +205,7 @@ function InlineEditRender<T>(
       rollbackGateRef.current = false;
     }
 
-    if (mode === 'view' && saveStatus === 'idle') {
+    if (mode === 'view') {
       setDisplayedValue(presetActive ? preset!.controlValue : value);
     }
   }, [mode, preset, presetActive, saveStatus, value]);
@@ -771,9 +771,10 @@ function InlineEditRender<T>(
     rollbackValueRef.current = presetActive ? preset!.controlValue : value;
     rollbackGateRef.current = true;
 
+    // Keep a failed save retryable from external error actions, but release
+    // the display hold so the view can follow external value updates again.
     if (saveStatusRef.current === 'error') {
-      setSaveErrorContext(null);
-      updateSaveStatus('idle');
+      displayedHoldRef.current = false;
     }
 
     setValidationAttempted(false);
@@ -791,7 +792,6 @@ function InlineEditRender<T>(
     preset,
     presetActive,
     setValue,
-    updateSaveStatus,
     value,
   ]);
 
