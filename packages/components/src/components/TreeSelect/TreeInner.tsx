@@ -23,7 +23,6 @@ import type {
   TreeRenderProps,
   TreeState,
   CollectionNode,
-  TreeSelectState,
 } from '@koobiq/react-primitives';
 
 type MutableCollectionNode<T> = {
@@ -400,11 +399,11 @@ export function getFilteredKeys<T extends object>(
  * selection state stays bound to the full collection — mirroring
  * `UNSTABLE_useFilteredListState`.
  */
-export function useFilteredTreeState<T extends object>(
-  state: TreeSelectState<T>,
+export function useFilteredTreeState<T extends object, S extends TreeState<T>>(
+  state: S,
   collection: TreeCollection<T> | null,
   expandedKeys: Set<Key> | null
-): TreeSelectState<T> {
+): S {
   const selectionManager = collection
     ? state.selectionManager.withCollection(collection)
     : state.selectionManager;

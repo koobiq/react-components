@@ -1,0 +1,469 @@
+@import url('../../styles/mixins.css');
+
+.base {
+  --filter-bar-pipe-max-width: 320px;
+  --filter-bar-pipe-input-width: 240px;
+  --filter-bar-refresher-min-width: 64px;
+
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  inline-size: 100%;
+}
+
+.left {
+  display: flex;
+  flex-flow: row wrap;
+  gap: var(--kbq-size-s);
+  align-items: center;
+}
+
+.right {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin-inline-start: var(--kbq-size-3xl);
+}
+
+.add {
+  display: flex;
+  align-items: center;
+  block-size: var(--kbq-size-3xl);
+}
+
+.refresher {
+  display: flex;
+  align-items: center;
+  min-inline-size: var(
+    --kbq-filter-bar-refresher-min-width,
+    var(--filter-bar-refresher-min-width)
+  );
+}
+
+.pipe {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  max-inline-size: var(
+    --kbq-filter-bar-pipe-max-width,
+    var(--filter-bar-pipe-max-width)
+  );
+  block-size: var(--kbq-size-3xl);
+}
+
+.pipeInput {
+  inline-size: var(
+    --kbq-filter-bar-pipe-input-width,
+    var(--filter-bar-pipe-input-width)
+  );
+}
+
+.trigger[data-slot='button'] {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  block-size: var(--kbq-size-3xl);
+
+  & > span > span {
+    display: grid;
+    grid-auto-columns: minmax(0, max-content);
+    grid-auto-flow: column;
+    align-items: center;
+    min-inline-size: 0;
+    text-align: start;
+  }
+}
+
+.name {
+  @mixin ellipsis;
+
+  color: var(--kbq-foreground-contrast-secondary);
+}
+
+.value {
+  @mixin ellipsis;
+
+  &:not(.valueEmpty) {
+    margin-inline-start: 4px;
+  }
+}
+
+.hasAction .trigger[data-slot='button'] {
+  border-inline-end: none;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.actionWrapper {
+  position: relative;
+  display: flex;
+}
+
+.action[data-slot='button'] {
+  border-inline-start: none;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+.divider {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block: var(--kbq-size-s);
+  inline-size: 1px;
+  pointer-events: none;
+  background: var(--kbq-line-contrast-less);
+}
+
+.triggerWrapper[data-hovered] .divider,
+.triggerWrapper[data-open] .divider,
+.actionWrapper[data-hovered] .divider,
+.actionWrapper:focus-within .divider {
+  display: none;
+}
+
+.readonly .trigger[data-slot='button'],
+.readonly .trigger[data-slot='button']:hover {
+  cursor: default;
+}
+
+.readonly:not([data-cleanable]) .trigger[data-slot='button'],
+.readonly:not([data-cleanable]) .trigger[data-slot='button']:hover {
+  background-color: var(--kbq-states-background-disabled);
+}
+
+.readonly:not([data-cleanable]) .name,
+.readonly:not([data-cleanable]) .value {
+  color: var(--kbq-states-foreground-disabled);
+}
+
+.tooltipName {
+  color: var(--kbq-foreground-white-secondary);
+}
+
+.tooltipValue {
+  color: var(--kbq-foreground-white);
+}
+
+.input {
+  flex: none;
+  inline-size: var(
+    --kbq-filter-bar-pipe-input-width,
+    var(--filter-bar-pipe-input-width)
+  );
+  max-inline-size: none;
+}
+
+.textarea {
+  max-block-size: calc(
+    5 * var(--kbq-typography-text-normal-line-height) +
+      var(--form-field-control-padding-block-start) +
+      var(--form-field-control-padding-block-end)
+  );
+  overflow-block: auto;
+}
+
+.textFooter {
+  padding: var(--kbq-size-xxs);
+}
+
+.applyButton[data-slot='button'] {
+  justify-content: flex-start;
+}
+
+.hotkey {
+  margin-inline-start: var(--kbq-size-xs);
+  color: var(--kbq-foreground-contrast-secondary);
+}
+
+.selectPopover[data-slot='filter-bar-select-popover'] {
+  @mixin squircle var(--kbq-size-s);
+
+  overflow: hidden;
+  background-color: var(--kbq-background-card);
+}
+
+.selectSearch {
+  padding-block: var(--kbq-size-xxs);
+  padding-inline: var(--kbq-size-3xs);
+}
+
+/* Flex item of the popover container: must shrink below the unwrapped option's min-content width. */
+.selectPanel {
+  inline-size: 100%;
+  min-inline-size: 0;
+
+  &[data-multiline] {
+    overflow-wrap: break-word;
+
+    [data-slot='chevron'] {
+      align-self: flex-start;
+      block-size: var(--kbq-typography-text-normal-line-height);
+      margin-block-start: 0;
+    }
+  }
+}
+
+.selectList {
+  box-sizing: content-box;
+  inline-size: 100%;
+  outline: none;
+
+  &[aria-multiselectable='true'] {
+    --list-item-selected-bg-color: ;
+    --list-item-selected-hover-bg-color: var(
+      --kbq-states-background-transparent-hover
+    );
+    --list-item-selected-active-bg-color: var(
+      --kbq-states-background-transparent-active
+    );
+  }
+
+  [data-slot='filter-bar-select-all'][data-selected='true'] {
+    --list-item-bg-color: var(--kbq-background-contrast-less);
+  }
+}
+
+.selectOptionMark {
+  display: inline-flex;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+/* Presentational mirror of Checkbox.module.css (.checkbox.normal) without a nested input. */
+.optionMark {
+  --mark-bg-color: var(--kbq-background-bg);
+  --mark-border-color: var(--kbq-line-contrast-fade);
+  --mark-icon-color: var(--kbq-background-transparent);
+
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  inline-size: var(--kbq-size-l);
+  block-size: var(--kbq-size-l);
+  margin-block: var(--kbq-size-3xs);
+  border-radius: var(--kbq-size-xxs);
+  border: var(--kbq-size-border-width) solid var(--mark-border-color);
+  background-color: var(--mark-bg-color);
+  color: var(--mark-icon-color);
+  transition:
+    background-color var(--kbq-transition-default),
+    border var(--kbq-transition-default),
+    color var(--kbq-transition-default);
+
+  &[data-selected='true'] {
+    --mark-icon-color: var(--kbq-icon-white);
+    --mark-bg-color: var(--kbq-background-theme);
+    --mark-border-color: var(--kbq-background-transparent);
+  }
+
+  &[data-selected='true'][data-hovered='true'] {
+    --mark-bg-color: var(--kbq-states-background-theme-hover);
+  }
+
+  &:not([data-selected='true'], [data-disabled='true'])[data-hovered='true'] {
+    --mark-bg-color: var(--kbq-states-background-transparent-hover);
+  }
+
+  &[data-disabled='true'] {
+    --mark-bg-color: var(--kbq-states-background-disabled);
+    --mark-border-color: var(--kbq-states-line-disabled);
+
+    &[data-selected='true'] {
+      --mark-icon-color: var(--kbq-states-icon-disabled);
+    }
+  }
+}
+
+.treeList {
+  inline-size: 100%;
+  padding-block: var(--kbq-size-xxs);
+  overflow: auto;
+
+  &[data-selection-mode='multiple'] {
+    --list-item-selected-bg-color: ;
+    --list-item-selected-hover-bg-color: var(
+      --kbq-states-background-transparent-hover
+    );
+    --list-item-selected-active-bg-color: var(
+      --kbq-states-background-transparent-active
+    );
+  }
+
+  [data-slot='tree-select-all'][data-selected='true'] {
+    --list-item-bg-color: var(--kbq-background-contrast-less);
+  }
+}
+
+.selectAllCounter {
+  margin-inline-start: var(--kbq-size-xxs);
+}
+
+.selectEmpty {
+  padding: var(--kbq-size-m);
+  color: var(--kbq-foreground-contrast-secondary);
+}
+
+.datePopover[data-slot='filter-bar-date-popover'] {
+  @mixin squircle var(--kbq-size-s);
+
+  overflow: hidden;
+  background-color: var(--kbq-background-card);
+}
+
+.datePresetList {
+  padding-block: var(--kbq-size-xxs);
+  outline: none;
+}
+
+.datePresetLabel {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.dateEditor {
+  --kbq-filter-bar-date-period-width: 320px;
+
+  inline-size: var(--kbq-filter-bar-date-period-width);
+}
+
+.dateEditorHeader {
+  padding: var(--kbq-size-xs) var(--kbq-size-xxs) var(--kbq-size-s);
+}
+
+.dateBackButton[data-slot='button'] {
+  justify-content: flex-start;
+}
+
+.dateEditorBody {
+  display: grid;
+  gap: var(--kbq-size-s);
+  padding-block-end: var(--kbq-size-s);
+
+  &:first-child {
+    padding-block-start: var(--kbq-size-l);
+  }
+}
+
+.dateField {
+  padding-inline: var(--kbq-size-l);
+}
+
+.dateFieldControls {
+  display: grid;
+  gap: var(--kbq-size-s);
+  min-inline-size: 0;
+}
+
+.dateFieldControls.withTime {
+  grid-template-columns: minmax(0, 136px) minmax(0, 1fr);
+}
+
+.dateFieldCalendar {
+  padding: var(--kbq-size-s);
+  background-color: var(--kbq-background-bg-tertiary);
+  border-radius: var(--kbq-size-s);
+}
+
+/* Tertiary text on bg-tertiary is 2.74:1; weekday headers use the secondary caption token for WCAG AA. */
+.calendarGrid thead th {
+  color: var(--kbq-foreground-contrast-secondary);
+}
+
+.dateErrorHint {
+  padding-inline: var(--kbq-size-l);
+  color: var(--kbq-foreground-error);
+}
+
+.dateEditorFooter {
+  padding: var(--kbq-size-xxs);
+}
+
+.filters {
+  display: flex;
+  align-items: center;
+  max-inline-size: var(
+    --kbq-filter-bar-pipe-max-width,
+    var(--filter-bar-pipe-max-width)
+  );
+  block-size: var(--kbq-size-3xl);
+}
+
+.filtersTrigger[data-slot='button'] {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  block-size: var(--kbq-size-3xl);
+
+  & > span > span {
+    display: grid;
+    grid-auto-columns: minmax(0, max-content);
+    grid-auto-flow: column;
+    align-items: center;
+    min-inline-size: 0;
+    text-align: start;
+  }
+}
+
+.filtersHasAction[data-slot='button'] {
+  border-inline-end: none;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.filtersName {
+  @mixin ellipsis;
+
+  display: block;
+  min-inline-size: 0;
+}
+
+.filtersDivider[data-slot='filter-bar-filters-divider'] {
+  block-size: var(--kbq-size-m);
+  margin-inline: var(--kbq-size-s) var(--kbq-size-xs);
+}
+
+.filtersSearch {
+  padding-block: var(--kbq-size-xxs);
+  padding-inline: var(--kbq-size-3xs);
+}
+
+/* Popover's container is a horizontal flex box; stack the search, divider and list vertically. */
+.filtersPicker {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.filtersList {
+  max-block-size: 256px;
+  overflow: auto;
+}
+
+.filtersChangedIndicator[data-slot='button'] {
+  position: relative;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset-block-start: -4px;
+    inset-inline-end: -4px;
+    inline-size: var(--kbq-size-s);
+    block-size: var(--kbq-size-s);
+    border-width: 2px;
+    border-style: solid;
+    border-radius: var(--kbq-size-xs);
+    background: var(--kbq-icon-warning);
+    border-color: var(--kbq-background-bg);
+  }
+}
+
+.savePopover[data-slot='filter-bar-save-popover'] {
+  @mixin squircle var(--kbq-size-s);
+
+  overflow: hidden;
+  background-color: var(--kbq-background-card);
+}
+
+.saveError {
+  margin-block-end: var(--kbq-size-m);
+}
