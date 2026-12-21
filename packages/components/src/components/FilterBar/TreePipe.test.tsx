@@ -991,4 +991,42 @@ describe('Tree select and multi-tree-select pipes', () => {
       expect(row).toHaveAttribute('data-align', 'center');
     }
   });
+
+  it('keeps a custom tree option on one line unless multilineOptions is set', async () => {
+    const user = userEvent.setup();
+
+    const renderOption: NonNullable<FilterBarPipeTemplate['renderOption']> = (
+      option
+    ) => <span data-testid="custom-tree-label">{option.name}</span>;
+
+    const view = renderBar(
+      <FilterBar
+        defaultFilter={createFilter([createPipe()])}
+        pipeTemplates={[
+          createTemplate({ multilineOptions: false, renderOption }),
+        ]}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: /Roles/ }));
+
+    expect(
+      screen.getAllByTestId('custom-tree-label')[0]?.parentElement
+    ).toHaveClass(/customTreeOptionNowrap/);
+
+    view.rerender(
+      <Provider locale="en-US">
+        <FilterBar
+          defaultFilter={createFilter([createPipe()])}
+          pipeTemplates={[
+            createTemplate({ multilineOptions: true, renderOption }),
+          ]}
+        />
+      </Provider>
+    );
+
+    expect(
+      screen.getAllByTestId('custom-tree-label')[0]?.parentElement
+    ).not.toHaveClass(/customTreeOptionNowrap/);
+  });
 });

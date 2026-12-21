@@ -339,3 +339,9 @@ kill "$ANGULAR_SERVER_PID"
 - **Non-visual CI results:** 40/40 FilterBar non-visual checks passed in Linux arm64 (including the full axe audit). The only non-snapshot failure was `CustomTreeValue` › `custom node values`, which still queried `[data-rac] input` after `OptionMark` became presentational; it now asserts `[data-slot="filter-bar-option-mark"]` (matching Angular's `kbq-pseudo-checkbox`).
 - **Fixture alignment from the 18 captured arm64 actuals:** moved the 8px host padding off `e2eScreenshotTarget` in `03`, `05`, `06`, `07`, `09`, `10` (Angular pads `:host`, not the inner target); added required `value` to `States` select/multiselect options; corrected the `States` fixture range from November to December to match Angular's `createDateTime(2025, 11, 12, ...)`.
 - **Remaining visual differences observed in the actuals (not yet approved):** `DatePipe` trigger uses `Intl` medium format (`12–9 дек. 2025 г.` vs Angular `12–9 дек 2025`); `09` tree popover width is trigger-bound (`Math.max(width, 200)`) vs Angular's wider overlay pane; `04` multiselect pipe width differs by a few pixels; `07`/`10` retain the intentional weekday contrast override.
+
+### CI run 50764293044 follow-up
+
+- **All 20 arm64 actuals captured:** 9 of 10 scenes now match Angular's exact pixel dimensions (only `02-filters` row spacing and `09` popover width still differ).
+- **Custom tree option wrapping (`TreePipe.tsx`):** `renderOption` is now wrapped in a flex track that applies `white-space: nowrap` when `multilineOptions` is off (matching Angular's `.kbq-option-text` inheritance).
+- **Weekday header contrast (`FilterBar.module.css`):** axe measured 4.31:1 for `--kbq-foreground-contrast-secondary` on `--kbq-background-bg-tertiary`; switched to `--kbq-foreground-contrast` to clear the 4.5:1 WCAG AA threshold.

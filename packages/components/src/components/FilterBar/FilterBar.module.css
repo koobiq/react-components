@@ -295,6 +295,15 @@
   }
 }
 
+.customTreeOption {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.customTreeOptionNowrap {
+  white-space: nowrap;
+}
+
 .selectAllCounter {
   margin-inline-start: var(--kbq-size-xxs);
 }
@@ -365,9 +374,9 @@
   border-radius: var(--kbq-size-s);
 }
 
-/* Tertiary text on bg-tertiary is 2.74:1; weekday headers use the secondary caption token for WCAG AA. */
+/* Secondary text on bg-tertiary is 4.31:1; weekday headers use primary contrast for WCAG AA. */
 .calendarGrid thead th {
-  color: var(--kbq-foreground-contrast-secondary);
+  color: var(--kbq-foreground-contrast);
 }
 
 .dateErrorHint {

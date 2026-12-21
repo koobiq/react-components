@@ -224,7 +224,14 @@ const TreeCollectionContent = ({
           isSearchActive={isSearchActive}
         >
           {renderOption ? (
-            renderOption(node, query)
+            <div
+              className={clsx(
+                s.customTreeOption,
+                !multiline && s.customTreeOptionNowrap
+              )}
+            >
+              {renderOption(node, query)}
+            </div>
           ) : (
             <ListItemText
               slotProps={{
