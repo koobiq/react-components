@@ -818,7 +818,10 @@ test.describe('FilterBar', () => {
       );
 
       await expect(
-        panel.getByRole('row').first().locator('[data-rac] input')
+        panel
+          .getByRole('row')
+          .first()
+          .locator('[data-slot="filter-bar-option-mark"]')
       ).toBeVisible();
 
       await expect(

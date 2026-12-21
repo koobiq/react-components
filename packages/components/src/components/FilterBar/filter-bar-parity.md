@@ -321,15 +321,21 @@ kill "$ANGULAR_SERVER_PID"
 
 ## Verification status and unconfirmed items
 
-| Check                                                        | Status                                                                                          |
-| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| `playwright --list` (50 tests enumerated)                    | Verified locally (44 ported + 6 browser-only)                                                   |
-| `pnpm e2e:build` (test Storybook build)                      | Verified locally                                                                                |
-| `tsc --noEmit` (`packages/components`)                       | Verified locally                                                                                |
-| ESLint / Stylelint / Prettier on touched files               | Verified locally (`--max-warnings=0`)                                                           |
-| `node --test tools/e2e/filter-bar-parity/compare.test.mjs`   | Verified locally (5/5; RED before `compare.mjs`, then GREEN)                                    |
-| FilterBar + TreeSelect Vitest suites                         | Verified locally (235/235, including outside-click and whole-change review RED → GREEN)         |
-| 40 non-visual Playwright scenarios in local Windows Chromium | Verified locally (40/40 passed; non-visual assertions only)                                     |
-| 10 visual screenshot tests / `__screenshots__/` baselines    | **Not generated or verified** — accidental Windows PNGs discarded; baselines belong to React CI |
-| Paired Angular ↔ React 20-image pixel comparison             | **Unconfirmed** — requires `ubuntu-24.04-arm` run; `reviewedRegions: []`                        |
-| External CI run / PR / snapshot update workflow              | **Pending** — draft PR opened; paired capture and `/approve-snapshots` await CI                 |
+| Check                                                        | Status                                                                                                                     |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `playwright --list` (50 tests enumerated)                    | Verified locally (44 ported + 6 browser-only)                                                                              |
+| `pnpm e2e:build` (test Storybook build)                      | Verified locally                                                                                                           |
+| `tsc --noEmit` (`packages/components`)                       | Verified locally                                                                                                           |
+| ESLint / Stylelint / Prettier on touched files               | Verified locally (`--max-warnings=0`)                                                                                      |
+| `node --test tools/e2e/filter-bar-parity/compare.test.mjs`   | Verified locally (5/5; RED before `compare.mjs`, then GREEN)                                                               |
+| FilterBar + TreeSelect Vitest suites                         | Verified locally (235/235, including outside-click and whole-change review RED → GREEN)                                    |
+| 40 non-visual Playwright scenarios in local Windows Chromium | Verified locally (40/40 passed; non-visual assertions only)                                                                |
+| 10 visual screenshot tests / `__screenshots__/` baselines    | **Not generated or verified** — accidental Windows PNGs discarded; baselines belong to React CI                            |
+| Paired Angular ↔ React 20-image pixel comparison             | **Unconfirmed** — requires `ubuntu-24.04-arm` run; `reviewedRegions: []`                                                   |
+| External CI run / PR / snapshot update workflow              | **In progress** — PR #570; first run 50760776294 passed all checks except `e2e_tests` (missing baselines + 1 selector bug) |
+
+### CI run 50760776294 follow-up
+
+- **Non-visual CI results:** 40/40 FilterBar non-visual checks passed in Linux arm64 (including the full axe audit). The only non-snapshot failure was `CustomTreeValue` › `custom node values`, which still queried `[data-rac] input` after `OptionMark` became presentational; it now asserts `[data-slot="filter-bar-option-mark"]` (matching Angular's `kbq-pseudo-checkbox`).
+- **Fixture alignment from the 18 captured arm64 actuals:** moved the 8px host padding off `e2eScreenshotTarget` in `03`, `05`, `06`, `07`, `09`, `10` (Angular pads `:host`, not the inner target); added required `value` to `States` select/multiselect options; corrected the `States` fixture range from November to December to match Angular's `createDateTime(2025, 11, 12, ...)`.
+- **Remaining visual differences observed in the actuals (not yet approved):** `DatePipe` trigger uses `Intl` medium format (`12–9 дек. 2025 г.` vs Angular `12–9 дек 2025`); `09` tree popover width is trigger-bound (`Math.max(width, 200)`) vs Angular's wider overlay pane; `04` multiselect pipe width differs by a few pixels; `07`/`10` retain the intentional weekday contrast override.

@@ -107,18 +107,26 @@ const textPipe = (
   ...flags,
 });
 
-const DATE_TIME = new Date(2025, 10, 12, 10, 10, 10, 10);
-const DATE_ISO = '2025-11-12T10:10:10.010Z';
-const THREE_DAYS_BEFORE_ISO = '2025-11-09T10:10:10.010Z';
+const DATE_TIME = new Date(2025, 11, 12, 10, 10, 10, 10);
+const DATE_ISO = '2025-12-12T10:10:10.010Z';
+const THREE_DAYS_BEFORE_ISO = '2025-12-09T10:10:10.010Z';
 
 const buildStatesFilters = (): FilterBarFilter[] => {
   const selectStates: Array<[string, unknown, Partial<FilterBarPipe>]> = [
-    ['required', { name: 'Не определен', id: '1' }, {}],
-    ['cleanable', { name: 'Не определен', id: '1' }, { cleanable: true }],
+    ['required', { name: 'Option 1', id: '1', value: '1' }, {}],
+    [
+      'cleanable',
+      { name: 'Option 1', id: '1', value: '1' },
+      { cleanable: true },
+    ],
     ['cleanable empty', null, { cleanable: true }],
-    ['removable', { name: 'Не определен', id: '1' }, { removable: true }],
+    [
+      'removable',
+      { name: 'Option 1', id: '1', value: '1' },
+      { removable: true },
+    ],
     ['removable empty', null, { removable: true }],
-    ['disabled', { name: 'Не определен', id: '1' }, { disabled: true }],
+    ['disabled', { name: 'Option 1', id: '1', value: '1' }, { disabled: true }],
     ['disabled empty', null, { disabled: true }],
   ];
 
@@ -126,16 +134,16 @@ const buildStatesFilters = (): FilterBarFilter[] => {
     [
       'required',
       [
-        { name: 'Не определен', id: '1' },
-        { name: 'Легитимное действие', id: '2' },
+        { name: 'Option 1', id: '1', value: '1' },
+        { name: 'Option 2', id: '2', value: '2' },
       ],
       {},
     ],
     [
       'cleanable',
       [
-        { name: 'Не определен', id: '1' },
-        { name: 'Легитимное действие', id: '2' },
+        { name: 'Option 1', id: '1', value: '1' },
+        { name: 'Option 2', id: '2', value: '2' },
       ],
       { cleanable: true },
     ],
@@ -143,8 +151,8 @@ const buildStatesFilters = (): FilterBarFilter[] => {
     [
       'removable',
       [
-        { name: 'Не определен', id: '1' },
-        { name: 'Легитимное действие', id: '2' },
+        { name: 'Option 1', id: '1', value: '1' },
+        { name: 'Option 2', id: '2', value: '2' },
       ],
       { removable: true },
     ],
@@ -152,8 +160,8 @@ const buildStatesFilters = (): FilterBarFilter[] => {
     [
       'disabled',
       [
-        { name: 'Не определен', id: '1' },
-        { name: 'Легитимное действие', id: '2' },
+        { name: 'Option 1', id: '1', value: '1' },
+        { name: 'Option 2', id: '2', value: '2' },
       ],
       { disabled: true },
     ],
@@ -554,11 +562,12 @@ const RuFixture = ({ children }: { children: ReactNode }) => (
   <Provider locale="ru-RU">{children}</Provider>
 );
 
+const fixtureHostStyle: CSSProperties = { display: 'block', padding: 8 };
+
 const targetStyle = (
   width: number | string,
   height?: number
 ): CSSProperties => ({
-  padding: 8,
   ...(typeof width === 'number' ? { width } : { width }),
   ...(height === undefined ? {} : { height }),
 });
@@ -762,7 +771,7 @@ export const OptionCaption: Story = {
 
     return (
       <RuFixture>
-        <div data-testid="e2eFilterBarOptionCaption">
+        <div data-testid="e2eFilterBarOptionCaption" style={fixtureHostStyle}>
           <div data-testid="e2eScreenshotTarget" style={targetStyle(1000, 240)}>
             <FilterBar
               disableStateSaving
@@ -949,7 +958,7 @@ export const NoOptions: Story = {
 
     return (
       <RuFixture>
-        <div data-testid="e2eFilterBarNoOptions">
+        <div data-testid="e2eFilterBarNoOptions" style={fixtureHostStyle}>
           <div data-testid="e2eScreenshotTarget" style={targetStyle(720, 160)}>
             <FilterBar
               disableStateSaving
@@ -978,7 +987,10 @@ export const DateWithoutValues: Story = {
 
     return (
       <RuFixture>
-        <div data-testid="e2eFilterBarDateWithoutValues">
+        <div
+          data-testid="e2eFilterBarDateWithoutValues"
+          style={fixtureHostStyle}
+        >
           <div data-testid="e2eScreenshotTarget" style={targetStyle(360, 520)}>
             <FilterBar
               disableStateSaving
@@ -1020,7 +1032,7 @@ export const DateWithHint: Story = {
 
     return (
       <RuFixture>
-        <div data-testid="e2eFilterBarDateWithHint">
+        <div data-testid="e2eFilterBarDateWithHint" style={fixtureHostStyle}>
           <div data-testid="e2eScreenshotTarget" style={targetStyle(360, 560)}>
             <FilterBar
               disableStateSaving
@@ -1212,7 +1224,10 @@ export const SelectAllCounter: Story = {
 
     return (
       <RuFixture>
-        <div data-testid="e2eFilterBarSelectAllCounter">
+        <div
+          data-testid="e2eFilterBarSelectAllCounter"
+          style={fixtureHostStyle}
+        >
           <div data-testid="e2eScreenshotTarget" style={targetStyle(720, 560)}>
             <FilterBar
               disableStateSaving
