@@ -14,6 +14,8 @@ export type InlineEditPresetRegistration<T = unknown> = {
   defaultShowActions?: boolean;
   /** Called when Edit Mode opens with the value shown in View Mode. */
   onEditOpen?: (openedValue: T) => void;
+  /** Restores the exact state captured when Edit Mode opened, if setValue cannot express it. */
+  restoreOpened?: () => void;
   /** Extra validation before close; runs after Inline Edit `validate`. */
   validateDraft?: () => ReactNode;
   /** Whether Edit Mode renders a single- or multiple-select editor. */

@@ -1,14 +1,14 @@
 'use client';
 
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useRef, type ReactNode } from 'react';
 
+import { useControlledState } from '@koobiq/react-core';
 import type { SelectionMode } from '@react-types/select';
 
 import { Badge } from '../../Badge';
 import { SelectNext } from '../../SelectNext';
 import type { SelectNextProps } from '../../SelectNext';
 import { InlineEditPlaceholder } from '../InlineEditPlaceholder';
-import { useInlineEditPresetContext } from '../InlineEditPresetContext';
 
 import presetStyles from './preset.module.css';
 import {
@@ -40,29 +40,70 @@ export function InlineEditSelect<
   ...selectProps
 }: InlineEditSelectProps<T, M>) {
   const emptyLabel = useEmptyLabel();
-  const { compareWith } = useInlineEditPresetContext();
-
+  const isMultiple = (selectionMode ?? 'single') === 'multiple';
   const options = useMemo(() => collectSelectNextOptions(children), [children]);
 
-  const isMultiple = (selectionMode ?? 'single') === 'multiple';
+  const optionsKey = useMemo(
+    () =>
+      options
+        .map((option) => {
+          const label =
+            typeof option.label === 'string' || typeof option.label === 'number'
+              ? String(option.label)
+              : '';
 
-  const controlValue = (value ?? defaultValue ?? (isMultiple ? [] : '')) as
-    string | string[];
+          return `${typeof option.value}:${String(option.value)}:${label}`;
+        })
+        .join('|'),
+    [options]
+  );
+
+  const fallbackValue = isMultiple ? [] : null;
+
+  const [controlValue, setControlValue] = useControlledState<unknown>(
+    value as Exclude<unknown, undefined> | undefined,
+    (defaultValue !== undefined ? defaultValue : fallbackValue) as Exclude<
+      unknown,
+      undefined
+    >,
+    onChange as ((value: unknown) => void) | undefined
+  );
+
+  const latestRef = useRef({
+    children,
+    options,
+    placeholder,
+    selectProps,
+    selectedTagsOverflow,
+    selectionMode,
+  });
+
+  latestRef.current = {
+    children,
+    options,
+    placeholder,
+    selectProps,
+    selectedTagsOverflow,
+    selectionMode,
+  };
+
+  const setControlValueRef = useRef(setControlValue);
+  setControlValueRef.current = setControlValue;
 
   const registration = useMemo(
     () => ({
       controlValue,
       getValue: () => controlValue,
-      setValue: (next: typeof controlValue) => {
-        onChange?.(next as never);
+      setValue: (next: unknown) => {
+        setControlValueRef.current(next);
       },
       defaultShowActions: false,
       editorKind: isMultiple
         ? ('select-multiple' as const)
         : ('select-single' as const),
-      renderDefaultView: (displayed: typeof controlValue) => {
+      renderDefaultView: (displayed: unknown) => {
         if (isMultiple) {
-          const labels = findSelectLabels(options, displayed, compareWith);
+          const labels = findSelectLabels(latestRef.current.options, displayed);
 
           if (labels.length === 0) {
             return (
@@ -81,7 +122,7 @@ export function InlineEditSelect<
           );
         }
 
-        const label = findSelectLabel(options, displayed, compareWith);
+        const label = findSelectLabel(latestRef.current.options, displayed);
 
         if (label != null && label !== false) {
           return <span className={presetStyles.selectText}>{label}</span>;
@@ -98,46 +139,34 @@ export function InlineEditSelect<
         onChange: onDraftChange,
         commit,
       }: {
-        value: typeof controlValue;
-        onChange(value: typeof controlValue): void;
-        commit(value?: typeof controlValue): void;
+        value: unknown;
+        onChange(value: unknown): void;
+        commit(value?: unknown): void;
       }) => (
         <SelectNext<T, M>
-          {...selectProps}
-          selectionMode={selectionMode}
+          {...latestRef.current.selectProps}
+          selectionMode={latestRef.current.selectionMode}
           selectedTagsOverflow={
             isMultiple
-              ? (selectedTagsOverflow ?? 'multiline')
-              : selectedTagsOverflow
+              ? (latestRef.current.selectedTagsOverflow ?? 'multiline')
+              : latestRef.current.selectedTagsOverflow
           }
-          placeholder={placeholder}
-          value={draft as never}
+          placeholder={latestRef.current.placeholder}
+          value={(isMultiple && !Array.isArray(draft) ? [] : draft) as never}
           onChange={(next) => {
             if (isMultiple) {
-              onDraftChange(next as typeof controlValue);
+              onDraftChange(next as unknown);
             } else {
-              commit(next as typeof controlValue);
+              commit(next as unknown);
             }
           }}
           fullWidth
         >
-          {children}
+          {latestRef.current.children}
         </SelectNext>
       ),
     }),
-    [
-      children,
-      compareWith,
-      controlValue,
-      emptyLabel,
-      isMultiple,
-      onChange,
-      options,
-      placeholder,
-      selectedTagsOverflow,
-      selectionMode,
-      selectProps,
-    ]
+    [controlValue, emptyLabel, isMultiple, optionsKey, placeholder]
   );
 
   usePresetRegistration(registration);

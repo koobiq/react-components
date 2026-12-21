@@ -1,6 +1,8 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
+
+import { useControlledState } from '@koobiq/react-core';
 
 import { Input } from '../../Input';
 import type { InputProps } from '../../Input';
@@ -20,14 +22,25 @@ export function InlineEditText({
   ...inputProps
 }: InlineEditTextProps) {
   const emptyLabel = useEmptyLabel();
-  const controlValue = (value ?? defaultValue ?? '') as string;
+
+  const [controlValue, setControlValue] = useControlledState<string>(
+    value as Exclude<string, undefined> | undefined,
+    (defaultValue ?? '') as Exclude<string, undefined>,
+    onChange
+  );
+
+  const latestRef = useRef({ inputProps, placeholder });
+  latestRef.current = { inputProps, placeholder };
+
+  const setControlValueRef = useRef(setControlValue);
+  setControlValueRef.current = setControlValue;
 
   const registration = useMemo(
     () => ({
       controlValue,
       getValue: () => controlValue,
       setValue: (next: string) => {
-        onChange?.(next);
+        setControlValueRef.current(next);
       },
       defaultShowActions: false,
       editorKind: 'default' as const,
@@ -50,15 +63,15 @@ export function InlineEditText({
         onChange(value: string): void;
       }) => (
         <Input
-          {...inputProps}
-          placeholder={placeholder}
+          {...latestRef.current.inputProps}
+          placeholder={latestRef.current.placeholder}
           value={draft}
           onChange={onDraftChange}
           fullWidth
         />
       ),
     }),
-    [controlValue, emptyLabel, inputProps, onChange, placeholder]
+    [controlValue, emptyLabel, placeholder]
   );
 
   usePresetRegistration(registration);

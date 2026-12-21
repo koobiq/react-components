@@ -1,6 +1,8 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
+
+import { useControlledState } from '@koobiq/react-core';
 
 import { Textarea } from '../../Textarea';
 import type { TextareaProps } from '../../Textarea';
@@ -20,14 +22,25 @@ export function InlineEditTextarea({
   ...textareaProps
 }: InlineEditTextareaProps) {
   const emptyLabel = useEmptyLabel();
-  const controlValue = (value ?? defaultValue ?? '') as string;
+
+  const [controlValue, setControlValue] = useControlledState<string>(
+    value as Exclude<string, undefined> | undefined,
+    (defaultValue ?? '') as Exclude<string, undefined>,
+    onChange
+  );
+
+  const latestRef = useRef({ placeholder, textareaProps });
+  latestRef.current = { placeholder, textareaProps };
+
+  const setControlValueRef = useRef(setControlValue);
+  setControlValueRef.current = setControlValue;
 
   const registration = useMemo(
     () => ({
       controlValue,
       getValue: () => controlValue,
       setValue: (next: string) => {
-        onChange?.(next);
+        setControlValueRef.current(next);
       },
       defaultShowActions: true,
       editorKind: 'default' as const,
@@ -50,15 +63,15 @@ export function InlineEditTextarea({
         onChange(value: string): void;
       }) => (
         <Textarea
-          {...textareaProps}
-          placeholder={placeholder}
+          {...latestRef.current.textareaProps}
+          placeholder={latestRef.current.placeholder}
           value={draft}
           onChange={onDraftChange}
           fullWidth
         />
       ),
     }),
-    [controlValue, emptyLabel, onChange, placeholder, textareaProps]
+    [controlValue, emptyLabel, placeholder]
   );
 
   usePresetRegistration(registration);

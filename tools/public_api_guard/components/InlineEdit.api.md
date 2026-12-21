@@ -75,7 +75,9 @@ export namespace InlineEditDate {
 // Warning: (ae-forgotten-export) The symbol "DatePickerProps" needs to be exported by the entry point index.d.ts
 //
 // @public (undocumented)
-export type InlineEditDateProps<T extends DateValue = CalendarDate> = DatePickerProps<T>;
+export type InlineEditDateProps<T extends DateValue = CalendarDate> = DatePickerProps<T> & {
+    placeholder?: string;
+};
 
 // @public (undocumented)
 export function InlineEditDateTime(input: InlineEditDateTimeProps): null;
