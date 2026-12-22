@@ -1,6 +1,7 @@
 import { StrictMode, createRef, useState } from 'react';
+import type { ReactElement } from 'react';
 
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -9,6 +10,7 @@ import { Button } from '../Button';
 import { Provider } from '../Provider';
 
 import { FilterBar } from './FilterBar';
+import { Persistence } from './FilterBar.stories';
 import {
   parsePersistedFilter,
   rebuildPersistedFilter,
@@ -381,37 +383,44 @@ describe('FilterBar state persistence', () => {
     });
 
     const ref = createRef<FilterBarRef>();
+    let restored: FilterBarFilter | null = null;
 
-    const Harness = ({ items }: { items: readonly FilterBarFilter[] }) => {
-      // The controlled parent keeps its own filter and never adopts the
-      // restored one.
-      const [filter] = useState(ownFilter);
-
-      return (
-        <FilterBar
-          ref={ref}
-          filter={filter}
-          pipeRegistry={registry}
-          filters={items ? { items } : undefined}
-          stateSavingKey={key}
-          onFilterChange={(next) => {
-            // The application clears the stored entry as soon as a restore
-            // lands.
-            if (next?.name === 'Restored') ref.current?.clearSavedState();
-          }}
-        />
-      );
-    };
+    const Harness = ({
+      items,
+      active,
+    }: {
+      items: readonly FilterBarFilter[];
+      active: FilterBarFilter;
+    }) => (
+      <FilterBar
+        ref={ref}
+        filter={active}
+        pipeRegistry={registry}
+        filters={items ? { items } : undefined}
+        stateSavingKey={key}
+        onFilterChange={(next) => {
+          // The application clears the stored entry as soon as a restore
+          // lands.
+          if (next?.name === 'Restored') {
+            restored = next;
+            ref.current?.clearSavedState();
+          }
+        }}
+      />
+    );
 
     const view = renderBar(
-      <Harness items={undefined as unknown as readonly FilterBarFilter[]} />
+      <Harness
+        items={undefined as unknown as readonly FilterBarFilter[]}
+        active={ownFilter}
+      />
     );
 
     // The list arrives: the deferred restore rebuilds, and the clear inside
     // onFilterChange removes the entry again.
     view.rerender(
       <Provider locale="en-US">
-        <Harness items={[restoredItem]} />
+        <Harness items={[restoredItem]} active={ownFilter} />
       </Provider>
     );
 
@@ -422,7 +431,24 @@ describe('FilterBar state persistence', () => {
     // back and resurrect the cleared entry.
     view.rerender(
       <Provider locale="en-US">
-        <Harness items={[restoredItem, createFilter({ name: 'Other' })]} />
+        <Harness
+          items={[restoredItem, createFilter({ name: 'Other' })]}
+          active={ownFilter}
+        />
+      </Provider>
+    );
+
+    expect(window.localStorage.getItem(storageKey(key))).toBeNull();
+    expect(ref.current?.hasSavedState).toBe(false);
+
+    // Nor may the parent adopt the restored filter afterwards: the clear
+    // still stands.
+    view.rerender(
+      <Provider locale="en-US">
+        <Harness
+          items={[restoredItem, createFilter({ name: 'Other' })]}
+          active={restored as unknown as FilterBarFilter}
+        />
       </Provider>
     );
 
@@ -512,6 +538,21 @@ describe('FilterBar state persistence', () => {
     expect(bChanges).toEqual([]);
     expect(refB.current?.hasSavedState).toBe(false);
     expect(window.localStorage.getItem(storageKey(key))).toBeNull();
+  });
+
+  it('Persistence story shows the indicator after the initial write on a fresh mount', async () => {
+    const PersistenceRender =
+      Persistence.render as unknown as () => ReactElement;
+
+    renderBar(<PersistenceRender />);
+
+    // The initial write never calls onFilterChange; the story defers its
+    // read of the imperative flag until the persistence effects settle.
+    await waitFor(() => {
+      expect(
+        screen.getByText('Saved in localStorage: true')
+      ).toBeInTheDocument();
+    });
   });
 
   it('persists edits in stored pipe order without an open flag', async () => {

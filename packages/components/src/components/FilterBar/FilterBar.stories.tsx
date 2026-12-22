@@ -988,10 +988,16 @@ export const Persistence: Story = {
     const [disabled, setDisabled] = useState(false);
     const [hasSavedState, setHasSavedState] = useState(false);
 
-    // Runs after the bar's own persistence effect on every render, so the
-    // indicator reflects the initial write too, not only later edits.
+    // The bar's persistence state schedules a child-only render, so the
+    // imperative handle updates a commit later than this story's effects —
+    // on mount there is no onFilterChange to defer from. Read the flag after
+    // the current commit's effects have settled instead.
     useEffect(() => {
-      setHasSavedState(Boolean(barRef.current?.hasSavedState));
+      const id = setTimeout(() => {
+        setHasSavedState(Boolean(barRef.current?.hasSavedState));
+      }, 0);
+
+      return () => clearTimeout(id);
     });
 
     return (
@@ -1013,9 +1019,8 @@ export const Persistence: Story = {
           ])}
           reset={{}}
           onFilterChange={() => {
-            // Uncontrolled edits re-render only the bar, not this story, and
-            // its imperative handle updates a commit later: read the flag
-            // after the persistence effects have settled.
+            // Uncontrolled edits re-render only the bar, not this story:
+            // re-read the flag after its persistence effects have settled.
             setTimeout(() => {
               setHasSavedState(Boolean(barRef.current?.hasSavedState));
             }, 0);

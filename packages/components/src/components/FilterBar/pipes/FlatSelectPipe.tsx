@@ -553,7 +553,8 @@ export const FlatSelectPipe = (props: FilterBarPipeRendererProps) => {
   }, [isOpen, pipe, entries, lockedKeys, compareWith, allEqualsNone]);
 
   // Silently fold missing locked values into an incoming multiselect value,
-  // never turning the "all selected -> []" sentinel into a locked-only value.
+  // never turning the "all selected -> []" sentinel into a locked-only value
+  // (even when every option is locked).
   useIsomorphicEffect(() => {
     if (!isMultiple) return;
 
@@ -561,8 +562,7 @@ export const FlatSelectPipe = (props: FilterBarPipeRendererProps) => {
       allEqualsNone &&
       selection.sentinel &&
       Array.isArray(pipe.value) &&
-      pipe.value.length === 0 &&
-      eligibleAllKeys.size > 0
+      pipe.value.length === 0
     ) {
       return;
     }

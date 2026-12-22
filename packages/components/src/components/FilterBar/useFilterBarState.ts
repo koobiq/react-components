@@ -118,14 +118,17 @@ export function useFilterBarState(
   } | null>(null);
 
   const commitFilter = useCallback(
-    (next: FilterBarFilter | null) => {
+    (next: FilterBarFilter | null, notify?: typeof onFilterChange) => {
       filterRef.current = next;
 
       if (!isControlled) {
         setUncontrolledFilter(next);
       }
 
-      callbacksRef.current.onFilterChange?.(next);
+      // The pre-sync fallback path (a descendant layout effect running before
+      // this hook's ref sync on a controlled replacement) passes the
+      // render-scope callback: the mirror is one commit behind there.
+      (notify ?? callbacksRef.current.onFilterChange)?.(next);
     },
     [isControlled]
   );
@@ -161,9 +164,12 @@ export function useFilterBarState(
 
       if (!latest) return;
 
-      commitFilter({ ...latest, changed: true, pipes: [...latest.pipes] });
+      commitFilter(
+        { ...latest, changed: true, pipes: [...latest.pipes] },
+        current === committed ? undefined : onFilterChange
+      );
     },
-    [commitFilter, resolveCurrent, onChangePipe]
+    [commitFilter, resolveCurrent, onChangePipe, onFilterChange]
   );
 
   const clearPipe = useCallback(
@@ -188,9 +194,12 @@ export function useFilterBarState(
 
       if (!latest) return;
 
-      commitFilter({ ...latest, changed: true, pipes: [...latest.pipes] });
+      commitFilter(
+        { ...latest, changed: true, pipes: [...latest.pipes] },
+        current === committed ? undefined : onFilterChange
+      );
     },
-    [commitFilter, resolveCurrent, onClearPipe, onChangePipe]
+    [commitFilter, resolveCurrent, onClearPipe, onChangePipe, onFilterChange]
   );
 
   const removePipe = useCallback(
@@ -208,7 +217,7 @@ export function useFilterBarState(
         pipes: current.pipes.filter((item) => item !== pipe),
       };
 
-      commitFilter(next);
+      commitFilter(next, current === committed ? undefined : onFilterChange);
 
       const onRemove =
         current === committed
@@ -217,7 +226,7 @@ export function useFilterBarState(
 
       onRemove?.(pipe);
     },
-    [commitFilter, resolveCurrent, onRemovePipe]
+    [commitFilter, resolveCurrent, onRemovePipe, onFilterChange]
   );
 
   const resetFilterChangedState = useCallback(() => {

@@ -76,8 +76,9 @@ export function useFilterBarPersistence(
   // callback (via onFilterChange) cancels the "restored" status update.
   const restoreEpochRef = useRef(0);
   // Both sides of an in-flight restore transition, recorded when a clear
-  // interrupts it: the next effect runs must not persist either filter back,
-  // or the just-cleared entry would silently reappear.
+  // interrupts it: subsequent effect runs must not persist either filter
+  // back, or the just-cleared entry would silently reappear. The set stands
+  // until a filter outside it is written.
   const suppressedRef = useRef<ReadonlySet<FilterBarFilter> | null>(null);
   const [hasSavedState, setHasSavedState] = useState(false);
 
@@ -191,11 +192,13 @@ export function useFilterBarPersistence(
 
     if (suppressedRef.current?.has(filter)) {
       // A clear interrupted a restore: adopting either side of the
-      // transition back must not re-persist the removed entry.
-      suppressedRef.current = null;
-
+      // transition back must not re-persist the removed entry. The
+      // suppression stands until a filter outside the set — a state the
+      // user actually edited — is written.
       return;
     }
+
+    suppressedRef.current = null;
 
     if (writeFilterBarStorage(key, toPersistedFilter(filter))) {
       setHasSavedState(true);

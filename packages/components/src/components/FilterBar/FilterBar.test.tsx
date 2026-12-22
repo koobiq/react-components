@@ -536,8 +536,16 @@ describe('FilterBar', () => {
     });
 
     const replacement = createFilter([nextPipe]);
-    const onChangePipe = vi.fn();
-    const onFilterChange = vi.fn();
+
+    const initialCallbacks = {
+      onChangePipe: vi.fn(),
+      onFilterChange: vi.fn(),
+    };
+
+    const replacementCallbacks = {
+      onChangePipe: vi.fn(),
+      onFilterChange: vi.fn(),
+    };
 
     const registry: FilterBarPipeRegistry = new Map(defaultFilterBarPipes).set(
       'custom-init',
@@ -548,31 +556,43 @@ describe('FilterBar', () => {
       <FilterBar
         filter={initial}
         pipeRegistry={registry}
-        onChangePipe={onChangePipe}
-        onFilterChange={onFilterChange}
+        onChangePipe={initialCallbacks.onChangePipe}
+        onFilterChange={initialCallbacks.onFilterChange}
       />
     );
 
     // The initial value is set: no initialization call on mount.
-    expect(onChangePipe).not.toHaveBeenCalled();
+    expect(initialCallbacks.onChangePipe).not.toHaveBeenCalled();
 
     rerender(
       <Provider locale="en-US">
         <FilterBar
           filter={replacement}
           pipeRegistry={registry}
-          onChangePipe={onChangePipe}
-          onFilterChange={onFilterChange}
+          onChangePipe={replacementCallbacks.onChangePipe}
+          onFilterChange={replacementCallbacks.onFilterChange}
         />
       </Provider>
     );
 
     // The renderer's layout effect runs before the state hook's ref sync, so
-    // the initialization must be resolved against the committed replacement.
-    expect(onChangePipe).toHaveBeenCalledTimes(1);
-    expect(onChangePipe).toHaveBeenCalledWith(nextPipe);
+    // the initialization must resolve against the committed replacement and
+    // its callbacks, not the ones from the previous render.
+    expect(replacementCallbacks.onChangePipe).toHaveBeenCalledTimes(1);
+    expect(replacementCallbacks.onChangePipe).toHaveBeenCalledWith(nextPipe);
+    expect(initialCallbacks.onChangePipe).not.toHaveBeenCalled();
     expect(nextPipe.value).toBe('initialized');
-    expect(onFilterChange).toHaveBeenCalledTimes(1);
+
+    const published = replacementCallbacks.onFilterChange.mock.calls[0]?.[0];
+
+    expect(replacementCallbacks.onFilterChange).toHaveBeenCalledTimes(1);
+
+    expect(published).toMatchObject({
+      changed: true,
+      pipes: [{ id: 'status', value: 'initialized' }],
+    });
+
+    expect(initialCallbacks.onFilterChange).not.toHaveBeenCalled();
   });
 
   it('uses the committed filter and callbacks for edits during a suspended transition', async () => {

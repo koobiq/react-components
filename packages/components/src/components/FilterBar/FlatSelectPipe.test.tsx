@@ -1021,6 +1021,33 @@ describe('Flat select and multiselect pipes', () => {
     }
 
     expect(getOption('Option 2')).toHaveAttribute('aria-disabled', 'true');
+
+    // Locking every option empties the eligible set: the sentinel must
+    // survive that too, without an edit callback rewriting the stored value.
+    rerender(
+      <Provider locale="en-US">
+        <FilterBar
+          defaultFilter={createFilter([pipe])}
+          pipeTemplates={[
+            createTemplate({
+              type: 'multiselect',
+              values,
+              selectAll: true,
+              lockedValues: values,
+            }),
+          ]}
+        />
+      </Provider>
+    );
+
+    expect(pipe.value).toEqual([]);
+
+    for (const index of [1, 2, 3, 4, 5]) {
+      expect(getOption(`Option ${index}`)).toHaveAttribute(
+        'aria-selected',
+        'true'
+      );
+    }
   });
 
   it('searches the resolved option name', async () => {
