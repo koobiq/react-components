@@ -52,7 +52,7 @@
   block-size: var(--kbq-size-3xl);
 }
 
-.trigger[data-slot='button'] {
+.pipe > [data-slot='button'] {
   max-inline-size: 100%;
   min-inline-size: 0;
   block-size: var(--kbq-size-3xl);
@@ -81,7 +81,7 @@
   }
 }
 
-.hasAction .trigger[data-slot='button'] {
+.pipe.hasAction > [data-slot='button'] {
   border-start-end-radius: 0;
   border-end-end-radius: 0;
 
@@ -104,13 +104,13 @@
   }
 }
 
-.trigger[data-slot='button'][data-focus-visible],
+.pipe > [data-slot='button'][data-focus-visible],
 .action[data-slot='button'][data-focus-visible],
 .filtersTrigger[data-slot='button'][data-focus-visible] {
   z-index: 1;
 }
 
-.trigger[data-slot='button'][aria-expanded='true']:not([data-disabled]),
+.pipe > [data-slot='button'][aria-expanded='true']:not([data-disabled]),
 .addButton[data-slot='button'][aria-expanded='true']:not([data-disabled]),
 .filtersTrigger[data-slot='button'][aria-expanded='true']:not([data-disabled]),
 .action[data-slot='button'][aria-expanded='true']:not([data-disabled]) {
@@ -135,7 +135,7 @@
 
 .pipe[data-disabled] .divider,
 .pipe:has(
-    > .trigger:is(
+    > [data-slot='button']:is(
         [data-hovered],
         [data-pressed],
         [aria-expanded='true'],
@@ -431,14 +431,20 @@
 }
 
 .selectEmpty {
+  @mixin typography text-normal;
+
   display: flex;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
+  max-inline-size: 100%;
   block-size: var(--kbq-size-3xl);
   margin-block: var(--kbq-size-3xl);
   padding-inline: var(--kbq-size-m);
+  border: var(--kbq-size-3xs) solid transparent;
   color: var(--kbq-foreground-contrast-secondary);
+  cursor: default;
+  user-select: none;
 }
 
 .datePopover[data-slot='filter-bar-date-popover'] {

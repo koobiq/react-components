@@ -314,7 +314,9 @@ test.describe('FilterBar', () => {
     }) => {
       await goto(page, STORY.filters);
 
-      await page.getByRole('button', { name: 'Фильтры' }).first().click();
+      const trigger = page.getByRole('button', { name: 'Фильтры' }).first();
+
+      await trigger.click();
 
       const panel = page.locator('[data-slot="filter-bar-picker-popover"]');
 
@@ -331,6 +333,14 @@ test.describe('FilterBar', () => {
 
       await expect(panel).toBeVisible();
       await expect(divider).toBeVisible();
+
+      const triggerBox = await requireBox(trigger);
+      const panelBox = await requireBox(panel);
+
+      expect(Math.abs(panelBox.x - triggerBox.x)).toBeLessThanOrEqual(1);
+      expect(panelBox.y).toBeGreaterThanOrEqual(
+        triggerBox.y + triggerBox.height
+      );
 
       // React's equivalent of Angular's negative-margin form-field: the 4px search wrapper owns the
       // transparent surface padding above and below the divider.

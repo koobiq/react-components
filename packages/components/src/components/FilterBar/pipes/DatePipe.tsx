@@ -514,7 +514,6 @@ export const DatePipe = (props: FilterBarPipeRendererProps) => {
 
                 controlProps.ref?.(node);
               }}
-              className={s.trigger}
               variant={
                 isEmpty ? 'fade-contrast-outline' : 'fade-contrast-filled'
               }

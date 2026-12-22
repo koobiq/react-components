@@ -452,6 +452,39 @@ export const SavedFilters = ({
 
   return (
     <div className={s.filters} data-slot="filter-bar-filters">
+      <Tooltip
+        isDisabled={
+          !isNameClipped || isSaving || isPickerOpen || isSaveDialogOpen
+        }
+        control={({ ref: tooltipRef, ...tooltipProps }) => (
+          <Button
+            {...tooltipProps}
+            ref={(node) => {
+              mainButtonRef.current = node;
+              save.fallbackFocusRef.current = node;
+              triggerSizeRef.current = node;
+              tooltipRef?.(node);
+            }}
+            className={clsx(
+              s.filtersTrigger,
+              isHighlightedFilter && s.filtersChanged,
+              hasAdjacentButton && s.filtersHasAction
+            )}
+            variant={triggerVariant}
+            startIcon={showDefaultIcon ? <IconList16 /> : undefined}
+            isDisabled={isSaving}
+            data-changed-filter={isHighlightedFilter || undefined}
+            aria-expanded={isMainExpanded || undefined}
+            aria-haspopup="listbox"
+            onPress={() => setIsPickerOpen((open) => !open)}
+          >
+            {triggerContent}
+          </Button>
+        )}
+      >
+        {pickerLabel}
+      </Tooltip>
+
       <Popover
         type="listbox"
         isOpen={isPickerOpen}
@@ -525,39 +558,6 @@ export const SavedFilters = ({
           </div>
         )}
       </Popover>
-
-      <Tooltip
-        isDisabled={
-          !isNameClipped || isSaving || isPickerOpen || isSaveDialogOpen
-        }
-        control={({ ref: tooltipRef, ...tooltipProps }) => (
-          <Button
-            {...tooltipProps}
-            ref={(node) => {
-              mainButtonRef.current = node;
-              save.fallbackFocusRef.current = node;
-              triggerSizeRef.current = node;
-              tooltipRef?.(node);
-            }}
-            className={clsx(
-              s.filtersTrigger,
-              isHighlightedFilter && s.filtersChanged,
-              hasAdjacentButton && s.filtersHasAction
-            )}
-            variant={triggerVariant}
-            startIcon={showDefaultIcon ? <IconList16 /> : undefined}
-            isDisabled={isSaving}
-            data-changed-filter={isHighlightedFilter || undefined}
-            aria-expanded={isMainExpanded || undefined}
-            aria-haspopup="listbox"
-            onPress={() => setIsPickerOpen((open) => !open)}
-          >
-            {triggerContent}
-          </Button>
-        )}
-      >
-        {pickerLabel}
-      </Tooltip>
 
       {showSaveNew && (
         <div className={s.actionWrapper}>

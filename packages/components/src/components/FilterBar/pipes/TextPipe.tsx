@@ -113,7 +113,6 @@ export const TextPipe = (props: FilterBarPipeRendererProps) => {
 
                 controlProps.ref?.(node);
               }}
-              className={s.trigger}
               variant={
                 isValueEmpty ? 'fade-contrast-outline' : 'fade-contrast-filled'
               }
