@@ -6,6 +6,7 @@ import type { RefObject } from 'react';
 import { useIsomorphicEffect } from '@koobiq/react-core';
 
 import {
+  parsePersistedFilter,
   readFilterBarStorage,
   rebuildPersistedFilter,
   removeFilterBarStorage,
@@ -150,8 +151,13 @@ export function useFilterBarPersistence(
         // The restore callback may have cleared the saved state: honor it
         // instead of reporting the just-restored entry as present, and keep
         // the restored filter as the write baseline so adopting it back does
-        // not persist the cleared payload again.
-        if (restoreEpochRef.current !== epoch) {
+        // not persist the cleared payload again. A sibling clear arriving
+        // through the notification listener cancels the transition without
+        // bumping the epoch, so the transition itself is checked too.
+        if (
+          restoreEpochRef.current !== epoch ||
+          transitionRef.current === null
+        ) {
           lastFilterRef.current = rebuilt;
 
           return;
@@ -253,7 +259,7 @@ export function useFilterBarPersistence(
   // instance has only read into memory: a deferred restore would otherwise
   // re-emit the deleted values once its list or templates arrive.
   const handleExternalClear = useCallback(
-    (clearedKey: string) => {
+    (clearedKey: string, removedValue?: string | null) => {
       if (!clearedKey) return;
 
       const key =
@@ -265,8 +271,37 @@ export function useFilterBarPersistence(
 
       if (key !== clearedKey) return;
 
-      // Keep `suppressedRef` intact: it belongs to a clear this instance
-      // issued during its own restore transition.
+      // A cross-tab removal names the entry it deleted. When that entry is
+      // not the one this bar has only read into memory, a newer value may
+      // already be on disk: the pending restore of that newer value stays.
+      // Both sides are compared in their canonical parsed form.
+      const pending = pendingRef.current;
+
+      if (pending && typeof removedValue === 'string') {
+        const removed = parsePersistedFilter(removedValue);
+
+        if (
+          removed &&
+          JSON.stringify(removed) !== JSON.stringify(pending.payload)
+        ) {
+          return;
+        }
+      }
+
+      // A clear that interrupts an in-flight restore must not let either side
+      // of the transition be persisted back, or the just-cleared entry would
+      // silently reappear. This mirrors clearSavedState; the existing
+      // suppression set is left intact.
+      const transition = transitionRef.current;
+
+      if (transition) {
+        suppressedRef.current = new Set(
+          [transition.from, transition.to].filter(
+            (item): item is FilterBarFilter => item !== null
+          )
+        );
+      }
+
       pendingRef.current = null;
       transitionRef.current = null;
       lastFilterRef.current = latestRef.current.filter;
@@ -285,7 +320,9 @@ export function useFilterBarPersistence(
     };
 
     const onStorage = (event: StorageEvent) => {
-      if (event.newValue === null) handleExternalClear(event.key ?? '');
+      if (event.newValue === null) {
+        handleExternalClear(event.key ?? '', event.oldValue);
+      }
     };
 
     window.addEventListener(STORAGE_CLEARED_EVENT, onCleared);

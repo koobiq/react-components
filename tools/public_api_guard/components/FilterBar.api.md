@@ -354,6 +354,7 @@ export type FilterBarSaveEvent = {
     filter: FilterBarFilter;
     filterBar: FilterBarRef;
     status: FilterBarSaveStatus;
+    source?: FilterBarFilter;
 };
 
 // @public (undocumented)

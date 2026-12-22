@@ -78,11 +78,14 @@ field.
 
 The library never mutates your saved list. `onSave` receives
 `{ filter, filterBar, status }` where `status` is `'onlyChanges'`, `'newName'`
-or `'newFilter'`. Persist or validate the request in your application and then
-call `filterBar.filterSavedSuccessfully()` to close the dialog and restore
-focus, or `filterBar.filterSavedUnsuccessfully({ nameAlreadyExists, text })` to
-re-enable the dialog and show an inline alert. Outcomes arriving when no save
-dialog is pending are ignored.
+or `'newFilter'`. A `'newName'` request also carries `source` — a snapshot of
+the filter that was active when the dialog opened; rename that record rather
+than matching on the destination name. Persist or validate the request in your
+application and then call `filterBar.filterSavedSuccessfully()` to close the
+dialog and restore focus, or
+`filterBar.filterSavedUnsuccessfully({ nameAlreadyExists, text })` to re-enable
+the dialog and show an inline alert. Outcomes arriving when no save dialog is
+pending are ignored.
 
 <Story of={Stories.SavedFilters} />
 

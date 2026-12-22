@@ -470,6 +470,83 @@ describe('SavedFilters', () => {
     expect(onSelectFilter).toHaveBeenCalledWith(beta);
   });
 
+  it('marks no picker option selected when no filter is published', async () => {
+    const user = userEvent.setup();
+
+    const saved = createFilter({ name: 'Alpha' });
+
+    renderBar(<FilterBar defaultFilter={null} filters={{ items: [saved] }} />);
+
+    await openPicker(user);
+
+    // Without a current filter the name match must not fall back to
+    // `undefined === undefined` and mark e.g. the "Save as new" row.
+    for (const option of screen.getAllByRole('option')) {
+      expect(option).toHaveAttribute('aria-selected', 'false');
+    }
+  });
+
+  it('rename renames the filter that was active when the dialog opened', async () => {
+    const user = userEvent.setup();
+
+    const original = createFilter({
+      name: 'Existing',
+      saved: true,
+      changed: true,
+      pipes: [
+        createPipe({ id: 'status', type: 'custom-edit', value: 'Original' }),
+      ],
+    });
+
+    const replacement = createFilter({
+      name: 'Replacement',
+      saved: true,
+      changed: false,
+      pipes: [
+        createPipe({ id: 'status', type: 'custom-edit', value: 'Replacement' }),
+      ],
+    });
+
+    const events: FilterBarSaveEvent[] = [];
+
+    const Harness = ({ filter }: { filter: FilterBarFilter }) => (
+      <FilterBar
+        filter={filter}
+        pipeRegistry={registry}
+        filters={{ items: [original], onSave: (event) => events.push(event) }}
+        onFilterChange={() => {}}
+      />
+    );
+
+    const view = renderBar(<Harness filter={original} />);
+
+    await user.click(screen.getByRole('button', { name: 'Filter actions' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Rename' }));
+
+    // A controlled replacement lands while the dialog is open.
+    view.rerender(
+      <Provider locale="en-US">
+        <Harness filter={replacement} />
+      </Provider>
+    );
+
+    const input = screen.getByRole('textbox', { name: 'New name' });
+
+    await user.clear(input);
+    await user.type(input, 'Renamed');
+    await user.keyboard('{Enter}');
+
+    expect(events).toHaveLength(1);
+    expect(events[0]?.status).toBe('newName');
+    expect(events[0]?.filter.name).toBe('Renamed');
+
+    // Values come from the record the dialog opened on, not the replacement,
+    // and the event identifies that record as the rename source.
+    expect(events[0]?.filter.pipes[0]?.value).toBe('Original');
+    expect(events[0]?.source?.name).toBe('Existing');
+    expect(events[0]?.source?.pipes[0]?.value).toBe('Original');
+  });
+
   it('save-as-new stays editable when no onSave handler exists', async () => {
     const user = userEvent.setup();
 

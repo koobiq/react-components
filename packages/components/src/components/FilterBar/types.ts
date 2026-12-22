@@ -446,6 +446,13 @@ export type FilterBarSaveEvent = {
   filter: FilterBarFilter;
   filterBar: FilterBarRef;
   status: FilterBarSaveStatus;
+  /**
+   * Snapshot of the filter that was active when the save dialog opened.
+   * Present for `'newName'` — the saved record the application must rename.
+   * It identifies the source even when a controlled filter replacement while
+   * the dialog was open changed which filter is active.
+   */
+  source?: FilterBarFilter;
 };
 
 export type FilterBarSaveError = {

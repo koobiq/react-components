@@ -91,6 +91,13 @@ const PickerOption = ({
   const entry = node.value;
   const label = entry?.filter?.name ?? saveNewText;
 
+  // Require an actual saved filter before matching the name: with no filter
+  // published both sides would be `undefined`, marking e.g. the "save new"
+  // row as the current filter.
+  const matchesCurrent = Boolean(
+    entry?.filter && entry.filter.name === currentName
+  );
+
   return (
     <li
       {...mergeProps(optionProps, hoverProps, pressProps)}
@@ -105,16 +112,14 @@ const PickerOption = ({
       data-hovered={isHovered || undefined}
       data-pressed={isPressed || undefined}
       data-disabled={isDisabled || undefined}
-      data-selected={
-        isSelected || entry?.filter?.name === currentName || undefined
-      }
+      data-selected={isSelected || matchesCurrent || undefined}
       data-focus-visible={isFocusVisible || undefined}
       className={clsx(
         utilClasses.listItem,
         utilClasses.typography['text-normal']
       )}
       role="option"
-      aria-selected={isSelected || entry?.filter?.name === currentName}
+      aria-selected={isSelected || matchesCurrent}
     >
       <ListItemContext.Provider value={{ ref: domRef, isHovered }}>
         {entry?.filter ? (

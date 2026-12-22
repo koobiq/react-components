@@ -540,6 +540,161 @@ describe('FilterBar state persistence', () => {
     expect(window.localStorage.getItem(storageKey(key))).toBeNull();
   });
 
+  it('a same-document clear through a sibling bar is not undone by adopting the restored filter', () => {
+    const key = 'sibling-clear';
+
+    window.localStorage.setItem(
+      storageKey(key),
+      JSON.stringify({
+        name: 'Restored',
+        changed: false,
+        pipes: [{ id: 'status', value: 'restored-value' }],
+      })
+    );
+
+    const ownFilter = createFilter({ name: 'Mine' });
+
+    const restoredItem = createFilter({
+      name: 'Restored',
+      pipes: [createPipe({ id: 'status', value: 'original-value' })],
+    });
+
+    const siblingRef = createRef<FilterBarRef>();
+    const restoringRef = createRef<FilterBarRef>();
+    let restored: FilterBarFilter | null = null;
+
+    const Harness = ({
+      items,
+      active,
+    }: {
+      items: readonly FilterBarFilter[];
+      active: FilterBarFilter;
+    }) => (
+      <>
+        <FilterBar
+          ref={siblingRef}
+          defaultFilter={null}
+          pipeRegistry={registry}
+          filters={{ items: [restoredItem] }}
+          stateSavingKey={key}
+        />
+        <FilterBar
+          ref={restoringRef}
+          filter={active}
+          pipeRegistry={registry}
+          filters={items ? { items } : undefined}
+          stateSavingKey={key}
+          onFilterChange={(next) => {
+            // The application clears through an already-mounted sibling bar
+            // as soon as a restore lands.
+            if (next?.name === 'Restored') {
+              restored = next;
+              siblingRef.current?.clearSavedState();
+            }
+          }}
+        />
+      </>
+    );
+
+    const view = renderBar(
+      <Harness
+        items={undefined as unknown as readonly FilterBarFilter[]}
+        active={ownFilter}
+      />
+    );
+
+    // The list arrives: the deferred restore rebuilds, and the clear through
+    // the sibling removes the entry again.
+    view.rerender(
+      <Provider locale="en-US">
+        <Harness items={[restoredItem]} active={ownFilter} />
+      </Provider>
+    );
+
+    expect(window.localStorage.getItem(storageKey(key))).toBeNull();
+    expect(restoringRef.current?.hasSavedState).toBe(false);
+
+    // Adopting the restored filter afterwards must not recreate the cleared
+    // entry: the clear interrupted this bar's in-flight restore.
+    view.rerender(
+      <Provider locale="en-US">
+        <Harness
+          items={[restoredItem]}
+          active={restored as unknown as FilterBarFilter}
+        />
+      </Provider>
+    );
+
+    expect(window.localStorage.getItem(storageKey(key))).toBeNull();
+    expect(restoringRef.current?.hasSavedState).toBe(false);
+  });
+
+  it('a delayed cross-tab clear of an older entry keeps a newer pending restore', () => {
+    const key = 'stale-removal';
+
+    const olderPayload = JSON.stringify({
+      name: 'Older',
+      changed: false,
+      pipes: [{ id: 'status', value: 'older-value' }],
+    });
+
+    const newerPayload = JSON.stringify({
+      name: 'Newer',
+      changed: false,
+      pipes: [{ id: 'status', value: 'newer-value' }],
+    });
+
+    // Another tab replaced the entry: the old one was removed, the new one is
+    // on disk now.
+    window.localStorage.setItem(storageKey(key), newerPayload);
+
+    const ownFilter = createFilter({ name: 'Mine' });
+
+    const newerItem = createFilter({
+      name: 'Newer',
+      pipes: [createPipe({ id: 'status', value: 'newer-value' })],
+    });
+
+    const changes: (FilterBarFilter | null)[] = [];
+
+    const Harness = ({ items }: { items: readonly FilterBarFilter[] }) => (
+      <FilterBar
+        filter={ownFilter}
+        pipeRegistry={registry}
+        filters={items ? { items } : undefined}
+        stateSavingKey={key}
+        onFilterChange={(next) => changes.push(next)}
+      />
+    );
+
+    const view = renderBar(
+      <Harness items={undefined as unknown as readonly FilterBarFilter[]} />
+    );
+
+    // The delayed removal of the older entry arrives after this bar has read
+    // the newer value into its pending restore.
+    act(() => {
+      window.dispatchEvent(
+        Object.assign(new Event('storage'), {
+          key: storageKey(key),
+          oldValue: olderPayload,
+          newValue: null,
+        })
+      );
+    });
+
+    // The saved list arrives: the pending restore of the newer entry
+    // proceeds and is not cancelled by the stale removal event.
+    view.rerender(
+      <Provider locale="en-US">
+        <Harness items={[newerItem]} />
+      </Provider>
+    );
+
+    expect(changes).toHaveLength(1);
+    expect(changes[0]?.name).toBe('Newer');
+  });
+
   it('Persistence story shows the indicator after the initial write on a fresh mount', async () => {
     const PersistenceRender =
       Persistence.render as unknown as () => ReactElement;

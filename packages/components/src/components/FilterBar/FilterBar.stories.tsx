@@ -519,7 +519,7 @@ export const SavedFilters: Story = {
           pipeTemplates={pipeTemplates}
           filters={{
             items: savedItems,
-            onSave: ({ filter, filterBar, status }) => {
+            onSave: ({ filter, filterBar, status, source }) => {
               if (
                 simulateError &&
                 (status === 'newFilter' || status === 'newName')
@@ -533,6 +533,16 @@ export const SavedFilters: Story = {
               }
 
               setSavedItems((items) => {
+                // A rename targets the record the dialog opened on, never a
+                // destination that happens to carry the drafted name.
+                if (status === 'newName' && source) {
+                  return items.some((item) => item.name === source.name)
+                    ? items.map((item) =>
+                        item.name === source.name ? filter : item
+                      )
+                    : [...items, filter];
+                }
+
                 const exists = items.some((item) => item.name === filter.name);
 
                 return exists

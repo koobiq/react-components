@@ -18,6 +18,13 @@ export type SaveFilterDraft = {
   mode: Extract<FilterBarSaveStatus, 'newFilter' | 'newName'>;
   name: string;
   edited: boolean;
+  /**
+   * Snapshot of the filter that was active when the dialog opened. For
+   * `'newName'` the submission relabels this record, so a controlled
+   * replacement while the dialog is open cannot redirect the rename onto
+   * another filter's values.
+   */
+  source: FilterBarFilter | null;
 };
 
 export type SaveFilterErrorState = {
@@ -41,6 +48,11 @@ export type SaveFilterController = {
   onClosed: () => void;
   filterBar: FilterBarRef;
 };
+
+const copyFilter = (filter: FilterBarFilter): FilterBarFilter => ({
+  ...filter,
+  pipes: filter.pipes.map((pipe) => ({ ...pipe })),
+});
 
 const createEmptyFilter = (name: string): FilterBarFilter => ({
   name,
@@ -102,6 +114,9 @@ export function useSaveFilter(
         mode,
         name: controllerRef.current.filter?.name ?? '',
         edited: false,
+        source: controllerRef.current.filter
+          ? copyFilter(controllerRef.current.filter)
+          : null,
       });
     },
     []
@@ -195,10 +210,16 @@ export function useSaveFilter(
     const current = controllerRef.current.filter;
 
     // Shallow structural copy keeps non-cloneable custom pipe values intact
-    // while isolating the emitted record from later in-place pipe edits.
-    const base: FilterBarFilter = current
-      ? { ...current, pipes: current.pipes.map((pipe) => ({ ...pipe })) }
-      : createEmptyFilter(currentDraft.name);
+    // while isolating the emitted record from later in-place pipe edits. A
+    // rename relabels the record the dialog opened on (see `draft.source`),
+    // so a controlled replacement while the dialog is open cannot mix the
+    // drafted name with another filter's values.
+    const base: FilterBarFilter =
+      currentDraft.mode === 'newName' && currentDraft.source
+        ? copyFilter(currentDraft.source)
+        : current
+          ? copyFilter(current)
+          : createEmptyFilter(currentDraft.name);
 
     const next: FilterBarFilter =
       currentDraft.mode === 'newFilter'
@@ -216,6 +237,9 @@ export function useSaveFilter(
       filter: next,
       filterBar,
       status: currentDraft.mode,
+      ...(currentDraft.mode === 'newName' && currentDraft.source
+        ? { source: copyFilter(currentDraft.source) }
+        : {}),
     });
   }, [filterBar]);
 
