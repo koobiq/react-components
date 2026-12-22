@@ -5,7 +5,7 @@ import type {
   HTMLAttributes,
   ComponentPropsWithRef,
 } from 'react';
-import { forwardRef, useContext, useRef } from 'react';
+import { forwardRef, useContext, useLayoutEffect, useRef } from 'react';
 
 import { useDOMRef, mergeProps, clsx } from '@koobiq/react-core';
 import {
@@ -23,7 +23,10 @@ import { Resizable } from '../Resizable';
 import { ContentPanelContainerContext } from './components';
 import { TRANSITION_TIMEOUT } from './constants';
 import s from './ContentPanel.module.css';
-import { ContentPanelContext } from './ContentPanelContext';
+import {
+  ContentPanelContext,
+  ContentPanelDockedContext,
+} from './ContentPanelContext';
 import { useContentPanelResize } from './hooks';
 import type { ContentPanelProps, ContentPanelRef } from './types';
 
@@ -43,6 +46,7 @@ const ContentPanelComponent = forwardRef<ContentPanelRef, ContentPanelProps>(
       disableExitOnEscapeKeyDown,
       minWidth,
       maxWidth,
+      isDocked = false,
       isResizable = false,
       hideCloseButton,
       onResizeStart,
@@ -65,6 +69,12 @@ const ContentPanelComponent = forwardRef<ContentPanelRef, ContentPanelProps>(
       containerWidth,
       state: containerState,
     } = useContext(ContentPanelContainerContext);
+
+    const setDocked = useContext(ContentPanelDockedContext);
+
+    useLayoutEffect(() => {
+      setDocked?.(isDocked);
+    }, [isDocked, setDocked]);
 
     const componentState = useOverlayTriggerState({
       isOpen,
@@ -141,6 +151,7 @@ const ContentPanelComponent = forwardRef<ContentPanelRef, ContentPanelProps>(
             {...rootProps}
             {...resizableProps}
             data-transition={transition}
+            data-docked={isDocked || undefined}
             data-resizable={isResizable || undefined}
           >
             <Dialog {...dialogProps} ref={overlayRef} role="dialog">

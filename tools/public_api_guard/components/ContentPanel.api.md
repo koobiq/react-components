@@ -31,6 +31,7 @@ width?: ContentPanelSize | null;
 minWidth?: ContentPanelSize | null;
 maxWidth?: ContentPanelSize | null;
 defaultWidth?: ContentPanelSize | null;
+isDocked?: boolean;
 isResizable?: boolean;
 onResize?: (width: number) => void;
 onResizeStart?: (width: number) => void;
@@ -93,6 +94,7 @@ export type ContentPanelProps = {
     minWidth?: ContentPanelSize | null;
     maxWidth?: ContentPanelSize | null;
     defaultWidth?: ContentPanelSize | null;
+    isDocked?: boolean;
     isResizable?: boolean;
     onResize?: (width: number) => void;
     onResizeStart?: (width: number) => void;
@@ -126,9 +128,9 @@ export type ContentPanelStateContextProps = {
 
 // Warnings were encountered during analysis:
 //
-// packages/components/dist/components/ContentPanel/ContentPanel.d.ts:30:5 - (ae-forgotten-export) The symbol "DialogHeaderProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/ContentPanel/ContentPanel.d.ts:31:5 - (ae-forgotten-export) The symbol "DialogBodyProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/ContentPanel/ContentPanel.d.ts:32:5 - (ae-forgotten-export) The symbol "DialogFooterProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/ContentPanel/ContentPanel.d.ts:31:5 - (ae-forgotten-export) The symbol "DialogHeaderProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/ContentPanel/ContentPanel.d.ts:32:5 - (ae-forgotten-export) The symbol "DialogBodyProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/ContentPanel/ContentPanel.d.ts:33:5 - (ae-forgotten-export) The symbol "DialogFooterProps" needs to be exported by the entry point index.d.ts
 
 // (No @packageDocumentation comment for this package)
 
