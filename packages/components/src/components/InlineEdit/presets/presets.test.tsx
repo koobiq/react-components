@@ -124,6 +124,26 @@ describe('InlineEdit presets', () => {
       expect(screen.queryByText('Hidden')).not.toBeInTheDocument();
     });
 
+    it('waits for preset registration when custom renderers are provided', () => {
+      renderWithProvider(
+        <InlineEdit
+          label="Custom"
+          renderView={(value) => <span>{String(value).toUpperCase()}</span>}
+          renderEdit={({ value, onChange }) => (
+            <input
+              aria-label="Custom"
+              value={String(value)}
+              onChange={(event) => onChange(event.target.value)}
+            />
+          )}
+        >
+          <InlineEdit.Text aria-label="Name" defaultValue="Spain" />
+        </InlineEdit>
+      );
+
+      expect(screen.getByText('SPAIN')).toBeInTheDocument();
+    });
+
     it('saves uncontrolled text edits', async () => {
       const onSaved = vi.fn();
 
@@ -316,7 +336,11 @@ describe('InlineEdit presets', () => {
 
       renderWithProvider(<Controlled />);
 
-      expect(screen.getByText(/Line one/)).toBeInTheDocument();
+      const viewText = screen
+        .getByTestId('root')
+        .querySelector('span[class*="textareaText"]');
+
+      expect(viewText?.textContent).toBe('Line one\nLine two');
 
       await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
 
@@ -326,7 +350,13 @@ describe('InlineEdit presets', () => {
 
       await userEvent.type(textarea, '{Enter}Extra');
 
-      expect(screen.getByTestId('root')).toHaveAttribute('data-mode', 'edit');
+      expect(textarea).toHaveValue('Line one\nLine two\nExtra');
+
+      await userEvent.keyboard('{Meta>}{Enter}{/Meta}');
+
+      await waitFor(() => {
+        expect(screen.getByTestId('root')).toHaveAttribute('data-mode', 'view');
+      });
     });
 
     it('saves uncontrolled textarea edits with the Save button', async () => {
@@ -417,9 +447,20 @@ describe('InlineEdit presets', () => {
 
       await userEvent.click(beta);
 
+      const control = document.querySelector(
+        '[data-slot="inline-edit-control"]'
+      );
+
+      expect(control).toBeTruthy();
+
+      const selectValue = within(control as HTMLElement).getByRole('button', {
+        name: 'Roles',
+        hidden: true,
+      });
+
       expect(screen.getByTestId('root')).toHaveAttribute('data-mode', 'edit');
-      expect(screen.getAllByText('Alpha').length).toBeGreaterThan(0);
-      expect(screen.getAllByText('Beta').length).toBeGreaterThan(0);
+      expect(within(selectValue).getByText('Alpha')).toBeInTheDocument();
+      expect(within(selectValue).getByText('Beta')).toBeInTheDocument();
     });
 
     it('saves uncontrolled multiple selection on outside click', async () => {
@@ -625,6 +666,50 @@ describe('InlineEdit presets', () => {
 
       expect(screen.getByText(/March\s+7,\s+2015/)).toBeInTheDocument();
     });
+
+    it('shows the placeholder and saves cleared state as null', async () => {
+      const onSave = vi.fn().mockResolvedValue(undefined);
+      const onChange = vi.fn();
+
+      renderWithProvider(
+        <>
+          <button type="button">Outside</button>
+          <InlineEdit
+            label="Day"
+            data-testid="root"
+            compareWith={(next, saved) =>
+              next == null && saved == null ? false : Object.is(next, saved)
+            }
+            onSave={onSave}
+          >
+            <InlineEdit.Date
+              aria-label="Day"
+              label="Day"
+              placeholder="Pick a day"
+              onChange={onChange}
+            />
+          </InlineEdit>
+        </>
+      );
+
+      expect(screen.getByText('Pick a day')).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+      await screen.findByRole('spinbutton', { name: /year, Day/ });
+
+      await userEvent.click(screen.getByRole('button', { name: 'Outside' }));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('root')).toHaveAttribute('data-mode', 'view');
+      });
+
+      await waitFor(() => {
+        expect(onSave).toHaveBeenCalledWith(null);
+      });
+
+      expect(onSave.mock.calls.at(-1)?.[0]).not.toBeUndefined();
+      expect(onChange).not.toHaveBeenCalledWith(undefined);
+    });
   });
 
   describe('Date-time', () => {
@@ -666,6 +751,8 @@ describe('InlineEdit presets', () => {
         screen.getByText(/March\s+7,\s+2015,\s+09:05/)
       ).toBeInTheDocument();
 
+      const onDayChange = vi.fn();
+
       const MissingTime = () => {
         const [day, setDay] = useState<CalendarDate | null>(
           new CalendarDate(when.year, when.month, when.day)
@@ -680,7 +767,10 @@ describe('InlineEdit presets', () => {
                 aria-label="Date"
                 label="Date"
                 value={day}
-                onChange={setDay}
+                onChange={(next) => {
+                  onDayChange(next);
+                  setDay(next as CalendarDate | null);
+                }}
               />
               <TimePicker
                 aria-label="Time"
@@ -703,15 +793,28 @@ describe('InlineEdit presets', () => {
         })
       );
 
+      const monthBefore = await screen.findByRole('spinbutton', {
+        name: /month, Date/,
+      });
+
+      expect(monthBefore).not.toHaveAttribute('data-placeholder', 'true');
+
       await act(async () => {
         fireEvent.pointerDown(document.body, { button: 0 });
-        fireEvent.click(document.body);
+        fireEvent.click(document.body, { button: 0 });
       });
 
       expect(view.getByTestId('root-missing')).toHaveAttribute(
         'data-mode',
         'edit'
       );
+
+      const monthAfter = screen.getByRole('spinbutton', {
+        name: /month, Date/,
+      });
+
+      expect(monthAfter).not.toHaveAttribute('data-placeholder', 'true');
+      expect(onDayChange).not.toHaveBeenCalled();
     });
 
     it('runs validateDraft when validate returns false', async () => {
@@ -809,6 +912,203 @@ describe('InlineEdit presets', () => {
       });
 
       expect(month).not.toHaveAttribute('data-placeholder', 'true');
+    });
+
+    it('shows the chosen date in the editor while time stays empty', async () => {
+      renderWithProvider(
+        <InlineEdit label="When" data-testid="root">
+          <InlineEdit.DateTime>
+            <DatePicker aria-label="Date" label="Date" />
+            <TimePicker aria-label="Time" label="Time" />
+          </InlineEdit.DateTime>
+        </InlineEdit>
+      );
+
+      await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+
+      const month = await screen.findByRole('spinbutton', {
+        name: /month, Date/,
+      });
+
+      const day = screen.getByRole('spinbutton', { name: /day, Date/ });
+      const year = screen.getByRole('spinbutton', { name: /year, Date/ });
+
+      await userEvent.clear(month);
+      await userEvent.type(month, '3');
+      await userEvent.clear(day);
+      await userEvent.type(day, '7');
+      await userEvent.clear(year);
+      await userEvent.type(year, '2015');
+
+      expect(month).not.toHaveAttribute('data-placeholder', 'true');
+      expect(day).toHaveTextContent('7');
+
+      const timeHour = screen.getByRole('spinbutton', {
+        name: /hour, Time/i,
+      });
+
+      expect(timeHour).toHaveAttribute('data-placeholder', 'true');
+    });
+
+    it('rollback restores opened parts after a rejected partial completion', async () => {
+      const onSave = vi.fn().mockRejectedValue(new Error('Rejected'));
+
+      renderWithProvider(
+        <>
+          <button type="button">Outside</button>
+          <InlineEdit
+            label="When"
+            data-testid="root"
+            onSave={onSave}
+            renderSaveError={({ rollback }) => (
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  rollback();
+                }}
+              >
+                Rollback
+              </button>
+            )}
+          >
+            <InlineEdit.DateTime>
+              <DatePicker
+                aria-label="Date"
+                label="Date"
+                defaultValue={new CalendarDate(2026, 3, 7)}
+              />
+              <TimePicker aria-label="Time" label="Time" />
+            </InlineEdit.DateTime>
+          </InlineEdit>
+        </>
+      );
+
+      await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+
+      const hour = await screen.findByRole('spinbutton', {
+        name: /hour, Time/i,
+      });
+
+      const minute = screen.getByRole('spinbutton', {
+        name: /minute, Time/i,
+      });
+
+      await userEvent.clear(hour);
+      await userEvent.type(hour, '9');
+      await userEvent.clear(minute);
+      await userEvent.type(minute, '30');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Outside' }));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('root')).toHaveAttribute(
+          'data-save-status',
+          'error'
+        );
+      });
+
+      await userEvent.click(screen.getByRole('button', { name: 'Rollback' }));
+
+      await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+
+      const month = await screen.findByRole('spinbutton', {
+        name: /month, Date/,
+      });
+
+      const timeHour = screen.getByRole('spinbutton', {
+        name: /hour, Time/i,
+      });
+
+      const timeMinute = screen.getByRole('spinbutton', {
+        name: /minute, Time/i,
+      });
+
+      expect(month).not.toHaveAttribute('data-placeholder', 'true');
+      expect(timeHour).toHaveAttribute('data-placeholder', 'true');
+      expect(timeMinute).toHaveAttribute('data-placeholder', 'true');
+    });
+
+    it('rollback restores the last saved complete date-time after a later failure', async () => {
+      const onSave = vi.fn((next: CalendarDateTime | null) =>
+        next && next.minute !== 30
+          ? Promise.reject(new Error('Rejected'))
+          : Promise.resolve()
+      );
+
+      const complete = new CalendarDateTime(2026, 3, 7, 9, 30);
+
+      const Saved = () => {
+        const [time, setTime] = useState<Time | null>(
+          new Time(complete.hour, complete.minute)
+        );
+
+        return (
+          <>
+            <button type="button">Outside</button>
+            <InlineEdit
+              label="When"
+              data-testid="root"
+              onSave={onSave}
+              renderSaveError={({ rollback }) => (
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    rollback();
+                  }}
+                >
+                  Rollback
+                </button>
+              )}
+            >
+              <InlineEdit.DateTime>
+                <DatePicker
+                  aria-label="Date"
+                  label="Date"
+                  value={complete}
+                  onChange={() => undefined}
+                />
+                <TimePicker
+                  aria-label="Time"
+                  label="Time"
+                  value={time}
+                  onChange={setTime}
+                />
+              </InlineEdit.DateTime>
+            </InlineEdit>
+          </>
+        );
+      };
+
+      renderWithProvider(<Saved />);
+
+      expect(screen.getByText(/March\s+7,\s+09:30/)).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+
+      const minute = await screen.findByRole('spinbutton', {
+        name: /minute, Time/i,
+      });
+
+      await userEvent.click(minute);
+      await userEvent.clear(minute);
+      await userEvent.type(minute, '35');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Outside' }));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('root')).toHaveAttribute(
+          'data-save-status',
+          'error'
+        );
+      });
+
+      await userEvent.click(screen.getByRole('button', { name: 'Rollback' }));
+
+      expect(screen.getByTestId('root')).toHaveAttribute('data-mode', 'view');
+      expect(screen.getByText(/09:30/)).toBeInTheDocument();
+      expect(screen.queryByText(/09:35/)).not.toBeInTheDocument();
     });
   });
 });

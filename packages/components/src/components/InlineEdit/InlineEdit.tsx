@@ -501,7 +501,12 @@ function InlineEditRender<T>(
     const lastSavedValue = lastSavedValueRef.current;
 
     if (presetActive) {
-      preset?.setValue?.(lastSavedValue);
+      if (lastSavedValue == null && preset?.restoreOpened) {
+        preset.restoreOpened();
+      } else {
+        preset?.setValue?.(lastSavedValue);
+      }
+
       setPresetDraft(lastSavedValue);
     } else {
       setValue(lastSavedValue);
@@ -1793,8 +1798,7 @@ function InlineEditWithPreset<T>(
     [compareWith, registerPresetImpl]
   );
 
-  const hasPrimitiveRenderers = Boolean(renderViewProp && renderEditProp);
-  const awaitingPreset = Boolean(children) && !hasPrimitiveRenderers && !preset;
+  const awaitingPreset = Boolean(children) && !preset;
 
   return (
     <InlineEditPresetProvider

@@ -282,6 +282,7 @@ describe('InlineEdit interactions', () => {
     const input = await screen.findByRole('textbox', { name: 'Editor' });
     fireEvent.change(input, { target: { value: 'Draft' } });
 
+    expect(input).toHaveValue('Draft');
     expect(screen.getByText('Security team')).toBeInTheDocument();
     expect(screen.queryByText('Draft')).not.toBeInTheDocument();
   });
@@ -1620,7 +1621,13 @@ describe('InlineEdit async save', () => {
       onSave: () => request.promise,
       onSaved,
       renderSaveError: ({ rollback }) => (
-        <button type="button" onClick={rollback}>
+        <button
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation();
+            rollback();
+          }}
+        >
           Rollback
         </button>
       ),
@@ -1645,9 +1652,79 @@ describe('InlineEdit async save', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Rollback' }));
 
+    expect(screen.getByTestId('root')).toHaveAttribute('data-mode', 'view');
+
+    expect(
+      screen.queryByRole('textbox', { name: 'Editor' })
+    ).not.toBeInTheDocument();
+
     expect(screen.getByText('Security team')).toBeInTheDocument();
     expect(screen.queryByText('Rejected value')).not.toBeInTheDocument();
     expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it('rollback after a later failed save restores the last successful value', async () => {
+    const saved = deferred<void>();
+    const rejected = deferred<void>();
+    const onSaved = vi.fn();
+
+    const onSave = vi.fn((next: string) =>
+      next === 'Rejected' ? rejected.promise : saved.promise
+    );
+
+    renderStringEdit({
+      defaultValue: 'Alpha',
+      onSave,
+      onSaved,
+      renderSaveError: ({ rollback }) => (
+        <button
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation();
+            rollback();
+          }}
+        >
+          Rollback
+        </button>
+      ),
+    });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    let input = await screen.findByRole('textbox', { name: 'Editor' });
+
+    fireEvent.change(input, { target: { value: 'Beta' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    await act(async () => {
+      saved.resolve();
+      await saved.promise;
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('Beta')).toBeInTheDocument();
+    });
+
+    expect(onSaved).toHaveBeenCalledWith('Beta');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    input = await screen.findByRole('textbox', { name: 'Editor' });
+    fireEvent.change(input, { target: { value: 'Rejected' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    await act(async () => {
+      rejected.reject(new Error('Rejected'));
+      await Promise.resolve();
+    });
+
+    expect(screen.getByText('Rejected')).toBeInTheDocument();
+    expect(onSaved).toHaveBeenCalledTimes(1);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Rollback' }));
+
+    expect(screen.getByTestId('root')).toHaveAttribute('data-mode', 'view');
+    expect(screen.getByText('Beta')).toBeInTheDocument();
+    expect(screen.queryByText('Rejected')).not.toBeInTheDocument();
+    expect(onSaved).toHaveBeenCalledTimes(1);
   });
 
   it('follows a controlled value while idle and keeps a rejected value', async () => {
@@ -1741,6 +1818,7 @@ describe('InlineEdit async save', () => {
   it('keeps a controlled rollback until value changes', async () => {
     const request = deferred<void>();
     const onSaved = vi.fn();
+    const onChange = vi.fn();
 
     const renderEdit: InlineEditProps<string>['renderEdit'] = ({
       value,
@@ -1770,6 +1848,7 @@ describe('InlineEdit async save', () => {
     const { rerender } = render(
       <InlineEdit
         value="Alpha"
+        onChange={onChange}
         onSave={() => request.promise}
         onSaved={onSaved}
         data-testid="root"
@@ -1785,6 +1864,7 @@ describe('InlineEdit async save', () => {
     rerender(
       <InlineEdit
         value="Rejected"
+        onChange={onChange}
         onSave={() => request.promise}
         onSaved={onSaved}
         data-testid="root"
@@ -1812,6 +1892,7 @@ describe('InlineEdit async save', () => {
     rerender(
       <InlineEdit
         value="Outside"
+        onChange={onChange}
         onSave={() => request.promise}
         onSaved={onSaved}
         data-testid="root"
@@ -1831,6 +1912,7 @@ describe('InlineEdit async save', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Rollback' }));
 
+    expect(onChange).toHaveBeenLastCalledWith('Alpha');
     expect(screen.getByText('Alpha')).toBeInTheDocument();
     expect(screen.queryByText('Outside')).not.toBeInTheDocument();
     expect(screen.queryByText('Rejected')).not.toBeInTheDocument();
@@ -1846,6 +1928,7 @@ describe('InlineEdit async save', () => {
     rerender(
       <InlineEdit
         value="Later"
+        onChange={onChange}
         onSave={() => request.promise}
         onSaved={onSaved}
         data-testid="root"
@@ -1861,6 +1944,8 @@ describe('InlineEdit async save', () => {
   });
 
   it('cancel keeps the opened value when the controlled prop stays on the draft', async () => {
+    const onChange = vi.fn();
+
     const renderEdit: InlineEditProps<string>['renderEdit'] = ({
       value,
       onChange,
@@ -1875,6 +1960,7 @@ describe('InlineEdit async save', () => {
     const { rerender } = render(
       <InlineEdit
         value="Opened"
+        onChange={onChange}
         data-testid="root"
         renderView={(value) => <span>{value}</span>}
         renderEdit={renderEdit}
@@ -1887,6 +1973,7 @@ describe('InlineEdit async save', () => {
     rerender(
       <InlineEdit
         value="Draft"
+        onChange={onChange}
         data-testid="root"
         renderView={(value) => <span>{value}</span>}
         renderEdit={renderEdit}
@@ -1898,6 +1985,7 @@ describe('InlineEdit async save', () => {
 
     fireEvent.keyDown(input, { key: 'Escape' });
 
+    expect(onChange).toHaveBeenLastCalledWith('Opened');
     expect(screen.getByTestId('root')).toHaveAttribute('data-mode', 'view');
     expect(screen.getByText('Opened')).toBeInTheDocument();
     expect(screen.queryByText('Draft')).not.toBeInTheDocument();
@@ -1905,6 +1993,7 @@ describe('InlineEdit async save', () => {
     rerender(
       <InlineEdit
         value="Later"
+        onChange={onChange}
         data-testid="root"
         renderView={(value) => <span>{value}</span>}
         renderEdit={renderEdit}
@@ -2032,6 +2121,7 @@ describe('InlineEdit async save', () => {
 
   it('cancel restores the opened view after a controlled rollback', async () => {
     const request = deferred<void>();
+    const onChange = vi.fn();
 
     const renderEdit: InlineEditProps<string>['renderEdit'] = ({
       value,
@@ -2061,6 +2151,7 @@ describe('InlineEdit async save', () => {
     const { rerender } = render(
       <InlineEdit
         value="Opened"
+        onChange={onChange}
         onSave={() => request.promise}
         data-testid="root"
         renderView={(value) => <span>{value}</span>}
@@ -2075,6 +2166,7 @@ describe('InlineEdit async save', () => {
     rerender(
       <InlineEdit
         value="Rejected"
+        onChange={onChange}
         onSave={() => request.promise}
         data-testid="root"
         renderView={(value) => <span>{value}</span>}
@@ -2099,6 +2191,7 @@ describe('InlineEdit async save', () => {
     rerender(
       <InlineEdit
         value="Outside"
+        onChange={onChange}
         onSave={() => request.promise}
         data-testid="root"
         renderView={(value) => <span>{value}</span>}
@@ -2117,6 +2210,7 @@ describe('InlineEdit async save', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Rollback' }));
 
+    expect(onChange).toHaveBeenLastCalledWith('Opened');
     expect(screen.getByText('Opened')).toBeInTheDocument();
     expect(screen.queryByText('Outside')).not.toBeInTheDocument();
     expect(screen.queryByText('Rejected')).not.toBeInTheDocument();
@@ -2129,6 +2223,7 @@ describe('InlineEdit async save', () => {
 
     fireEvent.keyDown(input, { key: 'Escape' });
 
+    expect(onChange).toHaveBeenLastCalledWith('Opened');
     expect(screen.getByTestId('root')).toHaveAttribute('data-mode', 'view');
     expect(screen.getByText('Opened')).toBeInTheDocument();
     expect(screen.queryByText('Outside')).not.toBeInTheDocument();

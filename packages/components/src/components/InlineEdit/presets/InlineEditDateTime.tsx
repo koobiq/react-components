@@ -405,7 +405,15 @@ export function InlineEditDateTime({
         onChange(value: CalendarDateTime | null): void;
       }) => methodsRef.current.renderEdit(props),
     }),
-    [controlValue, emptyLabel, formatter, placeholder, stringFormatter]
+    [
+      controlValue,
+      dateValue,
+      timeValue,
+      emptyLabel,
+      formatter,
+      placeholder,
+      stringFormatter,
+    ]
   );
 
   usePresetRegistration(registration);
