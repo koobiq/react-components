@@ -3,6 +3,7 @@
 import {
   Children,
   isValidElement,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -216,6 +217,18 @@ export function InlineEditDateTime({
     time: timeValue,
   });
 
+  const rollbackPartsRef = useRef({
+    date: dateValue,
+    time: timeValue,
+  });
+
+  useLayoutEffect(() => {
+    rollbackPartsRef.current = {
+      date: partsRef.current.date,
+      time: partsRef.current.time,
+    };
+  }, []);
+
   const dateOnChange = dateProps.onChange;
   const timeOnChange = timeProps.onChange;
   const dateRestProps = { ...dateProps };
@@ -291,6 +304,19 @@ export function InlineEditDateTime({
     applyParts(opened.date, opened.time);
   };
 
+  const syncRollbackSnapshot = () => {
+    rollbackPartsRef.current = {
+      date: partsRef.current.date,
+      time: partsRef.current.time,
+    };
+  };
+
+  const restoreRollback = () => {
+    const snapshot = rollbackPartsRef.current;
+
+    applyParts(snapshot.date, snapshot.time);
+  };
+
   const handleDateChange = (nextDate: DateValue | null) => {
     applyParts(nextDate, partsRef.current.time);
   };
@@ -304,6 +330,8 @@ export function InlineEditDateTime({
     setValue: (next: CalendarDateTime | null) => void;
     onEditOpen: () => void;
     restoreOpened: () => void;
+    restoreRollback: () => void;
+    commitRollbackSnapshot: () => void;
     validateDraft: () => ReactNode;
     renderDefaultView: (displayed: CalendarDateTime | null) => ReactNode;
     renderEdit: (props: {
@@ -317,6 +345,8 @@ export function InlineEditDateTime({
     setValue: () => undefined,
     onEditOpen: () => undefined,
     restoreOpened: () => undefined,
+    restoreRollback: () => undefined,
+    commitRollbackSnapshot: () => undefined,
     validateDraft: () => null,
     renderDefaultView: () => null,
     renderEdit: () => null,
@@ -332,6 +362,8 @@ export function InlineEditDateTime({
       };
     },
     restoreOpened,
+    restoreRollback,
+    commitRollbackSnapshot: syncRollbackSnapshot,
     validateDraft: () => {
       if (getCombined() == null) {
         return stringFormatter.format('incompleteDateTime');
@@ -395,6 +427,8 @@ export function InlineEditDateTime({
         methodsRef.current.setValue(next),
       onEditOpen: () => methodsRef.current.onEditOpen(),
       restoreOpened: () => methodsRef.current.restoreOpened(),
+      restoreRollback: () => methodsRef.current.restoreRollback(),
+      commitRollbackSnapshot: () => methodsRef.current.commitRollbackSnapshot(),
       validateDraft: () => methodsRef.current.validateDraft(),
       defaultShowActions: false,
       editorKind: 'default' as const,

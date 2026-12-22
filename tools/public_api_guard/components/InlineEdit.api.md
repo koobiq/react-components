@@ -12,7 +12,7 @@ import type { AriaDialogProps } from '@koobiq/react-primitives';
 import type { AriaListBoxProps } from '@koobiq/react-primitives';
 import type { AriaSearchFieldProps } from '@koobiq/react-primitives';
 import type { AriaSelectProps } from '@koobiq/react-primitives';
-import type { ButtonBaseProps } from '@koobiq/react-primitives';
+import type { ButtonBaseProps as ButtonBaseProps_2 } from '@koobiq/react-primitives';
 import type { ButtonOptions } from '@koobiq/react-primitives';
 import type { CalendarAria } from '@koobiq/react-primitives';
 import type { CalendarDate } from '@internationalized/date';
@@ -63,30 +63,12 @@ export const InlineEdit: InlineEditComponent & {
     DateTime: typeof InlineEditDateTime;
 };
 
-// @public (undocumented)
-export function InlineEditDate<T extends DateValue = CalendarDate>(input: InlineEditDateProps<T>): null;
-
-// @public (undocumented)
-export namespace InlineEditDate {
-    var // (undocumented)
-    displayName: string;
-}
-
 // Warning: (ae-forgotten-export) The symbol "DatePickerProps" needs to be exported by the entry point index.d.ts
 //
 // @public (undocumented)
 export type InlineEditDateProps<T extends DateValue = CalendarDate> = DatePickerProps<T> & {
     placeholder?: string;
 };
-
-// @public (undocumented)
-export function InlineEditDateTime(input: InlineEditDateTimeProps): null;
-
-// @public (undocumented)
-export namespace InlineEditDateTime {
-    var // (undocumented)
-    displayName: string;
-}
 
 // @public (undocumented)
 export type InlineEditDateTimeProps = {
@@ -166,39 +148,12 @@ export const InlineEditSaveErrorHandlerContext: Context<InlineEditSaveErrorHandl
 // @public (undocumented)
 export const InlineEditSaveErrorHandlerProvider: Provider<InlineEditSaveErrorHandler | null>;
 
-// @public (undocumented)
-export function InlineEditSelect<T extends object = object, M extends SelectionMode_2 = 'single'>(input: InlineEditSelectProps<T, M>): null;
-
-// @public (undocumented)
-export namespace InlineEditSelect {
-    var // (undocumented)
-    displayName: string;
-}
-
 // Warning: (ae-forgotten-export) The symbol "SelectNextProps" needs to be exported by the entry point index.d.ts
 //
 // @public (undocumented)
 export type InlineEditSelectProps<T extends object = object, M extends SelectionMode_2 = 'single'> = Omit<SelectNextProps<T, M>, 'renderValue'> & {
     children?: ReactNode;
 };
-
-// @public (undocumented)
-export function InlineEditText(input: InlineEditTextProps): null;
-
-// @public (undocumented)
-export namespace InlineEditText {
-    var // (undocumented)
-    displayName: string;
-}
-
-// @public (undocumented)
-export function InlineEditTextarea(input: InlineEditTextareaProps): null;
-
-// @public (undocumented)
-export namespace InlineEditTextarea {
-    var // (undocumented)
-    displayName: string;
-}
 
 // Warning: (ae-forgotten-export) The symbol "TextareaProps" needs to be exported by the entry point index.d.ts
 //
@@ -212,6 +167,11 @@ export type InlineEditTextProps = InputProps;
 
 // Warnings were encountered during analysis:
 //
+// packages/components/dist/components/InlineEdit/InlineEdit.d.ts:25:5 - (ae-forgotten-export) The symbol "InlineEditText" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/InlineEdit/InlineEdit.d.ts:26:5 - (ae-forgotten-export) The symbol "InlineEditTextarea" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/InlineEdit/InlineEdit.d.ts:27:5 - (ae-forgotten-export) The symbol "InlineEditSelect" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/InlineEdit/InlineEdit.d.ts:28:5 - (ae-forgotten-export) The symbol "InlineEditDate" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/InlineEdit/InlineEdit.d.ts:29:5 - (ae-forgotten-export) The symbol "InlineEditDateTime" needs to be exported by the entry point index.d.ts
 // packages/components/dist/components/InlineEdit/types.d.ts:71:5 - (ae-forgotten-export) The symbol "TooltipPropPlacement" needs to be exported by the entry point index.d.ts
 
 // (No @packageDocumentation comment for this package)

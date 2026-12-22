@@ -16,6 +16,10 @@ export type InlineEditPresetRegistration<T = unknown> = {
   onEditOpen?: (openedValue: T) => void;
   /** Restores the exact state captured when Edit Mode opened, if setValue cannot express it. */
   restoreOpened?: () => void;
+  /** Restores the rollback baseline (initial value or last successful save). */
+  restoreRollback?: () => void;
+  /** Updates the rollback baseline after a successful save. */
+  commitRollbackSnapshot?: () => void;
   /** Extra validation before close; runs after Inline Edit `validate`. */
   validateDraft?: () => ReactNode;
   /** Whether Edit Mode renders a single- or multiple-select editor. */

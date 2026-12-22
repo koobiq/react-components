@@ -18,7 +18,15 @@ import { SelectNext } from '../SelectNext';
 import { Textarea } from '../Textarea';
 
 import { InlineEdit, InlineEditSaveErrorHandlerProvider } from './index';
-import type { InlineEditProps } from './index';
+import type { InlineEditProps, InlineEditRenderEditProps } from './index';
+
+type StringEditTestProps = Omit<
+  InlineEditProps<string>,
+  'value' | 'defaultValue' | 'children'
+> & {
+  defaultValue?: string;
+  children?: never;
+};
 
 const resizeCallbacks: ResizeObserverCallback[] = [];
 
@@ -72,12 +80,12 @@ const deferred = <T,>() => {
   return { promise, resolve, reject };
 };
 
-const renderStringEdit = (props: Partial<InlineEditProps<string>> = {}) => {
-  const defaultProps: InlineEditProps<string> = {
+const renderStringEdit = (props: Partial<StringEditTestProps> = {}) => {
+  const defaultProps = {
     defaultValue: 'Security team',
     'data-testid': 'root',
-    renderView: (value) => <span>{value}</span>,
-    renderEdit: ({ value, onChange }) => (
+    renderView: (value: string) => <span>{value}</span>,
+    renderEdit: ({ value, onChange }: InlineEditRenderEditProps<string>) => (
       <input
         aria-label="Editor"
         value={value}
@@ -106,6 +114,36 @@ describe('InlineEdit rendering', () => {
     );
 
     expect(renderWithoutInitialValue).toBeTypeOf('function');
+  });
+
+  it('disallows root value together with a preset child', () => {
+    const renderWithPresetValueConflict = () => (
+      // @ts-expect-error -- root value and preset child are mutually exclusive.
+      <InlineEdit
+        value="x"
+        renderView={(value) => value}
+        renderEdit={() => null}
+      >
+        <InlineEdit.Text aria-label="Name" />
+      </InlineEdit>
+    );
+
+    expect(renderWithPresetValueConflict).toBeTypeOf('function');
+  });
+
+  it('disallows root defaultValue together with a preset child', () => {
+    const renderWithPresetDefaultValueConflict = () => (
+      // @ts-expect-error -- root defaultValue and preset child are mutually exclusive.
+      <InlineEdit
+        defaultValue="x"
+        renderView={(value) => value}
+        renderEdit={() => null}
+      >
+        <InlineEdit.Text aria-label="Name" />
+      </InlineEdit>
+    );
+
+    expect(renderWithPresetDefaultValueConflict).toBeTypeOf('function');
   });
 
   it('renders only the view by default', () => {

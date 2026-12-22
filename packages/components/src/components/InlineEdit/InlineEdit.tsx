@@ -66,16 +66,21 @@ import type {
 import { isElementFullyVisible } from './validation';
 
 type InlineEditInitialValueProps<T> =
-  | { value: T; defaultValue?: T; children?: ReactNode }
-  | { value?: T; defaultValue: T; children?: ReactNode }
+  | { value: T; defaultValue?: T; children?: never }
+  | { value?: T; defaultValue: T; children?: never }
   | { value?: never; defaultValue?: never; children: ReactNode };
 
+type InlineEditPublicProps<T> = Omit<
+  InlineEditProps<T>,
+  'value' | 'defaultValue' | 'children'
+> &
+  InlineEditInitialValueProps<T>;
+
 type InlineEditComponent = <T>(
-  props: InlineEditProps<T> & InlineEditInitialValueProps<T>
+  props: InlineEditPublicProps<T>
 ) => ReactElement | null;
 
-type InlineEditRenderProps<T> = InlineEditProps<T> &
-  InlineEditInitialValueProps<T>;
+type InlineEditRenderProps<T> = InlineEditPublicProps<T>;
 
 type InlineEditInnerProps<T> = InlineEditRenderProps<T> & {
   preset: InlineEditPresetRegistration<T> | null;
@@ -434,6 +439,11 @@ function InlineEditRender<T>(
           if (requestId !== saveRequestIdRef.current) return;
 
           lastSavedValueRef.current = submittedValue;
+
+          if (presetActive) {
+            preset?.commitRollbackSnapshot?.();
+          }
+
           setSaveErrorContext(null);
           updateSaveStatus('idle');
           onSaved?.(submittedValue);
@@ -472,6 +482,8 @@ function InlineEditRender<T>(
       contextSaveErrorHandler,
       onSaveError,
       onSaved,
+      preset,
+      presetActive,
       scheduleSaveCallback,
       updateSaveStatus,
     ]
@@ -501,8 +513,8 @@ function InlineEditRender<T>(
     const lastSavedValue = lastSavedValueRef.current;
 
     if (presetActive) {
-      if (lastSavedValue == null && preset?.restoreOpened) {
-        preset.restoreOpened();
+      if (preset?.restoreRollback) {
+        preset.restoreRollback();
       } else {
         preset?.setValue?.(lastSavedValue);
       }
@@ -1775,6 +1787,12 @@ function InlineEditWithPreset<T>(
     null
   );
 
+  const [childrenSettled, setChildrenSettled] = useState(false);
+
+  useLayoutEffect(() => {
+    setChildrenSettled(true);
+  }, [children]);
+
   const registerPresetImpl = useCallback(
     (registration: InlineEditPresetRegistration<T>) => {
       setPreset(registration);
@@ -1798,7 +1816,7 @@ function InlineEditWithPreset<T>(
     [compareWith, registerPresetImpl]
   );
 
-  const awaitingPreset = Boolean(children) && !preset;
+  const awaitingPreset = Boolean(children) && !preset && !childrenSettled;
 
   return (
     <InlineEditPresetProvider

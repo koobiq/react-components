@@ -1,9 +1,9 @@
 export * from './InlineEdit';
 export * from './InlineEditPlaceholder';
 export * from './InlineEditSaveErrorContext';
-export * from './presets/InlineEditDate';
-export * from './presets/InlineEditDateTime';
-export * from './presets/InlineEditSelect';
-export * from './presets/InlineEditText';
-export * from './presets/InlineEditTextarea';
+export type { InlineEditDateProps } from './presets/InlineEditDate';
+export type { InlineEditDateTimeProps } from './presets/InlineEditDateTime';
+export type { InlineEditSelectProps } from './presets/InlineEditSelect';
+export type { InlineEditTextProps } from './presets/InlineEditText';
+export type { InlineEditTextareaProps } from './presets/InlineEditTextarea';
 export * from './types';

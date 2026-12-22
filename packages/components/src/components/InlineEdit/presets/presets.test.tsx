@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type ComponentType, type ReactNode } from 'react';
 
 import { CalendarDate, CalendarDateTime, Time } from '@internationalized/date';
 import { InternationalizedDateAdapter } from '@koobiq/internationalized-date-adapter';
@@ -18,6 +18,7 @@ import { Provider } from '../../Provider';
 import { SelectNext } from '../../SelectNext';
 import { TimePicker } from '../../TimePicker';
 import { InlineEdit } from '../index';
+import type { InlineEditProps } from '../types';
 
 const renderWithProvider = (ui: ReactNode, locale = 'en-US') =>
   render(<Provider locale={locale}>{ui}</Provider>);
@@ -142,6 +143,34 @@ describe('InlineEdit presets', () => {
       );
 
       expect(screen.getByText('SPAIN')).toBeInTheDocument();
+    });
+
+    it('renders custom view when empty fragment children do not register a preset', () => {
+      type EmptyFragmentPrimitiveProps = InlineEditProps<string> & {
+        defaultValue: string;
+        children: ReactNode;
+      };
+
+      const RelaxedInlineEdit =
+        InlineEdit as ComponentType<EmptyFragmentPrimitiveProps>;
+
+      const props: EmptyFragmentPrimitiveProps = {
+        label: 'Country',
+        defaultValue: 'Spain',
+        renderView: (value) => <span>Custom {String(value)}</span>,
+        renderEdit: ({ value, onChange }) => (
+          <input
+            aria-label="Country"
+            value={String(value)}
+            onChange={(event) => onChange(event.target.value)}
+          />
+        ),
+        children: <></>,
+      };
+
+      renderWithProvider(<RelaxedInlineEdit {...props} />);
+
+      expect(screen.getByText('Custom Spain')).toBeInTheDocument();
     });
 
     it('saves uncontrolled text edits', async () => {
@@ -948,6 +977,91 @@ describe('InlineEdit presets', () => {
       });
 
       expect(timeHour).toHaveAttribute('data-placeholder', 'true');
+    });
+
+    it('rollback restores the initial empty state after cancel on a reopened failed save', async () => {
+      const onSave = vi.fn().mockRejectedValue(new Error('Rejected'));
+
+      renderWithProvider(
+        <>
+          <button type="button">Outside</button>
+          <InlineEdit
+            label="When"
+            data-testid="root"
+            onSave={onSave}
+            renderSaveError={({ rollback }) => (
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  rollback();
+                }}
+              >
+                Rollback
+              </button>
+            )}
+          >
+            <InlineEdit.DateTime>
+              <DatePicker aria-label="Date" label="Date" />
+              <TimePicker aria-label="Time" label="Time" />
+            </InlineEdit.DateTime>
+          </InlineEdit>
+        </>
+      );
+
+      await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+
+      const month = await screen.findByRole('spinbutton', {
+        name: /month, Date/,
+      });
+
+      const day = screen.getByRole('spinbutton', { name: /day, Date/ });
+      const year = screen.getByRole('spinbutton', { name: /year, Date/ });
+      const hour = screen.getByRole('spinbutton', { name: /hour, Time/i });
+      const minute = screen.getByRole('spinbutton', { name: /minute, Time/i });
+
+      await userEvent.clear(month);
+      await userEvent.type(month, '3');
+      await userEvent.clear(day);
+      await userEvent.type(day, '7');
+      await userEvent.clear(year);
+      await userEvent.type(year, '2015');
+      await userEvent.clear(hour);
+      await userEvent.type(hour, '9');
+      await userEvent.clear(minute);
+      await userEvent.type(minute, '30');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Outside' }));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('root')).toHaveAttribute(
+          'data-save-status',
+          'error'
+        );
+      });
+
+      await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+      await userEvent.keyboard('{Escape}');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Rollback' }));
+
+      await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+
+      const monthAfterRollback = await screen.findByRole('spinbutton', {
+        name: /month, Date/,
+      });
+
+      const timeHour = screen.getByRole('spinbutton', {
+        name: /hour, Time/i,
+      });
+
+      const timeMinute = screen.getByRole('spinbutton', {
+        name: /minute, Time/i,
+      });
+
+      expect(monthAfterRollback).toHaveAttribute('data-placeholder', 'true');
+      expect(timeHour).toHaveAttribute('data-placeholder', 'true');
+      expect(timeMinute).toHaveAttribute('data-placeholder', 'true');
     });
 
     it('rollback restores opened parts after a rejected partial completion', async () => {
