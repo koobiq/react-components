@@ -35,10 +35,6 @@ export type InlineEditProps<T> = Omit<
   ComponentPropsWithRef<'div'>,
   'children' | 'defaultValue' | 'onChange'
 > & {
-  /** Controlled value. */
-  value?: T;
-  /** Initial uncontrolled value. */
-  defaultValue?: T;
   /** Called when the editor changes or cancel restores the snapshot. */
   onChange?: (value: T) => void;
   /** Controlled mode. */
@@ -62,8 +58,6 @@ export type InlineEditProps<T> = Omit<
   renderView?: (value: T) => ReactNode;
   /** Renders the editor inside the edit overlay. */
   renderEdit?: (props: InlineEditRenderEditProps<T>) => ReactNode;
-  /** Preset compound parts that register View Mode and Edit Mode. */
-  children?: ReactNode;
   /**
    * Prevents user interaction from opening the editor.
    * @default false
@@ -96,4 +90,27 @@ export type InlineEditProps<T> = Omit<
   onCanceled?: () => void;
   /** Unique identifier for testing purposes. */
   'data-testid'?: string | number;
-};
+} & (
+    | {
+        /** Controlled value. */
+        value: T;
+        /** Initial uncontrolled value. */
+        defaultValue?: T;
+        /** Preset compound parts that register View Mode and Edit Mode. */
+        children?: never;
+      }
+    | {
+        /** Controlled value. */
+        value?: T;
+        /** Initial uncontrolled value. */
+        defaultValue: T;
+        /** Preset compound parts that register View Mode and Edit Mode. */
+        children?: never;
+      }
+    | {
+        value?: never;
+        defaultValue?: never;
+        /** Preset compound parts that register View Mode and Edit Mode. */
+        children: ReactNode;
+      }
+  );

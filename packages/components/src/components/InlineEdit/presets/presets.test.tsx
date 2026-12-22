@@ -154,11 +154,17 @@ describe('InlineEdit presets', () => {
       const RelaxedInlineEdit =
         InlineEdit as ComponentType<EmptyFragmentPrimitiveProps>;
 
-      const props: EmptyFragmentPrimitiveProps = {
+      const props = {
         label: 'Country',
         defaultValue: 'Spain',
-        renderView: (value) => <span>Custom {String(value)}</span>,
-        renderEdit: ({ value, onChange }) => (
+        renderView: (value: string) => <span>Custom {String(value)}</span>,
+        renderEdit: ({
+          value,
+          onChange,
+        }: {
+          value: string;
+          onChange(value: string): void;
+        }) => (
           <input
             aria-label="Country"
             value={String(value)}
@@ -166,7 +172,7 @@ describe('InlineEdit presets', () => {
           />
         ),
         children: <></>,
-      };
+      } as unknown as EmptyFragmentPrimitiveProps;
 
       renderWithProvider(<RelaxedInlineEdit {...props} />);
 
@@ -1223,6 +1229,225 @@ describe('InlineEdit presets', () => {
       expect(screen.getByTestId('root')).toHaveAttribute('data-mode', 'view');
       expect(screen.getByText(/09:30/)).toBeInTheDocument();
       expect(screen.queryByText(/09:35/)).not.toBeInTheDocument();
+    });
+
+    it('rollback restores controlled parts loaded after mount while idle', async () => {
+      const onSave = vi.fn().mockRejectedValue(new Error('Rejected'));
+      const complete = new CalendarDateTime(2026, 3, 7, 9, 30);
+
+      const Controlled = ({ loaded }: { loaded: boolean }) => (
+        <>
+          <button type="button">Outside</button>
+          <InlineEdit
+            label="When"
+            data-testid="root"
+            onSave={onSave}
+            renderSaveError={({ rollback }) => (
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  rollback();
+                }}
+              >
+                Rollback
+              </button>
+            )}
+          >
+            <InlineEdit.DateTime>
+              <DatePicker
+                aria-label="Date"
+                label="Date"
+                value={loaded ? complete : null}
+                onChange={() => undefined}
+              />
+              <TimePicker
+                aria-label="Time"
+                label="Time"
+                value={loaded ? new Time(9, 30) : null}
+                onChange={() => undefined}
+              />
+            </InlineEdit.DateTime>
+          </InlineEdit>
+        </>
+      );
+
+      const { rerender } = renderWithProvider(<Controlled loaded={false} />);
+
+      rerender(
+        <Provider locale="en-US">
+          <Controlled loaded />
+        </Provider>
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText(/March\s+7,\s+09:30/)).toBeInTheDocument();
+      });
+
+      await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+
+      const minute = await screen.findByRole('spinbutton', {
+        name: /minute, Time/i,
+      });
+
+      await userEvent.click(minute);
+      await userEvent.clear(minute);
+      await userEvent.type(minute, '35');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Outside' }));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('root')).toHaveAttribute(
+          'data-save-status',
+          'error'
+        );
+      });
+
+      await userEvent.click(screen.getByRole('button', { name: 'Rollback' }));
+
+      await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+
+      const month = await screen.findByRole('spinbutton', {
+        name: /month, Date/,
+      });
+
+      const timeHour = screen.getByRole('spinbutton', { name: /hour, Time/i });
+
+      const timeMinute = screen.getByRole('spinbutton', {
+        name: /minute, Time/i,
+      });
+
+      expect(month).not.toHaveAttribute('data-placeholder', 'true');
+      expect(timeHour).not.toHaveAttribute('data-placeholder', 'true');
+      expect(timeMinute).toHaveTextContent('30');
+    });
+
+    it('rollback after retry uses the submitted value snapshot, not live picker drafts', async () => {
+      const complete = new CalendarDateTime(2026, 3, 7, 9, 30);
+      let rejectSave = true;
+
+      const onSave = vi.fn(() =>
+        rejectSave ? Promise.reject(new Error('Rejected')) : Promise.resolve()
+      );
+
+      renderWithProvider(
+        <>
+          <button type="button">Outside</button>
+          <InlineEdit
+            label="When"
+            data-testid="root"
+            compareWith={() => false}
+            onSave={onSave}
+            renderSaveError={({ retrySave, rollback }) => (
+              <>
+                <button type="button" onClick={retrySave}>
+                  Retry
+                </button>
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    rollback();
+                  }}
+                >
+                  Rollback
+                </button>
+              </>
+            )}
+          >
+            <InlineEdit.DateTime>
+              <DatePicker
+                aria-label="Date"
+                label="Date"
+                value={complete}
+                onChange={() => undefined}
+              />
+              <TimePicker
+                aria-label="Time"
+                label="Time"
+                value={new Time(complete.hour, complete.minute)}
+                onChange={() => undefined}
+              />
+            </InlineEdit.DateTime>
+          </InlineEdit>
+        </>
+      );
+
+      await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Outside' }));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('root')).toHaveAttribute(
+          'data-save-status',
+          'error'
+        );
+      });
+
+      await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+
+      const minute = await screen.findByRole('spinbutton', {
+        name: /minute, Time/i,
+      });
+
+      const hour = screen.getByRole('spinbutton', { name: /hour, Time/i });
+
+      await userEvent.click(hour);
+      await userEvent.clear(hour);
+      await userEvent.type(hour, '10');
+      await userEvent.click(minute);
+      await userEvent.clear(minute);
+      await userEvent.type(minute, '45');
+
+      rejectSave = false;
+      await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('root')).toHaveAttribute(
+          'data-save-status',
+          'idle'
+        );
+      });
+
+      await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+
+      const hourAfterRetry = await screen.findByRole('spinbutton', {
+        name: /hour, Time/i,
+      });
+
+      const minuteAfterRetry = screen.getByRole('spinbutton', {
+        name: /minute, Time/i,
+      });
+
+      await userEvent.click(hourAfterRetry);
+      await userEvent.clear(hourAfterRetry);
+      await userEvent.type(hourAfterRetry, '11');
+      await userEvent.click(minuteAfterRetry);
+      await userEvent.clear(minuteAfterRetry);
+      await userEvent.type(minuteAfterRetry, '0');
+
+      rejectSave = true;
+      await userEvent.click(screen.getByRole('button', { name: 'Outside' }));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('root')).toHaveAttribute(
+          'data-save-status',
+          'error'
+        );
+      });
+
+      await userEvent.click(screen.getByRole('button', { name: 'Rollback' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+
+      const reopenedHour = await screen.findByRole('spinbutton', {
+        name: /hour, Time/i,
+      });
+
+      const reopenedMinute = screen.getByRole('spinbutton', {
+        name: /minute, Time/i,
+      });
+
+      expect(reopenedHour).toHaveTextContent('9');
+      expect(reopenedMinute).toHaveTextContent('30');
     });
   });
 });

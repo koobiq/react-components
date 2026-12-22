@@ -3,7 +3,6 @@
 import {
   Children,
   isValidElement,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -222,13 +221,6 @@ export function InlineEditDateTime({
     time: timeValue,
   });
 
-  useLayoutEffect(() => {
-    rollbackPartsRef.current = {
-      date: partsRef.current.date,
-      time: partsRef.current.time,
-    };
-  }, []);
-
   const dateOnChange = dateProps.onChange;
   const timeOnChange = timeProps.onChange;
   const dateRestProps = { ...dateProps };
@@ -304,11 +296,38 @@ export function InlineEditDateTime({
     applyParts(opened.date, opened.time);
   };
 
-  const syncRollbackSnapshot = () => {
+  const partsForDateTime = (next: CalendarDateTime | null) => {
+    if (next == null) {
+      return { date: null as DateValue | null, time: null as Time | null };
+    }
+
+    const nextDay = new CalendarDate(next.year, next.month, next.day);
+
+    const nextTime = new Time(
+      next.hour,
+      next.minute,
+      next.second,
+      next.millisecond
+    );
+
+    const prev = partsRef.current;
+
+    const nextDateValue = sameDatePart(prev.date, nextDay)
+      ? prev.date
+      : toDatePickerValue(prev.date, nextDay);
+
+    return { date: nextDateValue, time: nextTime };
+  };
+
+  const refreshRollbackSnapshot = () => {
     rollbackPartsRef.current = {
       date: partsRef.current.date,
       time: partsRef.current.time,
     };
+  };
+
+  const commitRollbackSnapshot = (submitted: CalendarDateTime | null) => {
+    rollbackPartsRef.current = partsForDateTime(submitted);
   };
 
   const restoreRollback = () => {
@@ -331,7 +350,8 @@ export function InlineEditDateTime({
     onEditOpen: () => void;
     restoreOpened: () => void;
     restoreRollback: () => void;
-    commitRollbackSnapshot: () => void;
+    refreshRollbackSnapshot: () => void;
+    commitRollbackSnapshot: (submitted: CalendarDateTime | null) => void;
     validateDraft: () => ReactNode;
     renderDefaultView: (displayed: CalendarDateTime | null) => ReactNode;
     renderEdit: (props: {
@@ -346,6 +366,7 @@ export function InlineEditDateTime({
     onEditOpen: () => undefined,
     restoreOpened: () => undefined,
     restoreRollback: () => undefined,
+    refreshRollbackSnapshot: () => undefined,
     commitRollbackSnapshot: () => undefined,
     validateDraft: () => null,
     renderDefaultView: () => null,
@@ -363,7 +384,8 @@ export function InlineEditDateTime({
     },
     restoreOpened,
     restoreRollback,
-    commitRollbackSnapshot: syncRollbackSnapshot,
+    refreshRollbackSnapshot,
+    commitRollbackSnapshot,
     validateDraft: () => {
       if (getCombined() == null) {
         return stringFormatter.format('incompleteDateTime');
@@ -428,7 +450,10 @@ export function InlineEditDateTime({
       onEditOpen: () => methodsRef.current.onEditOpen(),
       restoreOpened: () => methodsRef.current.restoreOpened(),
       restoreRollback: () => methodsRef.current.restoreRollback(),
-      commitRollbackSnapshot: () => methodsRef.current.commitRollbackSnapshot(),
+      refreshRollbackSnapshot: () =>
+        methodsRef.current.refreshRollbackSnapshot(),
+      commitRollbackSnapshot: (submitted: CalendarDateTime | null) =>
+        methodsRef.current.commitRollbackSnapshot(submitted),
       validateDraft: () => methodsRef.current.validateDraft(),
       defaultShowActions: false,
       editorKind: 'default' as const,

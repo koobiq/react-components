@@ -20,11 +20,7 @@ import { Textarea } from '../Textarea';
 import { InlineEdit, InlineEditSaveErrorHandlerProvider } from './index';
 import type { InlineEditProps, InlineEditRenderEditProps } from './index';
 
-type StringEditTestProps = Omit<
-  InlineEditProps<string>,
-  'value' | 'defaultValue' | 'children'
-> & {
-  defaultValue?: string;
+type StringEditTestProps = Omit<InlineEditProps<string>, 'children'> & {
   children?: never;
 };
 
@@ -144,6 +140,20 @@ describe('InlineEdit rendering', () => {
     );
 
     expect(renderWithPresetDefaultValueConflict).toBeTypeOf('function');
+  });
+
+  it('allows spreading defaultValue wrapper props without children', () => {
+    const renderSpread = () => {
+      const props: InlineEditProps<string> & { defaultValue: string } = {
+        defaultValue: 'Spain',
+        renderView: (value) => value,
+        renderEdit: () => null,
+      };
+
+      return <InlineEdit {...props} />;
+    };
+
+    expect(renderSpread).toBeTypeOf('function');
   });
 
   it('renders only the view by default', () => {

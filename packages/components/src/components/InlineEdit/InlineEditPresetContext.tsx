@@ -19,7 +19,9 @@ export type InlineEditPresetRegistration<T = unknown> = {
   /** Restores the rollback baseline (initial value or last successful save). */
   restoreRollback?: () => void;
   /** Updates the rollback baseline after a successful save. */
-  commitRollbackSnapshot?: () => void;
+  commitRollbackSnapshot?: (submittedValue: T) => void;
+  /** Syncs the rollback baseline from the current control value while idle in View Mode. */
+  refreshRollbackSnapshot?: () => void;
   /** Extra validation before close; runs after Inline Edit `validate`. */
   validateDraft?: () => ReactNode;
   /** Whether Edit Mode renders a single- or multiple-select editor. */

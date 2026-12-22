@@ -65,22 +65,11 @@ import type {
 } from './types';
 import { isElementFullyVisible } from './validation';
 
-type InlineEditInitialValueProps<T> =
-  | { value: T; defaultValue?: T; children?: never }
-  | { value?: T; defaultValue: T; children?: never }
-  | { value?: never; defaultValue?: never; children: ReactNode };
-
-type InlineEditPublicProps<T> = Omit<
-  InlineEditProps<T>,
-  'value' | 'defaultValue' | 'children'
-> &
-  InlineEditInitialValueProps<T>;
-
 type InlineEditComponent = <T>(
-  props: InlineEditPublicProps<T>
+  props: InlineEditProps<T>
 ) => ReactElement | null;
 
-type InlineEditRenderProps<T> = InlineEditPublicProps<T>;
+type InlineEditRenderProps<T> = InlineEditProps<T>;
 
 type InlineEditInnerProps<T> = InlineEditRenderProps<T> & {
   preset: InlineEditPresetRegistration<T> | null;
@@ -211,9 +200,21 @@ function InlineEditRender<T>(
     }
 
     if (mode === 'view') {
+      if (saveStatus === 'idle' && !rollbackGateRef.current) {
+        const idleValue = presetActive ? preset!.controlValue : value;
+
+        if (
+          !rollbackSnapshotLockRef.current ||
+          compareWith(idleValue as T, lastSavedValueRef.current)
+        ) {
+          preset?.refreshRollbackSnapshot?.();
+          rollbackSnapshotLockRef.current = false;
+        }
+      }
+
       setDisplayedValue(presetActive ? preset!.controlValue : value);
     }
-  }, [mode, preset, presetActive, saveStatus, value]);
+  }, [compareWith, mode, preset, presetActive, saveStatus, value]);
 
   const [saveErrorContext, setSaveErrorContext] =
     useState<InlineEditSaveErrorContextType | null>(null);
@@ -249,6 +250,7 @@ function InlineEditRender<T>(
   const saveTimersRef = useRef(new Set<ReturnType<typeof setTimeout>>());
   const lastSavedValueRef = useRef(initialPresetValue);
   const submittedValueRef = useRef(initialPresetValue);
+  const rollbackSnapshotLockRef = useRef(false);
 
   const saveActionsRef = useRef<{
     retrySave(): void;
@@ -441,7 +443,8 @@ function InlineEditRender<T>(
           lastSavedValueRef.current = submittedValue;
 
           if (presetActive) {
-            preset?.commitRollbackSnapshot?.();
+            preset?.commitRollbackSnapshot?.(submittedValue);
+            rollbackSnapshotLockRef.current = true;
           }
 
           setSaveErrorContext(null);

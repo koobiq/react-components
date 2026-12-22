@@ -90,8 +90,6 @@ export const inlineEditPropMode: readonly ["view", "edit"];
 
 // @public (undocumented)
 export type InlineEditProps<T> = Omit<ComponentPropsWithRef<'div'>, 'children' | 'defaultValue' | 'onChange'> & {
-    value?: T;
-    defaultValue?: T;
     onChange?: (value: T) => void;
     mode?: InlineEditPropMode;
     defaultMode?: InlineEditPropMode;
@@ -102,7 +100,6 @@ export type InlineEditProps<T> = Omit<ComponentPropsWithRef<'div'>, 'children' |
     interactiveSelectors?: string[];
     renderView?: (value: T) => ReactNode;
     renderEdit?: (props: InlineEditRenderEditProps<T>) => ReactNode;
-    children?: ReactNode;
     isDisabled?: boolean;
     editModeWidth?: number;
     showActions?: boolean;
@@ -116,7 +113,19 @@ export type InlineEditProps<T> = Omit<ComponentPropsWithRef<'div'>, 'children' |
     onSaved?: (value: T) => void;
     onCanceled?: () => void;
     'data-testid'?: string | number;
-};
+} & ({
+    value: T;
+    defaultValue?: T;
+    children?: never;
+} | {
+    value?: T;
+    defaultValue: T;
+    children?: never;
+} | {
+    value?: never;
+    defaultValue?: never;
+    children: ReactNode;
+});
 
 // @public (undocumented)
 export type InlineEditPropSaveStatus = 'idle' | 'pending' | 'progress' | 'error';
@@ -167,12 +176,12 @@ export type InlineEditTextProps = InputProps;
 
 // Warnings were encountered during analysis:
 //
-// packages/components/dist/components/InlineEdit/InlineEdit.d.ts:25:5 - (ae-forgotten-export) The symbol "InlineEditText" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/InlineEdit/InlineEdit.d.ts:26:5 - (ae-forgotten-export) The symbol "InlineEditTextarea" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/InlineEdit/InlineEdit.d.ts:27:5 - (ae-forgotten-export) The symbol "InlineEditSelect" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/InlineEdit/InlineEdit.d.ts:28:5 - (ae-forgotten-export) The symbol "InlineEditDate" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/InlineEdit/InlineEdit.d.ts:29:5 - (ae-forgotten-export) The symbol "InlineEditDateTime" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/InlineEdit/types.d.ts:71:5 - (ae-forgotten-export) The symbol "TooltipPropPlacement" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/InlineEdit/InlineEdit.d.ts:11:5 - (ae-forgotten-export) The symbol "InlineEditText" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/InlineEdit/InlineEdit.d.ts:12:5 - (ae-forgotten-export) The symbol "InlineEditTextarea" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/InlineEdit/InlineEdit.d.ts:13:5 - (ae-forgotten-export) The symbol "InlineEditSelect" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/InlineEdit/InlineEdit.d.ts:14:5 - (ae-forgotten-export) The symbol "InlineEditDate" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/InlineEdit/InlineEdit.d.ts:15:5 - (ae-forgotten-export) The symbol "InlineEditDateTime" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/InlineEdit/types.d.ts:65:5 - (ae-forgotten-export) The symbol "TooltipPropPlacement" needs to be exported by the entry point index.d.ts
 
 // (No @packageDocumentation comment for this package)
 
