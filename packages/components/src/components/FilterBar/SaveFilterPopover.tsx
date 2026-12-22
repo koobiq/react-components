@@ -34,7 +34,6 @@ export const SaveFilterPopover = ({
 
   const inputRef = useRef<HTMLInputElement>(null);
   const saveButtonRef = useRef<HTMLButtonElement>(null);
-  const wasSavingRef = useRef(false);
 
   const title =
     draft?.mode === 'newName'
@@ -45,16 +44,15 @@ export const SaveFilterPopover = ({
     if (!isOpen) return;
 
     inputRef.current?.focus();
-    wasSavingRef.current = false;
   }, [isOpen]);
 
+  // Focus Save when a failure lands, including a synchronous failure reported
+  // during submit where `isSaving` never renders as true.
   useIsomorphicEffect(() => {
-    if (wasSavingRef.current && !isSaving && isOpen) {
+    if (isOpen && error) {
       saveButtonRef.current?.focus();
     }
-
-    wasSavingRef.current = isSaving;
-  }, [isSaving, isOpen]);
+  }, [error, isOpen]);
 
   const isInvalid = Boolean(error?.nameAlreadyExists || save.isNameInvalid);
 

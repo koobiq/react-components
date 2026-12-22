@@ -52,6 +52,7 @@ import type { SelectAllState } from './multiSelection';
 import { OptionMark } from './OptionMark';
 import { OptionText } from './OptionText';
 import {
+  areKeySetsEqual,
   compareOptions,
   filterFlatOptions,
   getDisplayValues,
@@ -488,7 +489,7 @@ export const FlatSelectPipe = (props: FilterBarPipeRendererProps) => {
   }
 
   const lastCommittedRef = useRef<unknown>(pipe.value);
-  const lastInputsRef = useRef({ entries, compareWith });
+  const lastInputsRef = useRef({ entries, compareWith, lockedKeys });
   const wasOpenRef = useRef(false);
   const listRef = useRef<HTMLUListElement>(null);
   const { ref: sizeRef, width } = useElementSize<HTMLElement>();
@@ -501,10 +502,12 @@ export const FlatSelectPipe = (props: FilterBarPipeRendererProps) => {
     const inputs = lastInputsRef.current;
 
     const optionsChanged =
-      inputs.entries !== entries || inputs.compareWith !== compareWith;
+      inputs.entries !== entries ||
+      inputs.compareWith !== compareWith ||
+      !areKeySetsEqual(inputs.lockedKeys, lockedKeys);
 
     wasOpenRef.current = isOpen;
-    lastInputsRef.current = { entries, compareWith };
+    lastInputsRef.current = { entries, compareWith, lockedKeys };
 
     if (justOpened) {
       setQuery('');
@@ -564,8 +567,11 @@ export const FlatSelectPipe = (props: FilterBarPipeRendererProps) => {
   const noOptions = options.length === 0;
 
   const filteredOptions = useMemo(
-    () => filterFlatOptions(options, query, !renderOption),
-    [options, query, renderOption]
+    () =>
+      filterFlatOptions(options, query, !renderOption, (option) =>
+        resolveOptionName(option, pipe, nameResolver)
+      ),
+    [options, query, renderOption, pipe, nameResolver]
   );
 
   const tokens = useMemo(() => tokenizeSearchQuery(query), [query]);

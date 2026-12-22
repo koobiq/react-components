@@ -131,7 +131,11 @@ export const indexTree = (nodes: readonly FilterBarTreeNode[]): TreeIndex => {
     const descendants: Key[] = [];
 
     for (const child of node.children ?? []) {
-      descendants.push(visit(child, key, level + 1));
+      const childKey = visit(child, key, level + 1);
+
+      // Index the complete subtree, not only the direct children, so branch
+      // cascades and locked subtrees cover collapsed nested nodes.
+      descendants.push(childKey, ...(descendantKeysByKey.get(childKey) ?? []));
     }
 
     descendantKeysByKey.set(key, descendants);
@@ -317,8 +321,8 @@ const EMPTY_TALLY: BranchTally = {
 
 /**
  * Number shown on the `multi-tree-select` trigger (distinct from the select-all
- * leaf counter). With no `mode`, every selected node counts. `'leaves'` counts
- * selected unlocked leaves. `'branches'` counts a fully selected branch as one,
+ * leaf counter). With no `mode`, every selected node outside `locked` counts.
+ * `'leaves'` counts selected unlocked leaves. `'branches'` counts a fully selected branch as one,
  * a selected branch without selected leaves as one, and otherwise its selected
  * leaves and fully selected nested branches. Locked nodes never count; an
  * empty branch (`children: []`) counts as nothing.
@@ -425,7 +429,13 @@ export const getTreeTriggerCount = (
     );
   }
 
-  return selected.size;
+  let count = 0;
+
+  for (const key of selected) {
+    if (!locked.has(key)) count += 1;
+  }
+
+  return count;
 };
 
 /**

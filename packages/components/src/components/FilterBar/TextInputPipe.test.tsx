@@ -282,6 +282,45 @@ describe('Text and input pipes', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it('cancels a pending commit when the filter is disabled and re-enabled mid-debounce', async () => {
+    vi.useFakeTimers();
+    const user = setupFakeTimerUser();
+    const pipe = createPipe();
+    const onChangePipe = vi.fn();
+
+    const Controlled = () => {
+      const [disabled, setDisabled] = useState(false);
+
+      return (
+        <>
+          <FilterBar
+            filter={createFilter([pipe], { disabled })}
+            onChangePipe={onChangePipe}
+          />
+          <Button onPress={() => setDisabled((value) => !value)}>
+            Toggle disabled
+          </Button>
+        </>
+      );
+    };
+
+    renderBar(<Controlled />);
+
+    await user.click(screen.getByRole('textbox', { name: 'Search' }));
+    await user.keyboard('abc');
+
+    await user.click(screen.getByRole('button', { name: 'Toggle disabled' }));
+    advance(DEBOUNCE);
+
+    expect(onChangePipe).not.toHaveBeenCalled();
+
+    // Re-enabling before the original deadline must not flush the stale edit.
+    await user.click(screen.getByRole('button', { name: 'Toggle disabled' }));
+    advance(DEBOUNCE);
+
+    expect(onChangePipe).not.toHaveBeenCalled();
+  });
+
   it('normalizes blank text to null and skips unchanged values', async () => {
     vi.useFakeTimers();
     const user = setupFakeTimerUser();

@@ -80,11 +80,19 @@ export const tokenizeSearchQuery = (query: string): string[] => {
   return tokens;
 };
 
-/** Keeps options in which every query word occurs in the name or, when enabled, the caption. */
+/** Value (not identity) equality of two key sets. */
+export const areKeySetsEqual = (
+  a: ReadonlySet<string | number>,
+  b: ReadonlySet<string | number>
+): boolean => a.size === b.size && [...a].every((key) => b.has(key));
+
+/** Keeps options in which every query word occurs in the resolved name or, when enabled, the caption. */
 export const filterFlatOptions = (
   options: readonly FilterBarSelectOption[],
   query: string,
-  searchCaption: boolean
+  searchCaption: boolean,
+  resolveName: (option: FilterBarSelectOption) => string = (option) =>
+    option.name
 ): FilterBarSelectOption[] => {
   const tokens = tokenizeSearchQuery(query)
     .map(normalizeSearchValue)
@@ -93,7 +101,7 @@ export const filterFlatOptions = (
   if (!tokens.length) return [...options];
 
   return options.filter((option) => {
-    const name = normalizeSearchValue(option.name);
+    const name = normalizeSearchValue(resolveName(option));
 
     const caption =
       searchCaption && option.caption

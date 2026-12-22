@@ -37,6 +37,7 @@ const templateOnlyKeys = new Set([
   'values',
   'renderOption',
   'getOptionText',
+  'compareWith',
   'selectionCount',
 ]);
 

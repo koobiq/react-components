@@ -374,7 +374,15 @@ describe('FilterBar controls', () => {
 
     expect(liveRegion).toBeEmptyDOMElement();
 
+    const pendingBeforeUnmount = vi.getTimerCount();
+
+    expect(pendingBeforeUnmount).toBeGreaterThan(0);
+
     unmount();
+
+    // The announcement timer itself is cancelled by unmount; unrelated timers
+    // owned by other components may still be pending.
+    expect(vi.getTimerCount()).toBeLessThan(pendingBeforeUnmount);
 
     act(() => {
       vi.runAllTimers();

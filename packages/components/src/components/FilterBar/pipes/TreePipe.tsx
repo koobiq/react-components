@@ -869,7 +869,17 @@ export const TreePipe = (props: FilterBarPipeRendererProps) => {
 
       const removed = [...selection.keys].find((key) => !next.has(key));
 
-      if (removed !== undefined) handleSelectKey(removed);
+      if (removed !== undefined) {
+        handleSelectKey(removed);
+
+        return;
+      }
+
+      // Real keys are unchanged: pressing the checked select-all row drops
+      // only the synthetic key, which still means "toggle everything off".
+      if (treeSelectedKeys.has(SELECT_ALL_KEY)) {
+        handleToggleAll();
+      }
     },
     [treeSelectedKeys, selection.keys, handleSelectKey, handleToggleAll]
   );

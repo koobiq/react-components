@@ -89,7 +89,13 @@ export const compareRgba = (angular, react, width, height, reviewed = []) => {
     const region = regionCounts[regionIndex];
 
     for (let y = region.y; y < region.y + region.height; y += 1) {
-      mask.fill(1, y * width + region.x, y * width + region.x + region.width);
+      // Store the 1-based region index so membership counts hit the actual
+      // region; the union of all regions still marks reviewed pixels.
+      mask.fill(
+        regionIndex + 1,
+        y * width + region.x,
+        y * width + region.x + region.width
+      );
     }
   }
 
@@ -366,7 +372,12 @@ const runCli = async () => {
   };
 
   const angularContext = await browser.newContext(contextOptions);
-  const reactContext = await browser.newContext(contextOptions);
+
+  const reactContext = await browser.newContext({
+    ...contextOptions,
+    baseURL: reactOrigin,
+  });
+
   const angularPage = await angularContext.newPage();
   const reactPage = await reactContext.newPage();
 

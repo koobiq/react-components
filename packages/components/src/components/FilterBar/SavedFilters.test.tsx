@@ -398,6 +398,51 @@ describe('SavedFilters', () => {
     });
   });
 
+  it('activates the focused saved filter with Enter', async () => {
+    const user = userEvent.setup();
+
+    const saved = createFilter({ name: 'Alpha' });
+    const beta = createFilter({ name: 'Beta' });
+    const onSelectFilter = vi.fn();
+
+    renderBar(
+      <FilterBar
+        defaultFilter={saved}
+        filters={{ items: [saved, beta], onSelectFilter }}
+      />
+    );
+
+    await openPicker(user, 'Alpha');
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    await user.keyboard('{Enter}');
+
+    expect(onSelectFilter).toHaveBeenCalledWith(beta);
+  });
+
+  it('save-as-new stays editable when no onSave handler exists', async () => {
+    const user = userEvent.setup();
+
+    renderBar(
+      <FilterBar defaultFilter={createFilter()} filters={{ items: [] }} />
+    );
+
+    await openPicker(user, 'Alpha');
+    await user.click(screen.getByRole('option', { name: 'Save as new' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'New filter' });
+
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    // Without a handler the dialog must not enter the endless pending state.
+    expect(within(dialog).getByRole('textbox')).not.toBeDisabled();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    );
+  });
+
   it('untouched empty save emits but edited empty does not, and newName keeps flags without committing', async () => {
     const user = userEvent.setup();
     const empty = createFilter({ name: '', saved: false, changed: false });
@@ -424,7 +469,7 @@ describe('SavedFilters', () => {
     await openPicker(user);
     await user.click(screen.getByRole('option', { name: 'Save as new' }));
 
-    const dialog = screen.getByRole('dialog', { name: 'New filter' });
+    const dialog = await screen.findByRole('dialog', { name: 'New filter' });
 
     const emptyInput = within(dialog).getByRole('textbox', {
       name: 'New filter',

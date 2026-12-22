@@ -52,8 +52,10 @@ const INTERVAL_UNITS = [
 const toEndpoint = (
   value: ZonedDateTime,
   mode: DatePeriodMode
-): CalendarDate | ReturnType<typeof toCalendarDateTime> =>
-  mode === 'date' ? toCalendarDate(value) : toCalendarDateTime(value);
+): CalendarDate | ZonedDateTime =>
+  // `datetime` keeps the zoned endpoint so an unedited ambiguous local time
+  // serializes with its original offset instead of a re-resolved one.
+  mode === 'date' ? toCalendarDate(value) : value;
 
 const parseInZone = (
   value: string | Date | DateValue | null | undefined,
@@ -73,7 +75,9 @@ const parseInZone = (
         return parseAbsolute(value, timeZone);
       } catch {
         try {
-          return parseZonedDateTime(value);
+          // An absolute string carries its own zone: convert it like the
+          // DateValue branch so bounds use the requested local day.
+          return toTimeZone(parseZonedDateTime(value), timeZone);
         } catch {
           return toZoned(parseDateTime(value), timeZone);
         }
@@ -191,14 +195,6 @@ const addInterval = (
   timeZone: string
 ): DateValue => toEndpoint(toZoned(endpoint, timeZone).add(interval), mode);
 
-const subtractInterval = (
-  endpoint: DateValue,
-  interval: DateTimeDuration,
-  mode: DatePeriodMode,
-  timeZone: string
-): DateValue =>
-  toEndpoint(toZoned(endpoint, timeZone).subtract(interval), mode);
-
 const clampToBounds = (
   endpoint: DateValue,
   bounds: DatePeriodBounds
@@ -253,19 +249,25 @@ export function seedPeriod(
   );
 
   if (bounds.minInterval) {
-    if (
-      end.compare(addInterval(start, bounds.minInterval, mode, timeZone)) < 0
-    ) {
-      end = clampToBounds(
-        addInterval(start, bounds.minInterval, mode, timeZone),
-        bounds
-      );
+    // Compare against the full interval threshold: projecting it onto whole
+    // days (as `addInterval` does for `date` mode) would skip the adjustment
+    // for sub-day intervals like `{ hours: 36 }`.
+    const minThreshold = toZoned(start, timeZone).add(bounds.minInterval);
 
-      if (
-        end.compare(addInterval(start, bounds.minInterval, mode, timeZone)) < 0
-      ) {
+    if (toZoned(end, timeZone).compare(minThreshold) < 0) {
+      let minEnd = toEndpoint(minThreshold, mode);
+
+      // A date endpoint covers whole days, so a threshold partway through a
+      // day only satisfies the interval on the following day.
+      if (toZoned(minEnd, timeZone).compare(minThreshold) < 0) {
+        minEnd = minEnd.add({ days: 1 });
+      }
+
+      end = clampToBounds(minEnd, bounds);
+
+      if (toZoned(end, timeZone).compare(minThreshold) < 0) {
         start = clampToBounds(
-          subtractInterval(end, bounds.minInterval, mode, timeZone),
+          toEndpoint(toZoned(end, timeZone).subtract(bounds.minInterval), mode),
           bounds
         );
       }

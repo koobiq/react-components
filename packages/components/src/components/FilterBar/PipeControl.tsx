@@ -35,7 +35,7 @@ export const PipeControl = (props: FilterBarPipeControlProps) => {
     valueText,
     isEmpty = false,
     isOpen = false,
-    isDisabled = false,
+    isDisabled: isDisabledProp = false,
     action,
     onAction,
     control,
@@ -47,6 +47,10 @@ export const PipeControl = (props: FilterBarPipeControlProps) => {
   const context = useFilterBarContext();
   const fallbackStrings = useFilterBarStrings();
   const strings = context?.strings ?? fallbackStrings;
+
+  // Parent context wins: a custom control that omits `isDisabled` still
+  // follows the disabled root filter.
+  const isDisabled = Boolean(isDisabledProp || context?.isDisabled);
 
   const hasValue =
     valueLabel !== undefined && valueLabel !== null && valueLabel !== '';
@@ -84,14 +88,16 @@ export const PipeControl = (props: FilterBarPipeControlProps) => {
   const buildTriggerProps = (
     extra?: Partial<FilterBarPipeControlRenderProps>
   ): FilterBarPipeControlRenderProps => ({
-    ref: (node) => {
-      triggerRootRef.current = node;
-      extra?.ref?.(node);
-    },
     children: content,
     isDisabled,
     'aria-expanded': isOpen || undefined,
     ...extra,
+    // Composed last so the interaction ref and the tooltip ref both receive
+    // the trigger node.
+    ref: (node) => {
+      triggerRootRef.current = node;
+      extra?.ref?.(node);
+    },
   });
 
   const tooltipContent = (

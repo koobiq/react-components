@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { mergeProps, useLocale } from '@koobiq/react-core';
 import {
@@ -74,7 +74,7 @@ const PERIOD_PRESETS: FilterBarDatePreset[] = [
 const ROLE_TREE = buildFilterBarTree({
   'No roles': 'no-roles',
   'Management and Configuration': {
-    Administrator: { value: 'mgmt-admin' },
+    Administrator: 'mgmt-admin',
     Operator: 'mgmt-operator',
     User: 'mgmt-user',
   },
@@ -314,6 +314,26 @@ export const PipeModes: Story = {
         removable: true,
         disabled: false,
       },
+      // Every rendered selector resolves its options by an exact template id.
+      ...(
+        [
+          'required',
+          'cleanable',
+          'cleanable-empty',
+          'removable',
+          'removable-empty',
+          'inactive-filled',
+          'inactive-empty',
+        ] as const
+      ).map((id) => ({
+        id,
+        name: id,
+        type: 'select' as const,
+        values: ROLE_OPTIONS,
+        cleanable: true,
+        removable: true,
+        disabled: false,
+      })),
     ] satisfies FilterBarPipeTemplate[];
 
     const option = ROLE_OPTIONS[0] ?? null;
@@ -522,10 +542,15 @@ export const SavedFilters: Story = {
                   : [...items, filter];
               });
 
-              setActiveFilter(filter);
+              // Keep the saved record and the active filter on separate pipe
+              // objects: editing a pipe mutates its record in place.
+              setActiveFilter({
+                ...filter,
+                pipes: filter.pipes.map((pipe) => ({ ...pipe })),
+              });
+
               filterBar.filterSavedSuccessfully();
             },
-            onSelectFilter: (selected) => setActiveFilter(selected),
             onResetFilterChanges: (reset) =>
               setSavedItems((items) =>
                 items.map((item) => (item.name === reset.name ? reset : item))
@@ -595,8 +620,8 @@ export const CustomOptions: Story = {
       option: FilterBarSelectOption | { name: string; value: unknown },
       query?: string | null
     ) => {
-      const id = 'id' in option ? String(option.id) : '';
-      const tone = statusById[id as keyof typeof statusById];
+      const statusKey = 'id' in option ? String(option.value) : '';
+      const tone = statusById[statusKey as keyof typeof statusById];
 
       return (
         <FlexBox alignItems="center" gap="s" style={{ inlineSize: '100%' }}>
@@ -619,7 +644,7 @@ export const CustomOptions: Story = {
             color="contrast-secondary"
             style={{ flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}
           >
-            {countById[id]}
+            {countById[statusKey]}
           </Typography>
         </FlexBox>
       );
@@ -816,6 +841,16 @@ export const TreeSelection: Story = {
         removable: true,
         disabled: false,
       },
+      {
+        id: 'teams',
+        name: 'Teams',
+        type: 'multi-tree-select',
+        values: ROLE_TREE,
+        defaultExpanded: false,
+        cleanable: true,
+        removable: true,
+        disabled: false,
+      },
     ] satisfies FilterBarPipeTemplate[];
 
     return (
@@ -953,15 +988,18 @@ export const Persistence: Story = {
     const [disabled, setDisabled] = useState(false);
     const [hasSavedState, setHasSavedState] = useState(false);
 
+    // Runs after the bar's own persistence effect on every render, so the
+    // indicator reflects the initial write too, not only later edits.
+    useEffect(() => {
+      setHasSavedState(Boolean(barRef.current?.hasSavedState));
+    });
+
     return (
       <FlexBox direction="column" gap="m" alignItems="flex-start">
         <FilterBar
           ref={barRef}
           stateSavingKey="incidents-table"
           disableStateSaving={disabled}
-          onFilterChange={() =>
-            setHasSavedState(Boolean(barRef.current?.hasSavedState))
-          }
           defaultFilter={createFilter([
             {
               id: 'query',

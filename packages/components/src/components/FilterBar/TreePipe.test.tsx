@@ -14,6 +14,7 @@ import {
   filterTree,
   getTreeTriggerCount,
   indexTree,
+  toggleTreeNode,
 } from './pipes/treeOptions';
 import type {
   FilterBarFilter,
@@ -251,6 +252,52 @@ describe('Tree option helpers', () => {
       )
     ).toBe(1);
   });
+
+  it('indexes and toggles the complete descendant set across nesting levels', () => {
+    const nodes: FilterBarTreeNode[] = [
+      {
+        name: 'Root',
+        value: 'root',
+        children: [
+          {
+            name: 'Branch',
+            value: 'branch',
+            children: [{ name: 'Leaf', value: 'leaf', children: null }],
+          },
+        ],
+      },
+    ];
+
+    const index = indexTree(nodes);
+
+    const rootKey = index.keysForStrictValue('root')[0]!;
+    const branchKey = index.keysForStrictValue('branch')[0]!;
+    const leafKey = index.keysForStrictValue('leaf')[0]!;
+
+    expect(index.descendantKeysByKey.get(rootKey)).toEqual([
+      branchKey,
+      leafKey,
+    ]);
+
+    const toggled = toggleTreeNode(index, new Set(), new Set(), rootKey);
+
+    expect(toggled.has(branchKey)).toBe(true);
+    expect(toggled.has(leafKey)).toBe(true);
+  });
+
+  it('excludes locked keys from the default trigger count', () => {
+    const index = indexTree(createTree());
+
+    const [firstKey, secondKey] = index.entries;
+
+    expect(
+      getTreeTriggerCount(
+        index,
+        new Set([firstKey?.key, secondKey?.key]),
+        new Set([firstKey?.key])
+      )
+    ).toBe(1);
+  });
 });
 
 describe('Tree select and multi-tree-select pipes', () => {
@@ -483,6 +530,37 @@ describe('Tree select and multi-tree-select pipes', () => {
     });
 
     await user.click(trigger);
+
+    for (const row of getRows().slice(1)) {
+      expect(row).toHaveAttribute('aria-selected', 'false');
+    }
+  });
+
+  it('clicking the checked select-all row clears the selection', async () => {
+    const user = userEvent.setup();
+    const values = createTree();
+    const pipe = createPipe({ selectAll: true });
+
+    renderBar(
+      <FilterBar
+        defaultFilter={createFilter([pipe])}
+        pipeTemplates={[createTemplate({ values })]}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: /Roles/ }));
+
+    const selectAllRow = screen.getByRole('row', { name: /Select all/ });
+
+    await user.click(selectAllRow);
+
+    for (const row of getRows().slice(1)) {
+      expect(row).toHaveAttribute('aria-selected', 'true');
+    }
+
+    // Pressing the checked select-all row drops only the synthetic key in the
+    // collection selection; it must still clear the real selection.
+    await user.click(selectAllRow);
 
     for (const row of getRows().slice(1)) {
       expect(row).toHaveAttribute('aria-selected', 'false');

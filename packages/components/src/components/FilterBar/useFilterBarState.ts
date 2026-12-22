@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import type {
   FilterBarBaseProps,
@@ -59,8 +59,6 @@ export function useFilterBarState(
   const filter = isControlled ? filterProp : uncontrolledFilter;
   const filterRef = useRef<FilterBarFilter | null>(filter);
 
-  filterRef.current = filter;
-
   const callbacksRef = useRef({
     onFilterChange,
     onChangePipe,
@@ -68,12 +66,20 @@ export function useFilterBarState(
     onRemovePipe,
   });
 
-  callbacksRef.current = {
-    onFilterChange,
-    onChangePipe,
-    onClearPipe,
-    onRemovePipe,
-  };
+  // Refs mirror committed props: a render React discards must not leak into
+  // the next event handler.
+  useLayoutEffect(() => {
+    filterRef.current = filter;
+  }, [filter]);
+
+  useLayoutEffect(() => {
+    callbacksRef.current = {
+      onFilterChange,
+      onChangePipe,
+      onClearPipe,
+      onRemovePipe,
+    };
+  }, [onFilterChange, onChangePipe, onClearPipe, onRemovePipe]);
 
   const snapshotRef = useRef<FilterBarFilter | null>(null);
   const openSeqRef = useRef(0);
@@ -119,7 +125,14 @@ export function useFilterBarState(
 
       pipe.value = value;
       callbacksRef.current.onChangePipe?.(pipe);
-      commitFilter({ ...current, changed: true, pipes: [...current.pipes] });
+
+      // The callback may have edited, removed or cleared pipes: commit the
+      // latest filter, not the snapshot taken before the callback ran.
+      const latest = filterRef.current;
+
+      if (!latest) return;
+
+      commitFilter({ ...latest, changed: true, pipes: [...latest.pipes] });
     },
     [commitFilter]
   );
@@ -140,7 +153,12 @@ export function useFilterBarState(
       pipe.value = clearedValue;
       callbacksRef.current.onClearPipe?.(pipe);
       callbacksRef.current.onChangePipe?.(pipe);
-      commitFilter({ ...current, changed: true, pipes: [...current.pipes] });
+
+      const latest = filterRef.current;
+
+      if (!latest) return;
+
+      commitFilter({ ...latest, changed: true, pipes: [...latest.pipes] });
     },
     [commitFilter]
   );

@@ -914,4 +914,84 @@ describe('Flat select and multiselect pipes', () => {
       expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     });
   });
+
+  it('re-seeds the open panel when locked values change', async () => {
+    const user = userEvent.setup();
+    const values = createOptions(5);
+
+    const pipe = createPipe({
+      type: 'multiselect',
+      value: [values[2]],
+    });
+
+    const { rerender } = renderBar(
+      <FilterBar
+        defaultFilter={createFilter([pipe])}
+        pipeTemplates={[
+          createTemplate({
+            type: 'multiselect',
+            values,
+            lockedValues: [values[0]!],
+          }),
+        ]}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: /Status/ }));
+
+    expect(getOption('Option 1')).toHaveAttribute('aria-selected', 'true');
+    expect(getOption('Option 2')).toHaveAttribute('aria-selected', 'false');
+
+    // Same pipe record, wider lock set: the open panel must adopt the new
+    // locked row instead of waiting for a close/reopen.
+    rerender(
+      <Provider locale="en-US">
+        <FilterBar
+          defaultFilter={createFilter([pipe])}
+          pipeTemplates={[
+            createTemplate({
+              type: 'multiselect',
+              values,
+              lockedValues: [values[0]!, values[1]!],
+            }),
+          ]}
+        />
+      </Provider>
+    );
+
+    expect(getOption('Option 2')).toHaveAttribute('aria-selected', 'true');
+    expect(getOption('Option 2')).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('searches the resolved option name', async () => {
+    const user = userEvent.setup();
+
+    const values: FilterBarSelectOption[] = [
+      { id: 'a', name: 'Open', nameKey: 'status.open', value: 'open' },
+      { id: 'b', name: 'Closed', nameKey: 'status.closed', value: 'closed' },
+    ];
+
+    renderBar(
+      <FilterBar
+        defaultFilter={createFilter([createPipe({ search: true })])}
+        pipeTemplates={[createTemplate({ values, search: true })]}
+        nameResolver={({ nameKey, fallback }) =>
+          nameKey === 'status.open' ? 'Открыто' : fallback
+        }
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: /Status/ }));
+
+    const search = screen.getByRole('searchbox', { name: 'Search' });
+
+    await user.type(search, 'Открыто');
+
+    // Rows render the resolved name, so search must match it too.
+    expect(getOption('Открыто')).toBeInTheDocument();
+
+    expect(
+      screen.queryByRole('option', { name: 'Closed' })
+    ).not.toBeInTheDocument();
+  });
 });

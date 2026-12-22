@@ -65,6 +65,9 @@ export function useFilterBarPersistence(
   const pendingRef = useRef<PendingRestore | null>(null);
   const transitionRef = useRef<RestoreTransition | null>(null);
   const lastFilterRef = useRef<FilterBarFilter | null | undefined>(undefined);
+  // Bumped by clearSavedState so a clear issued from inside the restore
+  // callback (via onFilterChange) cancels the "restored" status update.
+  const restoreEpochRef = useRef(0);
   const [hasSavedState, setHasSavedState] = useState(false);
 
   const latestRef = useRef({ disableStateSaving, stateSavingKey, filter });
@@ -126,7 +129,21 @@ export function useFilterBarPersistence(
         pendingRef.current = null;
         transitionRef.current = { from: filter, to: rebuilt };
         lastFilterRef.current = rebuilt;
+
+        const epoch = restoreEpochRef.current;
+
         replaceFilter(rebuilt);
+
+        // The restore callback may have cleared the saved state: honor it
+        // instead of reporting the just-restored entry as present, and keep
+        // the restored filter as the write baseline so adopting it back does
+        // not persist the cleared payload again.
+        if (restoreEpochRef.current !== epoch) {
+          lastFilterRef.current = rebuilt;
+
+          return;
+        }
+
         setHasSavedState(true);
 
         return;
@@ -174,6 +191,7 @@ export function useFilterBarPersistence(
   ]);
 
   const clearSavedState = useCallback(() => {
+    restoreEpochRef.current += 1;
     pendingRef.current = null;
     transitionRef.current = null;
 

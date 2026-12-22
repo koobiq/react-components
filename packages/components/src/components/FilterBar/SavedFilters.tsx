@@ -183,6 +183,7 @@ const PickerList = ({
       );
     },
     selectionMode: 'single',
+    selectionBehavior: 'replace',
     selectedKeys: new Set(
       entries
         .filter(
@@ -211,9 +212,20 @@ const PickerList = ({
     listRef
   );
 
+  // `selectionBehavior` stays `toggle`, where Enter on a row with an existing
+  // selection triggers neither `onAction` nor selection — activate the focused
+  // option explicitly (Space and mouse clicks already go through selection).
+  const handleListKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
+    if (event.key !== 'Enter') return;
+
+    const focusedKey = state.selectionManager.focusedKey;
+
+    if (focusedKey != null) activateKey(focusedKey);
+  };
+
   return (
     <ul
-      {...listBoxProps}
+      {...mergeProps(listBoxProps, { onKeyDown: handleListKeyDown })}
       ref={listRef}
       className={clsx(s.selectList, s.filtersList, utilClasses.list)}
       data-padded
@@ -320,19 +332,36 @@ export const SavedFilters = ({
     [replaceFilter, config]
   );
 
+  // Opening the save dialog from the picker defers to the picker exit:
+  // focus restored during the picker's teardown would otherwise blur-close
+  // the dialog right after it opens.
+  const pendingSaveOpenRef = useRef<(() => void) | null>(null);
+
   const openSaveDialog = useCallback(
     (
       mode: 'newFilter' | 'newName',
       opener: HTMLElement | null,
       openerKind: 'main' | 'save-new' | 'actions'
     ) => {
+      const wasPickerOpen = isPickerOpen;
+
       setIsPickerOpen(false);
       setIsActionsOpen(false);
       setSaveOpener(openerKind);
-      save.open(mode, opener);
+
+      if (wasPickerOpen) {
+        pendingSaveOpenRef.current = () => save.open(mode, opener);
+      } else {
+        save.open(mode, opener);
+      }
     },
-    [save]
+    [save, isPickerOpen]
   );
+
+  const handlePickerExited = useCallback(() => {
+    pendingSaveOpenRef.current?.();
+    pendingSaveOpenRef.current = null;
+  }, []);
 
   const handleAction = useCallback(
     (key: Key) => {
@@ -500,6 +529,7 @@ export const SavedFilters = ({
         slotProps={{
           backdrop: { hidden: true },
           dialog: { 'aria-label': pickerLabel },
+          transition: { onExited: handlePickerExited },
         }}
       >
         {isEmpty ? (

@@ -401,6 +401,72 @@ describe('FilterBar', () => {
     expect(screen.getByTestId('has-comparator')).toHaveTextContent('false');
   });
 
+  it('keeps compareWith on the template instead of copying it into the live pipe', () => {
+    const pipe = createPipe({
+      id: 'status',
+      type: 'select',
+      name: 'Status',
+      value: null,
+    });
+
+    renderBar(
+      <FilterBar
+        defaultFilter={createFilter([pipe])}
+        pipeTemplates={[
+          {
+            id: 'status',
+            type: 'select',
+            name: 'Status',
+            cleanable: false,
+            removable: false,
+            disabled: false,
+            values: [{ name: 'Active', value: 'active' }],
+            compareWith: (a, b) => a?.id === b?.id,
+          },
+        ]}
+      />
+    );
+
+    // The comparator stays on the template: a function on the live pipe would
+    // break structuredClone when saving the filter state.
+    expect('compareWith' in pipe).toBe(false);
+  });
+
+  it('commits the latest filter after edit callbacks remove other pipes', async () => {
+    const user = userEvent.setup();
+    const ref = createRef<FilterBarRef>();
+
+    const edited = createPipe({ id: 'edited', type: 'color', name: 'Edited' });
+
+    const dependent = createPipe({
+      id: 'dependent',
+      type: 'color',
+      name: 'Dependent',
+    });
+
+    const published: (FilterBarFilter | null)[] = [];
+
+    renderBar(
+      <FilterBar
+        ref={ref}
+        defaultFilter={createFilter([edited, dependent])}
+        pipeRegistry={new Map(defaultFilterBarPipes).set('color', EchoPipe)}
+        onFilterChange={(next) => published.push(next)}
+        onChangePipe={(pipe) => {
+          if (pipe.id === 'edited') ref.current?.removePipe(dependent);
+        }}
+      />
+    );
+
+    const [changeEdited] = screen.getAllByRole('button', { name: 'Change' });
+
+    await user.click(changeEdited!);
+
+    const last = published.at(-1);
+
+    expect(last?.pipes.map((item) => item.id)).toEqual(['edited']);
+  });
+
   it('throws for omitted registry entries', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const registry = new Map([['color', EchoPipe]]);

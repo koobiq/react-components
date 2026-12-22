@@ -205,9 +205,14 @@ export function useSaveFilter(
         ? { ...base, name: currentDraft.name, saved: true, changed: false }
         : { ...base, name: currentDraft.name };
 
+    // Without a handler the dialog could never leave the pending state.
+    const onSave = configRef.current.onSave;
+
+    if (!onSave) return;
+
     setPending(true);
 
-    configRef.current.onSave?.({
+    onSave({
       filter: next,
       filterBar,
       status: currentDraft.mode,

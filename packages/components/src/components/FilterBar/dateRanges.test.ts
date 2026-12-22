@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   seedPeriod,
+  resolveDateBounds,
   serializePeriod,
   validatePeriod,
 } from './pipes/dateRanges';
@@ -55,8 +56,13 @@ describe('dateRanges', () => {
       NOW
     );
 
-    expect(datetimeDraft.start?.toString()).toBe('2026-03-08T08:30:00');
-    expect(datetimeDraft.end?.toString()).toBe('2026-03-08T10:30:00');
+    expect(datetimeDraft.start?.toString()).toBe(
+      '2026-03-08T08:30:00-04:00[America/New_York]'
+    );
+
+    expect(datetimeDraft.end?.toString()).toBe(
+      '2026-03-08T10:30:00-04:00[America/New_York]'
+    );
   });
 
   it('keeps a stored custom range that has both parseable endpoints', () => {
@@ -96,7 +102,10 @@ describe('dateRanges', () => {
     );
 
     expect(datetimeDraft.start?.toString()).toBe('2026-03-08T00:00:00');
-    expect(datetimeDraft.end?.toString()).toBe('2026-03-09T01:00:00');
+
+    expect(datetimeDraft.end?.toString()).toBe(
+      '2026-03-09T01:00:00-04:00[America/New_York]'
+    );
 
     expect(validatePeriod(datetimeDraft, { minInterval: { hours: 24 } })).toBe(
       'valid'
@@ -154,8 +163,14 @@ describe('dateRanges', () => {
       NOW
     );
 
-    expect(capped.start?.toString()).toBe('2026-02-16T10:30:00');
-    expect(capped.end?.toString()).toBe('2026-02-23T10:30:00');
+    expect(capped.start?.toString()).toBe(
+      '2026-02-16T10:30:00-05:00[America/New_York]'
+    );
+
+    expect(capped.end?.toString()).toBe(
+      '2026-02-23T10:30:00-05:00[America/New_York]'
+    );
+
     expect(validatePeriod(capped, { maxInterval: { days: 7 } })).toBe('valid');
   });
 
@@ -247,5 +262,46 @@ describe('dateRanges', () => {
       start: '2026-03-08T00:00:00-05:00',
       end: '2026-03-08T17:05:00-04:00',
     });
+  });
+
+  it('keeps the stored offset of an unedited ambiguous datetime', () => {
+    const draft = seedPeriod(
+      'datetime',
+      {
+        start: '2026-11-01T01:30:00-05:00[America/New_York]',
+        end: '2026-11-01T02:30:00-05:00[America/New_York]',
+      },
+      {},
+      NOW
+    );
+
+    // 01:30 is ambiguous on the fall-back day; serializing must not
+    // re-resolve it to the other occurrence.
+    expect(serializePeriod(draft)).toEqual({
+      start: '2026-11-01T01:30:00-05:00',
+      end: '2026-11-01T02:30:00-05:00',
+    });
+  });
+
+  it('converts a zoned string bound into the requested local zone day', () => {
+    const bounds = resolveDateBounds(
+      'date',
+      { minDateTime: '2026-03-08T00:30:00+01:00[Europe/Berlin]' },
+      ZONE
+    );
+
+    // 00:30 in Berlin is the evening of March 7 in New York.
+    expect(bounds.min?.toString()).toBe('2026-03-07');
+  });
+
+  it('advances the date end across a sub-day minimum interval', () => {
+    const noonUtc = fromDate(new Date('2026-03-08T12:00:00.000Z'), 'UTC');
+    const limits: FilterBarDateLimits = { minInterval: { hours: 36 } };
+
+    const draft = seedPeriod('date', null, limits, noonUtc);
+
+    // March 8–10 satisfies 36 hours; truncated to whole days it would not.
+    expect(draft.end?.toString()).toBe('2026-03-10');
+    expect(validatePeriod(draft, limits)).toBe('valid');
   });
 });

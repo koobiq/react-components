@@ -41,12 +41,14 @@ export const InputPipe = (props: FilterBarPipeRendererProps) => {
     }
   }, []);
 
+  // Disabling cancels a pending commit even if the bar is re-enabled before
+  // the original debounce deadline.
   useEffect(() => {
     cancelPending();
     isComposingRef.current = false;
 
     return cancelPending;
-  }, [pipe, cancelPending]);
+  }, [pipe, isDisabled, cancelPending]);
 
   const focusInput = useCallback(() => {
     triggerRef.current?.focus();

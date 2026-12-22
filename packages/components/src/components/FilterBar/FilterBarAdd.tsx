@@ -1,6 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import type { Key } from 'react';
 
 import { mergeProps, mergeRefs } from '@koobiq/react-core';
@@ -55,7 +62,9 @@ export const FilterBarAdd = ({
   const announceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const filterRef = useRef(filter);
 
-  filterRef.current = filter;
+  useLayoutEffect(() => {
+    filterRef.current = filter;
+  }, [filter]);
 
   const addedKeys = useMemo(
     () => new Set((filter?.pipes ?? []).map((pipe) => getPipeKey(pipe))),
@@ -93,6 +102,9 @@ export const FilterBarAdd = ({
     (key: Key) => {
       setIsOpen(false);
 
+      // The bar may have become disabled while the menu was open.
+      if (context?.isDisabled) return;
+
       const template = pipeTemplates?.find((item) => getPipeKey(item) === key);
 
       if (!template) return;
@@ -100,19 +112,19 @@ export const FilterBarAdd = ({
       const current = filterRef.current;
       const templateId = getPipeId(template);
 
-      const isAdded = current?.pipes.some(
-        (pipe) => getPipeId(pipe) === templateId
-      );
+      const base =
+        current ??
+        structuredClone(config.filterTemplate ?? defaultFilterTemplate);
+
+      // The effective base may already contain the selected identity when the
+      // bar starts from `config.filterTemplate`.
+      const isAdded = base.pipes.some((pipe) => getPipeId(pipe) === templateId);
 
       if (isAdded) {
         requestOpen(templateId);
 
         return;
       }
-
-      const base =
-        current ??
-        structuredClone(config.filterTemplate ?? defaultFilterTemplate);
 
       onReplaceFilter({
         ...base,
