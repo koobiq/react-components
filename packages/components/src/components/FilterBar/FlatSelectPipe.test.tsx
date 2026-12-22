@@ -963,6 +963,66 @@ describe('Flat select and multiselect pipes', () => {
     expect(getOption('Option 2')).toHaveAttribute('aria-disabled', 'true');
   });
 
+  it('keeps the all-selected sentinel when only locked values change', async () => {
+    const user = userEvent.setup();
+    const values = createOptions(5);
+
+    const pipe = createPipe({
+      type: 'multiselect',
+      value: [],
+      selectAll: true,
+    });
+
+    const { rerender } = renderBar(
+      <FilterBar
+        defaultFilter={createFilter([pipe])}
+        pipeTemplates={[
+          createTemplate({
+            type: 'multiselect',
+            values,
+            selectAll: true,
+            lockedValues: [values[0]!],
+          }),
+        ]}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: /Status/ }));
+    await user.click(getOption(/select all/i));
+
+    // All selected collapses to the `[]` sentinel.
+    expect(pipe.value).toEqual([]);
+
+    // Same pipe record, wider lock set: the sentinel draft survives and every
+    // row (including the newly locked one) stays checked.
+    rerender(
+      <Provider locale="en-US">
+        <FilterBar
+          defaultFilter={createFilter([pipe])}
+          pipeTemplates={[
+            createTemplate({
+              type: 'multiselect',
+              values,
+              selectAll: true,
+              lockedValues: [values[0]!, values[1]!],
+            }),
+          ]}
+        />
+      </Provider>
+    );
+
+    expect(pipe.value).toEqual([]);
+
+    for (const index of [1, 2, 3, 4, 5]) {
+      expect(getOption(`Option ${index}`)).toHaveAttribute(
+        'aria-selected',
+        'true'
+      );
+    }
+
+    expect(getOption('Option 2')).toHaveAttribute('aria-disabled', 'true');
+  });
+
   it('searches the resolved option name', async () => {
     const user = userEvent.setup();
 

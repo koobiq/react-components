@@ -214,6 +214,48 @@ describe('FilterBar controls', () => {
     expect(next.pipes[0]?.openOnAdd).toBeUndefined();
   });
 
+  it('opens a pipe already present in filterTemplate when no filter is published', async () => {
+    const user = userEvent.setup();
+
+    const template = createTemplate({ id: 'pipe-a', name: 'PipeA' });
+    const existingPipe = pipeFromTemplate(template, null, false);
+
+    const filterTemplate = createFilter([existingPipe], {
+      name: 'Template filter',
+    });
+
+    const onFilterChange = vi.fn();
+
+    renderBar(
+      <FilterBar
+        defaultFilter={null}
+        pipeTemplates={[template]}
+        pipeRegistry={registry}
+        add={{ filterTemplate }}
+        onFilterChange={onFilterChange}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Add filter' }));
+    await user.click(screen.getByRole('menuitemcheckbox', { name: 'PipeA' }));
+
+    // The effective base already holds the pipe, but no filter is published
+    // yet: the bar must adopt the base (as a clone, not the live template
+    // record) and then open the pipe.
+    const next = onFilterChange.mock.calls[0]?.[0] as FilterBarFilter;
+
+    expect(next).not.toBe(filterTemplate);
+    expect(next.pipes).toHaveLength(1);
+    expect(next.pipes[0]).toMatchObject({ id: 'pipe-a', name: 'PipeA' });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('pipe-s:pipe-a')).toHaveAttribute(
+        'data-open',
+        'true'
+      );
+    });
+  });
+
   it('choosing the numeric zero opens only numeric zero', async () => {
     const user = userEvent.setup();
 
@@ -352,6 +394,9 @@ describe('FilterBar controls', () => {
     vi.useFakeTimers();
     const templateA = createTemplate({ id: 'pipe-a', name: 'PipeA' });
 
+    const setTimeoutSpy = vi.spyOn(globalThis, 'setTimeout');
+    const clearTimeoutSpy = vi.spyOn(globalThis, 'clearTimeout');
+
     const { unmount } = renderBar(
       <FilterBar
         defaultFilter={null}
@@ -368,27 +413,44 @@ describe('FilterBar controls', () => {
       screen.getByRole('button', { name: 'Добавить фильтр' }).click();
     });
 
+    setTimeoutSpy.mockClear();
+    clearTimeoutSpy.mockClear();
+
     act(() => {
       screen.getByRole('menuitemcheckbox', { name: 'PipeA' }).click();
     });
 
     expect(liveRegion).toBeEmptyDOMElement();
 
-    const pendingBeforeUnmount = vi.getTimerCount();
+    // The announcement is a zero-delay timer scheduled by the add action:
+    // capture its handle so unmount cleanup is verified against that exact
+    // timer, not just the global timer count.
+    const announcementTimerIds = new Set(
+      setTimeoutSpy.mock.calls
+        .map((args, index) => ({
+          delay: args[1],
+          id: setTimeoutSpy.mock.results[index]?.value,
+        }))
+        .filter((entry) => entry.delay === 0 && entry.id !== undefined)
+        .map((entry) => entry.id)
+    );
 
-    expect(pendingBeforeUnmount).toBeGreaterThan(0);
+    expect(announcementTimerIds.size).toBeGreaterThan(0);
 
     unmount();
 
-    // The announcement timer itself is cancelled by unmount; unrelated timers
-    // owned by other components may still be pending.
-    expect(vi.getTimerCount()).toBeLessThan(pendingBeforeUnmount);
+    expect(
+      clearTimeoutSpy.mock.calls.some(([id]) => announcementTimerIds.has(id))
+    ).toBe(true);
 
     act(() => {
       vi.runAllTimers();
     });
 
     expect(vi.getTimerCount()).toBe(0);
+
+    setTimeoutSpy.mockRestore();
+    clearTimeoutSpy.mockRestore();
   });
 
   it('reset reports the same filter and opens flagged pipes', async () => {

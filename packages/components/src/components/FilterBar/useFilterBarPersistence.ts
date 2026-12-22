@@ -68,6 +68,10 @@ export function useFilterBarPersistence(
   // Bumped by clearSavedState so a clear issued from inside the restore
   // callback (via onFilterChange) cancels the "restored" status update.
   const restoreEpochRef = useRef(0);
+  // Both sides of an in-flight restore transition, recorded when a clear
+  // interrupts it: the next effect runs must not persist either filter back,
+  // or the just-cleared entry would silently reappear.
+  const suppressedRef = useRef<ReadonlySet<FilterBarFilter> | null>(null);
   const [hasSavedState, setHasSavedState] = useState(false);
 
   const latestRef = useRef({ disableStateSaving, stateSavingKey, filter });
@@ -96,6 +100,7 @@ export function useFilterBarPersistence(
       readKeyRef.current = key;
       pendingRef.current = null;
       transitionRef.current = null;
+      suppressedRef.current = null;
       lastFilterRef.current = undefined;
 
       const payload = readFilterBarStorage(key);
@@ -177,6 +182,14 @@ export function useFilterBarPersistence(
       return;
     }
 
+    if (suppressedRef.current?.has(filter)) {
+      // A clear interrupted a restore: adopting either side of the
+      // transition back must not re-persist the removed entry.
+      suppressedRef.current = null;
+
+      return;
+    }
+
     if (writeFilterBarStorage(key, toPersistedFilter(filter))) {
       setHasSavedState(true);
     }
@@ -191,9 +204,19 @@ export function useFilterBarPersistence(
   ]);
 
   const clearSavedState = useCallback(() => {
+    const transition = transitionRef.current;
+
     restoreEpochRef.current += 1;
     pendingRef.current = null;
     transitionRef.current = null;
+
+    if (transition) {
+      suppressedRef.current = new Set(
+        [transition.from, transition.to].filter(
+          (item): item is FilterBarFilter => item !== null
+        )
+      );
+    }
 
     if (optedInRef.current && !latestRef.current.disableStateSaving) {
       const key =

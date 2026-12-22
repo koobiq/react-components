@@ -183,15 +183,9 @@ const PickerList = ({
       );
     },
     selectionMode: 'single',
-    selectionBehavior: 'replace',
-    selectedKeys: new Set(
-      entries
-        .filter(
-          (entry) =>
-            entry.filter !== undefined && entry.filter.name === currentName
-        )
-        .map((entry) => entry.key)
-    ),
+    // Selection stays empty: rows highlight the current filter by name match
+    // (see PickerOption), so arrow keys only move focus and Enter/Space/click
+    // activate the focused row through `onAction`.
     disabledKeys: new Set([EMPTY_KEY]),
     onSelectionChange: (keys) => {
       if (keys === 'all') return;
@@ -212,20 +206,9 @@ const PickerList = ({
     listRef
   );
 
-  // `selectionBehavior` stays `toggle`, where Enter on a row with an existing
-  // selection triggers neither `onAction` nor selection — activate the focused
-  // option explicitly (Space and mouse clicks already go through selection).
-  const handleListKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
-    if (event.key !== 'Enter') return;
-
-    const focusedKey = state.selectionManager.focusedKey;
-
-    if (focusedKey != null) activateKey(focusedKey);
-  };
-
   return (
     <ul
-      {...mergeProps(listBoxProps, { onKeyDown: handleListKeyDown })}
+      {...listBoxProps}
       ref={listRef}
       className={clsx(s.selectList, s.filtersList, utilClasses.list)}
       data-padded
@@ -363,6 +346,13 @@ export const SavedFilters = ({
     pendingSaveOpenRef.current = null;
   }, []);
 
+  // A reopen inside the exit window cancels the pending exit callback while
+  // the deferred save closure survives it: the reopened picker owns focus, so
+  // the request ends with the reopen instead of firing on a later close.
+  useIsomorphicEffect(() => {
+    if (isPickerOpen) pendingSaveOpenRef.current = null;
+  }, [isPickerOpen]);
+
   const handleAction = useCallback(
     (key: Key) => {
       setIsActionsOpen(false);
@@ -373,7 +363,14 @@ export const SavedFilters = ({
         case 'save': {
           if (!current) return;
 
-          const updated = { ...current, saved: true, changed: false };
+          // Hand the application stable records: later in-place edits of the
+          // live pipes must not mutate this submission while it is pending.
+          const updated = {
+            ...current,
+            saved: true,
+            changed: false,
+            pipes: current.pipes.map((pipe) => ({ ...pipe })),
+          };
 
           controller.replaceFilter(updated);
 

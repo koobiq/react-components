@@ -121,6 +121,10 @@ export const FilterBarAdd = ({
       const isAdded = base.pipes.some((pipe) => getPipeId(pipe) === templateId);
 
       if (isAdded) {
+        // The effective base already holds the pipe. With no published
+        // filter the bar cannot render or open it, so publish the base first.
+        if (!current) onReplaceFilter(base);
+
         requestOpen(templateId);
 
         return;

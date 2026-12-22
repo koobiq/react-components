@@ -74,28 +74,13 @@ export const compareRgba = (angular, react, width, height, reviewed = []) => {
 
   assertValidRegions(reviewed, width, height);
 
+  // Boolean union mask: a changed pixel inside any region is reviewed, and
+  // any number of regions is supported (no index wrap at 255).
   const mask = new Uint8Array(width * height);
 
-  const regionCounts = reviewed.map((region) => ({
-    ...region,
-    totalChangedPixels: 0,
-  }));
-
-  for (
-    let regionIndex = 0;
-    regionIndex < regionCounts.length;
-    regionIndex += 1
-  ) {
-    const region = regionCounts[regionIndex];
-
+  for (const region of reviewed) {
     for (let y = region.y; y < region.y + region.height; y += 1) {
-      // Store the 1-based region index so membership counts hit the actual
-      // region; the union of all regions still marks reviewed pixels.
-      mask.fill(
-        regionIndex + 1,
-        y * width + region.x,
-        y * width + region.x + region.width
-      );
+      mask.fill(1, y * width + region.x, y * width + region.x + region.width);
     }
   }
 
@@ -119,18 +104,35 @@ export const compareRgba = (angular, react, width, height, reviewed = []) => {
     totalChangedPixels += 1;
     changedPixelOffsets.push(offset);
 
-    const isReviewed = Boolean(mask[pixel]);
-
-    if (isReviewed) {
-      const regionIndex = mask[pixel] - 1;
+    if (mask[pixel]) {
       diff.set(REVIEWED_DIFF_PIXEL, offset);
-
-      if (regionCounts[regionIndex]) {
-        regionCounts[regionIndex].totalChangedPixels += 1;
-      }
     } else {
       unreviewedChangedPixels += 1;
       diff.set(UNREVIEWED_DIFF_PIXEL, offset);
+    }
+  }
+
+  // Count each region's membership separately so overlapping regions each
+  // account for a changed pixel.
+  const regionCounts = reviewed.map((region) => ({
+    ...region,
+    totalChangedPixels: 0,
+  }));
+
+  for (const region of regionCounts) {
+    for (const offset of changedPixelOffsets) {
+      const pixel = offset / 4;
+      const x = pixel % width;
+      const y = Math.floor(pixel / width);
+
+      if (
+        x >= region.x &&
+        x < region.x + region.width &&
+        y >= region.y &&
+        y < region.y + region.height
+      ) {
+        region.totalChangedPixels += 1;
+      }
     }
   }
 

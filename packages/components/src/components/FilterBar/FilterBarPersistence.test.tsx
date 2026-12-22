@@ -359,6 +359,77 @@ describe('FilterBar state persistence', () => {
     expect(screen.getByTestId('value-status')).toHaveTextContent('"kept"');
   });
 
+  it('a clear issued during a deferred restore survives a later dependency change', () => {
+    const key = 'restore-clear';
+
+    // A named payload that can only resolve once the saved list arrives, so
+    // the restore defers past the initial mount.
+    window.localStorage.setItem(
+      storageKey(key),
+      JSON.stringify({
+        name: 'Restored',
+        changed: false,
+        pipes: [{ id: 'status', value: 'restored-value' }],
+      })
+    );
+
+    const ownFilter = createFilter({ name: 'Mine' });
+
+    const restoredItem = createFilter({
+      name: 'Restored',
+      pipes: [createPipe({ id: 'status', value: 'original-value' })],
+    });
+
+    const ref = createRef<FilterBarRef>();
+
+    const Harness = ({ items }: { items: readonly FilterBarFilter[] }) => {
+      // The controlled parent keeps its own filter and never adopts the
+      // restored one.
+      const [filter] = useState(ownFilter);
+
+      return (
+        <FilterBar
+          ref={ref}
+          filter={filter}
+          pipeRegistry={registry}
+          filters={items ? { items } : undefined}
+          stateSavingKey={key}
+          onFilterChange={(next) => {
+            // The application clears the stored entry as soon as a restore
+            // lands.
+            if (next?.name === 'Restored') ref.current?.clearSavedState();
+          }}
+        />
+      );
+    };
+
+    const view = renderBar(
+      <Harness items={undefined as unknown as readonly FilterBarFilter[]} />
+    );
+
+    // The list arrives: the deferred restore rebuilds, and the clear inside
+    // onFilterChange removes the entry again.
+    view.rerender(
+      <Provider locale="en-US">
+        <Harness items={[restoredItem]} />
+      </Provider>
+    );
+
+    expect(window.localStorage.getItem(storageKey(key))).toBeNull();
+    expect(ref.current?.hasSavedState).toBe(false);
+
+    // A later dependency change must not persist the still-active filter
+    // back and resurrect the cleared entry.
+    view.rerender(
+      <Provider locale="en-US">
+        <Harness items={[restoredItem, createFilter({ name: 'Other' })]} />
+      </Provider>
+    );
+
+    expect(window.localStorage.getItem(storageKey(key))).toBeNull();
+    expect(ref.current?.hasSavedState).toBe(false);
+  });
+
   it('persists edits in stored pipe order without an open flag', async () => {
     const user = userEvent.setup();
 

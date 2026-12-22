@@ -81,6 +81,21 @@ export function useFilterBarState(
     };
   }, [onFilterChange, onChangePipe, onClearPipe, onRemovePipe]);
 
+  // Descendant layout effects run before the ref syncs above, so during the
+  // commit that replaces a controlled filter the refs are one commit behind.
+  // The render scope already holds the committed value: fall back to it so a
+  // custom renderer's layout-effect initialization is not rejected.
+  const resolveCurrent = useCallback(
+    (pipe: FilterBarPipe): FilterBarFilter | null => {
+      const committed = filterRef.current;
+
+      if (committed?.pipes.includes(pipe)) return committed;
+
+      return filter?.pipes.includes(pipe) ? filter : null;
+    },
+    [filter]
+  );
+
   const snapshotRef = useRef<FilterBarFilter | null>(null);
   const openSeqRef = useRef(0);
   const openQueueRef = useRef<{ id: FilterBarPipeId; seq: number }[]>([]);
@@ -112,19 +127,21 @@ export function useFilterBarState(
 
   const changePipe = useCallback(
     (pipe: FilterBarPipe, value: unknown) => {
-      const current = filterRef.current;
+      const committed = filterRef.current;
+      const current = resolveCurrent(pipe);
 
-      if (
-        !current ||
-        current.disabled ||
-        pipe.disabled ||
-        !current.pipes.includes(pipe)
-      ) {
-        return;
-      }
+      if (!current || current.disabled || pipe.disabled) return;
+
+      if (current !== committed) filterRef.current = current;
+
+      // The fallback path above means the callback mirror is stale too.
+      const onChange =
+        current === committed
+          ? callbacksRef.current.onChangePipe
+          : onChangePipe;
 
       pipe.value = value;
-      callbacksRef.current.onChangePipe?.(pipe);
+      onChange?.(pipe);
 
       // The callback may have edited, removed or cleared pipes: commit the
       // latest filter, not the snapshot taken before the callback ran.
@@ -134,25 +151,26 @@ export function useFilterBarState(
 
       commitFilter({ ...latest, changed: true, pipes: [...latest.pipes] });
     },
-    [commitFilter]
+    [commitFilter, resolveCurrent, onChangePipe]
   );
 
   const clearPipe = useCallback(
     (pipe: FilterBarPipe, clearedValue: unknown) => {
-      const current = filterRef.current;
+      const committed = filterRef.current;
+      const current = resolveCurrent(pipe);
 
-      if (
-        !current ||
-        current.disabled ||
-        pipe.disabled ||
-        !current.pipes.includes(pipe)
-      ) {
-        return;
-      }
+      if (!current || current.disabled || pipe.disabled) return;
+
+      if (current !== committed) filterRef.current = current;
+
+      const callbacks =
+        current === committed
+          ? callbacksRef.current
+          : { onClearPipe, onChangePipe };
 
       pipe.value = clearedValue;
-      callbacksRef.current.onClearPipe?.(pipe);
-      callbacksRef.current.onChangePipe?.(pipe);
+      callbacks.onClearPipe?.(pipe);
+      callbacks.onChangePipe?.(pipe);
 
       const latest = filterRef.current;
 
@@ -160,14 +178,17 @@ export function useFilterBarState(
 
       commitFilter({ ...latest, changed: true, pipes: [...latest.pipes] });
     },
-    [commitFilter]
+    [commitFilter, resolveCurrent, onClearPipe, onChangePipe]
   );
 
   const removePipe = useCallback(
     (pipe: FilterBarPipe) => {
-      const current = filterRef.current;
+      const committed = filterRef.current;
+      const current = resolveCurrent(pipe);
 
-      if (!current || !current.pipes.includes(pipe)) return;
+      if (!current) return;
+
+      if (current !== committed) filterRef.current = current;
 
       const next: FilterBarFilter = {
         ...current,
@@ -176,9 +197,15 @@ export function useFilterBarState(
       };
 
       commitFilter(next);
-      callbacksRef.current.onRemovePipe?.(pipe);
+
+      const onRemove =
+        current === committed
+          ? callbacksRef.current.onRemovePipe
+          : onRemovePipe;
+
+      onRemove?.(pipe);
     },
-    [commitFilter]
+    [commitFilter, resolveCurrent, onRemovePipe]
   );
 
   const resetFilterChangedState = useCallback(() => {

@@ -1,4 +1,12 @@
-import { StrictMode, createRef, useEffect } from 'react';
+import {
+  StrictMode,
+  Suspense,
+  createRef,
+  startTransition,
+  useEffect,
+  useLayoutEffect,
+  useState,
+} from 'react';
 
 import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
@@ -465,6 +473,156 @@ describe('FilterBar', () => {
     const last = published.at(-1);
 
     expect(last?.pipes.map((item) => item.id)).toEqual(['edited']);
+  });
+
+  it('applies a custom renderer layout-effect initialization after a controlled filter replacement', () => {
+    const InitPipe = ({
+      pipe,
+      label,
+      onChange,
+    }: FilterBarPipeRendererProps) => {
+      useLayoutEffect(() => {
+        if (pipe.value === null) onChange('initialized');
+      }, [pipe, onChange]);
+
+      return <span>{label}</span>;
+    };
+
+    const initial = createFilter([
+      createPipe({
+        id: 'status',
+        type: 'custom-init',
+        name: 'Status',
+        value: 'kept',
+      }),
+    ]);
+
+    const nextPipe = createPipe({
+      id: 'status',
+      type: 'custom-init',
+      name: 'Status',
+      value: null,
+    });
+
+    const replacement = createFilter([nextPipe]);
+    const onChangePipe = vi.fn();
+    const onFilterChange = vi.fn();
+
+    const registry: FilterBarPipeRegistry = new Map(defaultFilterBarPipes).set(
+      'custom-init',
+      InitPipe
+    );
+
+    const { rerender } = renderBar(
+      <FilterBar
+        filter={initial}
+        pipeRegistry={registry}
+        onChangePipe={onChangePipe}
+        onFilterChange={onFilterChange}
+      />
+    );
+
+    // The initial value is set: no initialization call on mount.
+    expect(onChangePipe).not.toHaveBeenCalled();
+
+    rerender(
+      <Provider locale="en-US">
+        <FilterBar
+          filter={replacement}
+          pipeRegistry={registry}
+          onChangePipe={onChangePipe}
+          onFilterChange={onFilterChange}
+        />
+      </Provider>
+    );
+
+    // The renderer's layout effect runs before the state hook's ref sync, so
+    // the initialization must be resolved against the committed replacement.
+    expect(onChangePipe).toHaveBeenCalledTimes(1);
+    expect(onChangePipe).toHaveBeenCalledWith(nextPipe);
+    expect(nextPipe.value).toBe('initialized');
+    expect(onFilterChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses the committed filter and callbacks for edits during a suspended transition', async () => {
+    const user = userEvent.setup();
+
+    const initialPipe = createPipe({
+      id: 'status',
+      type: 'echo',
+      name: 'Status',
+      value: 'one',
+    });
+
+    const initial = createFilter([initialPipe]);
+    const replacement = createFilter([{ ...initialPipe, value: 'two' }]);
+    const onChangePipe = vi.fn();
+
+    let release = () => {};
+
+    let settled = false;
+
+    const blocker = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+
+    const Gate = () => {
+      if (!settled) throw blocker;
+
+      return null;
+    };
+
+    const Harness = () => {
+      const [filter, setFilter] = useState(initial);
+      const [gated, setGated] = useState(false);
+
+      return (
+        <>
+          <Button
+            onPress={() =>
+              startTransition(() => {
+                setGated(true);
+                setFilter(replacement);
+              })
+            }
+          >
+            swap
+          </Button>
+          <Suspense fallback={null}>
+            {gated ? <Gate /> : null}
+            <FilterBar
+              filter={filter}
+              pipeRegistry={new Map(defaultFilterBarPipes).set(
+                'echo',
+                EchoPipe
+              )}
+              onChangePipe={onChangePipe}
+            />
+          </Suspense>
+        </>
+      );
+    };
+
+    renderBar(<Harness />);
+
+    await user.click(screen.getByRole('button', { name: 'swap' }));
+
+    // The transition is suspended: the previous tree stays interactive.
+    await user.click(screen.getByRole('button', { name: 'Change' }));
+
+    expect(onChangePipe).toHaveBeenCalledTimes(1);
+    expect(onChangePipe.mock.calls[0]?.[0]).toBe(initialPipe);
+
+    settled = true;
+
+    await act(async () => {
+      release();
+      await blocker;
+    });
+
+    expect((await screen.findByTestId('value-status')).textContent).toBe(
+      '"two"'
+    );
   });
 
   it('throws for omitted registry entries', () => {

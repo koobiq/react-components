@@ -310,15 +310,25 @@ describe('Text and input pipes', () => {
     await user.keyboard('abc');
 
     await user.click(screen.getByRole('button', { name: 'Toggle disabled' }));
-    advance(DEBOUNCE);
+
+    // Stop short of the original deadline while disabled.
+    advance(DEBOUNCE - 50);
 
     expect(onChangePipe).not.toHaveBeenCalled();
 
     // Re-enabling before the original deadline must not flush the stale edit.
     await user.click(screen.getByRole('button', { name: 'Toggle disabled' }));
-    advance(DEBOUNCE);
+    advance(100);
 
     expect(onChangePipe).not.toHaveBeenCalled();
+
+    // A fresh edit after re-enabling still commits normally.
+    await user.click(screen.getByRole('textbox', { name: 'Search' }));
+    await user.keyboard('d');
+    advance(DEBOUNCE);
+
+    expect(onChangePipe).toHaveBeenCalledTimes(1);
+    expect(pipe.value).toBe('abcd');
   });
 
   it('normalizes blank text to null and skips unchanged values', async () => {

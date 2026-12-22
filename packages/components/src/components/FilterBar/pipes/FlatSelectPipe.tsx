@@ -501,10 +501,10 @@ export const FlatSelectPipe = (props: FilterBarPipeRendererProps) => {
     const justOpened = isOpen && !wasOpenRef.current;
     const inputs = lastInputsRef.current;
 
+    const lockedChanged = !areKeySetsEqual(inputs.lockedKeys, lockedKeys);
+
     const optionsChanged =
-      inputs.entries !== entries ||
-      inputs.compareWith !== compareWith ||
-      !areKeySetsEqual(inputs.lockedKeys, lockedKeys);
+      inputs.entries !== entries || inputs.compareWith !== compareWith;
 
     wasOpenRef.current = isOpen;
     lastInputsRef.current = { entries, compareWith, lockedKeys };
@@ -513,19 +513,44 @@ export const FlatSelectPipe = (props: FilterBarPipeRendererProps) => {
       setQuery('');
     } else if (
       !isOpen ||
-      (!optionsChanged && pipe.value === lastCommittedRef.current)
+      (!optionsChanged &&
+        !lockedChanged &&
+        pipe.value === lastCommittedRef.current)
     ) {
       return;
     }
 
     lastCommittedRef.current = pipe.value;
 
+    if (!optionsChanged && lockedChanged) {
+      // A lock-only update keeps an active all-selected sentinel: reconcile
+      // the draft with the new locked keys instead of reseeding from `[]`.
+      setSelection((prev) =>
+        prev.sentinel &&
+        allEqualsNone &&
+        Array.isArray(pipe.value) &&
+        pipe.value.length === 0
+          ? {
+              pipe,
+              keys: new Set(entries.map(({ key }) => key)),
+              sentinel: true,
+            }
+          : {
+              ...prev,
+              sentinel: false,
+              keys: seedKeys(pipe.value, entries, lockedKeys, compareWith),
+            }
+      );
+
+      return;
+    }
+
     setSelection((prev) => ({
       ...prev,
       sentinel: false,
       keys: seedKeys(pipe.value, entries, lockedKeys, compareWith),
     }));
-  }, [isOpen, pipe, entries, lockedKeys, compareWith]);
+  }, [isOpen, pipe, entries, lockedKeys, compareWith, allEqualsNone]);
 
   // Silently fold missing locked values into an incoming multiselect value,
   // never turning the "all selected -> []" sentinel into a locked-only value.

@@ -391,6 +391,13 @@ describe('SavedFilters', () => {
 
     expect(published).not.toBe(filter);
 
+    // The submission must be stable: later in-place edits of the live pipes
+    // must not mutate the records handed to the application. (`published` is
+    // narrowed by the assertion above, so widen it back.)
+    const submitted = published as FilterBarFilter | null;
+
+    expect(submitted?.pipes[0]).not.toBe(filter.pipes[0]);
+
     expect(event).toEqual({
       filter: published,
       filterBar: ref.current,
@@ -398,7 +405,7 @@ describe('SavedFilters', () => {
     });
   });
 
-  it('activates the focused saved filter with Enter', async () => {
+  it('activates the focused saved filter with Enter; arrow keys only navigate', async () => {
     const user = userEvent.setup();
 
     const saved = createFilter({ name: 'Alpha' });
@@ -414,8 +421,15 @@ describe('SavedFilters', () => {
 
     await openPicker(user, 'Alpha');
     await user.keyboard('{ArrowDown}{ArrowDown}');
+
+    // Arrow keys must only move focus: activation waits for Enter, so the
+    // picker stays open and nothing is selected yet.
+    expect(onSelectFilter).not.toHaveBeenCalled();
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+
     await user.keyboard('{Enter}');
 
+    expect(onSelectFilter).toHaveBeenCalledTimes(1);
     expect(onSelectFilter).toHaveBeenCalledWith(beta);
   });
 

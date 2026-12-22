@@ -1012,6 +1012,14 @@ export const Persistence: Story = {
             },
           ])}
           reset={{}}
+          onFilterChange={() => {
+            // Uncontrolled edits re-render only the bar, not this story, and
+            // its imperative handle updates a commit later: read the flag
+            // after the persistence effects have settled.
+            setTimeout(() => {
+              setHasSavedState(Boolean(barRef.current?.hasSavedState));
+            }, 0);
+          }}
         />
         <FlexBox gap="s" alignItems="center">
           <Button
