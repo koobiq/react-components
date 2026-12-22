@@ -337,10 +337,14 @@ test.describe('FilterBar', () => {
       const triggerBox = await requireBox(trigger);
       const panelBox = await requireBox(panel);
 
-      expect(Math.abs(panelBox.x - triggerBox.x)).toBeLessThanOrEqual(1);
-      expect(panelBox.y).toBeGreaterThanOrEqual(
-        triggerBox.y + triggerBox.height
-      );
+      // Popover uses default containerPadding=12, so a trigger at x=0 clamps the panel to x=12.
+      expect(
+        Math.abs(panelBox.x - Math.max(triggerBox.x, 12))
+      ).toBeLessThanOrEqual(1);
+
+      expect(
+        Math.abs(panelBox.y - (triggerBox.y + triggerBox.height + 4))
+      ).toBeLessThanOrEqual(1);
 
       // React's equivalent of Angular's negative-margin form-field: the 4px search wrapper owns the
       // transparent surface padding above and below the divider.
