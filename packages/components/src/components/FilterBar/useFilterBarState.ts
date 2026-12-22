@@ -118,7 +118,7 @@ export function useFilterBarState(
   } | null>(null);
 
   const commitFilter = useCallback(
-    (next: FilterBarFilter | null, notify?: typeof onFilterChange) => {
+    (next: FilterBarFilter | null, ...notifyArg: [typeof onFilterChange?]) => {
       filterRef.current = next;
 
       if (!isControlled) {
@@ -127,8 +127,16 @@ export function useFilterBarState(
 
       // The pre-sync fallback path (a descendant layout effect running before
       // this hook's ref sync on a controlled replacement) passes the
-      // render-scope callback: the mirror is one commit behind there.
-      (notify ?? callbacksRef.current.onFilterChange)?.(next);
+      // render-scope callback — possibly `undefined` when the replacement
+      // dropped it, which must silence the one-commit-behind mirror. Rest
+      // arguments distinguish "no override" from an explicit `undefined`
+      // (a default parameter would not).
+      const resolved =
+        notifyArg.length === 0
+          ? callbacksRef.current.onFilterChange
+          : notifyArg[0];
+
+      resolved?.(next);
     },
     [isControlled]
   );
@@ -164,10 +172,12 @@ export function useFilterBarState(
 
       if (!latest) return;
 
-      commitFilter(
-        { ...latest, changed: true, pipes: [...latest.pipes] },
-        current === committed ? undefined : onFilterChange
-      );
+      const next = { ...latest, changed: true, pipes: [...latest.pipes] };
+
+      // The pre-sync fallback path notifies through the render scope: the
+      // mirror is one commit behind there.
+      if (current === committed) commitFilter(next);
+      else commitFilter(next, onFilterChange);
     },
     [commitFilter, resolveCurrent, onChangePipe, onFilterChange]
   );
@@ -194,10 +204,10 @@ export function useFilterBarState(
 
       if (!latest) return;
 
-      commitFilter(
-        { ...latest, changed: true, pipes: [...latest.pipes] },
-        current === committed ? undefined : onFilterChange
-      );
+      const next = { ...latest, changed: true, pipes: [...latest.pipes] };
+
+      if (current === committed) commitFilter(next);
+      else commitFilter(next, onFilterChange);
     },
     [commitFilter, resolveCurrent, onClearPipe, onChangePipe, onFilterChange]
   );
@@ -217,7 +227,8 @@ export function useFilterBarState(
         pipes: current.pipes.filter((item) => item !== pipe),
       };
 
-      commitFilter(next, current === committed ? undefined : onFilterChange);
+      if (current === committed) commitFilter(next);
+      else commitFilter(next, onFilterChange);
 
       const onRemove =
         current === committed

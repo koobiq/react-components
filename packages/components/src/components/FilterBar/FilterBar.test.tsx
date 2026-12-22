@@ -595,6 +595,68 @@ describe('FilterBar', () => {
     expect(initialCallbacks.onFilterChange).not.toHaveBeenCalled();
   });
 
+  it('silences the previous onFilterChange when a replacement drops it', () => {
+    const InitPipe = ({ pipe, onChange }: FilterBarPipeRendererProps) => {
+      useLayoutEffect(() => {
+        if (pipe.value === null) onChange('initialized');
+      }, [pipe, onChange]);
+
+      return null;
+    };
+
+    const initial = createFilter([
+      createPipe({
+        id: 'status',
+        type: 'custom-init',
+        name: 'Status',
+        value: 'kept',
+      }),
+    ]);
+
+    const nextPipe = createPipe({
+      id: 'status',
+      type: 'custom-init',
+      name: 'Status',
+      value: null,
+    });
+
+    const replacement = createFilter([nextPipe]);
+    const onChangePipe = vi.fn();
+    const onFilterChange = vi.fn();
+
+    const registry: FilterBarPipeRegistry = new Map(defaultFilterBarPipes).set(
+      'custom-init',
+      InitPipe
+    );
+
+    const { rerender } = renderBar(
+      <FilterBar
+        filter={initial}
+        pipeRegistry={registry}
+        onChangePipe={onChangePipe}
+        onFilterChange={onFilterChange}
+      />
+    );
+
+    rerender(
+      <Provider locale="en-US">
+        <FilterBar
+          filter={replacement}
+          pipeRegistry={registry}
+          onChangePipe={onChangePipe}
+        />
+      </Provider>
+    );
+
+    // The replacement carries no onFilterChange: the initialization still
+    // applies, but the one-commit-behind mirror must not deliver the publish
+    // to the removed callback.
+    expect(onChangePipe).toHaveBeenCalledTimes(1);
+    expect(onChangePipe).toHaveBeenCalledWith(nextPipe);
+    expect(nextPipe.value).toBe('initialized');
+    expect(onFilterChange).not.toHaveBeenCalled();
+  });
+
   it('uses the committed filter and callbacks for edits during a suspended transition', async () => {
     const user = userEvent.setup();
 
@@ -607,7 +669,16 @@ describe('FilterBar', () => {
 
     const initial = createFilter([initialPipe]);
     const replacement = createFilter([{ ...initialPipe, value: 'two' }]);
-    const onChangePipe = vi.fn();
+
+    const committedCallbacks = {
+      onChangePipe: vi.fn(),
+      onFilterChange: vi.fn(),
+    };
+
+    const replacementCallbacks = {
+      onChangePipe: vi.fn(),
+      onFilterChange: vi.fn(),
+    };
 
     let release = () => {};
 
@@ -625,6 +696,7 @@ describe('FilterBar', () => {
 
     const Harness = () => {
       const [filter, setFilter] = useState(initial);
+      const [callbacks, setCallbacks] = useState(committedCallbacks);
       const [gated, setGated] = useState(false);
 
       return (
@@ -634,6 +706,7 @@ describe('FilterBar', () => {
               startTransition(() => {
                 setGated(true);
                 setFilter(replacement);
+                setCallbacks(replacementCallbacks);
               })
             }
           >
@@ -647,7 +720,8 @@ describe('FilterBar', () => {
                 'echo',
                 EchoPipe
               )}
-              onChangePipe={onChangePipe}
+              onChangePipe={callbacks.onChangePipe}
+              onFilterChange={callbacks.onFilterChange}
             />
           </Suspense>
         </>
@@ -658,11 +732,26 @@ describe('FilterBar', () => {
 
     await user.click(screen.getByRole('button', { name: 'swap' }));
 
-    // The transition is suspended: the previous tree stays interactive.
+    // The transition is suspended: the previous tree stays interactive and
+    // the committed callbacks receive the edit and the published filter.
     await user.click(screen.getByRole('button', { name: 'Change' }));
 
-    expect(onChangePipe).toHaveBeenCalledTimes(1);
-    expect(onChangePipe.mock.calls[0]?.[0]).toBe(initialPipe);
+    expect(committedCallbacks.onChangePipe).toHaveBeenCalledTimes(1);
+
+    expect(committedCallbacks.onChangePipe.mock.calls[0]?.[0]).toBe(
+      initialPipe
+    );
+
+    expect(committedCallbacks.onFilterChange).toHaveBeenCalledTimes(1);
+
+    expect(committedCallbacks.onFilterChange.mock.calls[0]?.[0]).toMatchObject({
+      changed: true,
+      pipes: [{ id: 'status', value: 'changed-value' }],
+    });
+
+    // The replacement callbacks must stay silent while it is pending.
+    expect(replacementCallbacks.onChangePipe).not.toHaveBeenCalled();
+    expect(replacementCallbacks.onFilterChange).not.toHaveBeenCalled();
 
     settled = true;
 
