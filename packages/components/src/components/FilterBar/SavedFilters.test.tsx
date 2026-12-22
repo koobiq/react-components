@@ -349,10 +349,17 @@ describe('SavedFilters', () => {
   it('onlyChanges publishes saved and unchanged before the save callback', async () => {
     const user = userEvent.setup();
 
+    const pipe = createPipe({
+      id: 'status',
+      type: 'custom-edit',
+      value: 'Active',
+    });
+
     const filter = createFilter({
       name: 'Alpha',
       saved: true,
       changed: true,
+      pipes: [pipe],
     });
 
     const calls: string[] = [];
@@ -364,6 +371,7 @@ describe('SavedFilters', () => {
       <FilterBar
         ref={ref}
         defaultFilter={filter}
+        pipeRegistry={registry}
         filters={{
           items: [filter],
           onSave: (request) => {
@@ -391,18 +399,35 @@ describe('SavedFilters', () => {
 
     expect(published).not.toBe(filter);
 
-    // The submission must be stable: later in-place edits of the live pipes
-    // must not mutate the records handed to the application. (`published` is
-    // narrowed by the assertion above, so widen it back.)
-    const submitted = published as FilterBarFilter | null;
+    // The installed filter and the submitted request are separate records,
+    // both copied off the live template record. (`published` is narrowed by
+    // the assertion above, so widen it back.)
+    const installed = published as FilterBarFilter | null;
+    const request = event as FilterBarSaveEvent | undefined;
 
-    expect(submitted?.pipes[0]).not.toBe(filter.pipes[0]);
+    expect(installed?.pipes[0]).not.toBe(filter.pipes[0]);
+    expect(request?.filter).not.toBe(installed);
+    expect(request?.filter).not.toBe(filter);
 
-    expect(event).toEqual({
-      filter: published,
+    expect(request).toEqual({
+      filter: installed,
       filterBar: ref.current,
       status: 'onlyChanges',
     });
+
+    // A later edit of the active pipe must not change the retained request.
+    await waitFor(() => {
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Edit pipe' }));
+
+    expect((await screen.findByTestId('pipe-value')).textContent).toBe(
+      'Edited'
+    );
+
+    expect(installed?.pipes[0]?.value).toBe('Edited');
+    expect(request?.filter.pipes[0]?.value).toBe('Active');
   });
 
   it('activates the focused saved filter with Enter; arrow keys only navigate', async () => {
@@ -426,6 +451,18 @@ describe('SavedFilters', () => {
     // picker stays open and nothing is selected yet.
     expect(onSelectFilter).not.toHaveBeenCalled();
     expect(screen.getByRole('listbox')).toBeInTheDocument();
+
+    // Interaction selection stays empty, but the current filter keeps its
+    // accessible selected marker.
+    expect(screen.getByRole('option', { name: 'Alpha' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+
+    expect(screen.getByRole('option', { name: 'Beta' })).toHaveAttribute(
+      'aria-selected',
+      'false'
+    );
 
     await user.keyboard('{Enter}');
 

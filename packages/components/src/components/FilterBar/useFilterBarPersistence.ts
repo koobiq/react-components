@@ -42,6 +42,13 @@ type RestoreTransition = {
 };
 
 /**
+ * Same-document notification dispatched after a clear so sibling FilterBars
+ * waiting on the same storage key cancel their deferred restore. Cross-tab
+ * clears surface through the native `storage` event instead.
+ */
+const STORAGE_CLEARED_EVENT = 'kbq-react-filter-bar-storage-cleared';
+
+/**
  * Reads persisted state once after a connected mount and writes accepted filter
  * commits from then on. A bar that mounts disabled or detached never opts in.
  */
@@ -228,10 +235,64 @@ export function useFilterBarPersistence(
 
       removeFilterBarStorage(key);
       lastFilterRef.current = latestRef.current.filter;
+
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent(STORAGE_CLEARED_EVENT, { detail: { key } })
+        );
+      }
     }
 
     setHasSavedState(false);
   }, [hostRef]);
+
+  // A clear in a sibling bar (or another tab) must also cancel what this
+  // instance has only read into memory: a deferred restore would otherwise
+  // re-emit the deleted values once its list or templates arrive.
+  const handleExternalClear = useCallback(
+    (clearedKey: string) => {
+      if (!clearedKey) return;
+
+      const key =
+        readKeyRef.current ??
+        resolveFilterBarStorageKey(
+          hostRef.current,
+          latestRef.current.stateSavingKey
+        );
+
+      if (key !== clearedKey) return;
+
+      // Keep `suppressedRef` intact: it belongs to a clear this instance
+      // issued during its own restore transition.
+      pendingRef.current = null;
+      transitionRef.current = null;
+      lastFilterRef.current = latestRef.current.filter;
+      setHasSavedState(false);
+    },
+    [hostRef]
+  );
+
+  useIsomorphicEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const onCleared = (event: Event) => {
+      const key = (event as CustomEvent<{ key?: string }>).detail?.key;
+
+      if (key) handleExternalClear(key);
+    };
+
+    const onStorage = (event: StorageEvent) => {
+      if (event.newValue === null) handleExternalClear(event.key ?? '');
+    };
+
+    window.addEventListener(STORAGE_CLEARED_EVENT, onCleared);
+    window.addEventListener('storage', onStorage);
+
+    return () => {
+      window.removeEventListener(STORAGE_CLEARED_EVENT, onCleared);
+      window.removeEventListener('storage', onStorage);
+    };
+  }, [handleExternalClear]);
 
   return { hasSavedState, clearSavedState };
 }

@@ -114,7 +114,7 @@ const PickerOption = ({
         utilClasses.typography['text-normal']
       )}
       role="option"
-      aria-selected={isSelected}
+      aria-selected={isSelected || entry?.filter?.name === currentName}
     >
       <ListItemContext.Provider value={{ ref: domRef, isHovered }}>
         {entry?.filter ? (
@@ -363,19 +363,25 @@ export const SavedFilters = ({
         case 'save': {
           if (!current) return;
 
-          // Hand the application stable records: later in-place edits of the
-          // live pipes must not mutate this submission while it is pending.
-          const updated = {
+          // The installed filter and the submitted request are separate
+          // records: later in-place edits or clears of the live pipes must
+          // not mutate a submission the application retains.
+          const copyPipes = () => current.pipes.map((pipe) => ({ ...pipe }));
+
+          controller.replaceFilter({
             ...current,
             saved: true,
             changed: false,
-            pipes: current.pipes.map((pipe) => ({ ...pipe })),
-          };
-
-          controller.replaceFilter(updated);
+            pipes: copyPipes(),
+          });
 
           config.onSave?.({
-            filter: updated,
+            filter: {
+              ...current,
+              saved: true,
+              changed: false,
+              pipes: copyPipes(),
+            },
             filterBar: save.filterBar,
             status: 'onlyChanges',
           });

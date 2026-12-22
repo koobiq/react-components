@@ -430,6 +430,90 @@ describe('FilterBar state persistence', () => {
     expect(ref.current?.hasSavedState).toBe(false);
   });
 
+  it('a clear in one bar cancels the deferred restore of a sibling bar on the same key', () => {
+    const key = 'shared-clear';
+
+    window.localStorage.setItem(
+      storageKey(key),
+      JSON.stringify({
+        name: 'Restored',
+        changed: false,
+        pipes: [{ id: 'status', value: 'restored-value' }],
+      })
+    );
+
+    const ownFilter = createFilter({ name: 'Mine' });
+
+    const restoredItem = createFilter({
+      name: 'Restored',
+      pipes: [createPipe({ id: 'status', value: 'original-value' })],
+    });
+
+    const refA = createRef<FilterBarRef>();
+    const refB = createRef<FilterBarRef>();
+    const bChanges: (FilterBarFilter | null)[] = [];
+
+    const DeferredBar = ({ items }: { items: readonly FilterBarFilter[] }) => {
+      // The controlled parent keeps its own filter and never adopts the
+      // restored one; without the saved list the restore stays deferred.
+      const [filter] = useState(ownFilter);
+
+      return (
+        <FilterBar
+          ref={refB}
+          filter={filter}
+          pipeRegistry={registry}
+          filters={items ? { items } : undefined}
+          stateSavingKey={key}
+          onFilterChange={(next) => bChanges.push(next)}
+        />
+      );
+    };
+
+    const view = renderBar(
+      <>
+        <FilterBar
+          ref={refA}
+          defaultFilter={null}
+          pipeRegistry={registry}
+          filters={{ items: [restoredItem] }}
+          stateSavingKey={key}
+        />
+        <DeferredBar
+          items={undefined as unknown as readonly FilterBarFilter[]}
+        />
+      </>
+    );
+
+    // Both bars have read the payload; bar B waits for its saved list.
+    act(() => {
+      refA.current?.clearSavedState();
+    });
+
+    expect(window.localStorage.getItem(storageKey(key))).toBeNull();
+
+    // The saved list arrives after the clear: the deleted values must not
+    // reappear through bar B's deferred restore.
+    view.rerender(
+      <Provider locale="en-US">
+        <>
+          <FilterBar
+            ref={refA}
+            defaultFilter={null}
+            pipeRegistry={registry}
+            filters={{ items: [restoredItem] }}
+            stateSavingKey={key}
+          />
+          <DeferredBar items={[restoredItem]} />
+        </>
+      </Provider>
+    );
+
+    expect(bChanges).toEqual([]);
+    expect(refB.current?.hasSavedState).toBe(false);
+    expect(window.localStorage.getItem(storageKey(key))).toBeNull();
+  });
+
   it('persists edits in stored pipe order without an open flag', async () => {
     const user = userEvent.setup();
 

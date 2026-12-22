@@ -58,6 +58,12 @@ export function useFilterBarState(
 
   const filter = isControlled ? filterProp : uncontrolledFilter;
   const filterRef = useRef<FilterBarFilter | null>(filter);
+  // The render filter the refs were last synced from: while `filterRef` still
+  // holds exactly this value, no event-time commit has happened since the
+  // last sync, so a missing pipe means the refs lag a controlled replacement
+  // (descendant layout effects run before the sync below) rather than an
+  // event-time removal that must stay final.
+  const syncedFilterRef = useRef<FilterBarFilter | null>(filter);
 
   const callbacksRef = useRef({
     onFilterChange,
@@ -70,6 +76,7 @@ export function useFilterBarState(
   // the next event handler.
   useLayoutEffect(() => {
     filterRef.current = filter;
+    syncedFilterRef.current = filter;
   }, [filter]);
 
   useLayoutEffect(() => {
@@ -81,15 +88,20 @@ export function useFilterBarState(
     };
   }, [onFilterChange, onChangePipe, onClearPipe, onRemovePipe]);
 
-  // Descendant layout effects run before the ref syncs above, so during the
+  // Descendant layout effects run before the ref sync above, so during the
   // commit that replaces a controlled filter the refs are one commit behind.
   // The render scope already holds the committed value: fall back to it so a
-  // custom renderer's layout-effect initialization is not rejected.
+  // custom renderer's layout-effect initialization is not rejected. The
+  // fallback is gated on the refs still holding the last synced render
+  // filter — after an event-time commit the ref has moved on, and an absent
+  // pipe is a no-op instead of resurrecting removed pipes.
   const resolveCurrent = useCallback(
     (pipe: FilterBarPipe): FilterBarFilter | null => {
       const committed = filterRef.current;
 
       if (committed?.pipes.includes(pipe)) return committed;
+
+      if (committed !== syncedFilterRef.current) return null;
 
       return filter?.pipes.includes(pipe) ? filter : null;
     },

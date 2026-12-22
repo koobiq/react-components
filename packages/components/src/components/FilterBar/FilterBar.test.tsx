@@ -475,6 +475,37 @@ describe('FilterBar', () => {
     expect(last?.pipes.map((item) => item.id)).toEqual(['edited']);
   });
 
+  it('keeps event-time removals final when the same pipe is removed again', () => {
+    const ref = createRef<FilterBarRef>();
+
+    const pipeA = createPipe({ id: 'a', type: 'color', name: 'A' });
+    const pipeB = createPipe({ id: 'b', type: 'color', name: 'B' });
+
+    const published: (FilterBarFilter | null)[] = [];
+
+    renderBar(
+      <FilterBar
+        ref={ref}
+        defaultFilter={createFilter([pipeA, pipeB])}
+        pipeRegistry={new Map(defaultFilterBarPipes).set('color', EchoPipe)}
+        onFilterChange={(next) => published.push(next)}
+      />
+    );
+
+    // One handler removes everything, then a stale caller asks for an
+    // already-removed pipe: it must be a no-op, not a resurrection.
+    act(() => {
+      ref.current?.removePipe(pipeA);
+      ref.current?.removePipe(pipeB);
+      ref.current?.removePipe(pipeA);
+    });
+
+    const last = published.at(-1);
+
+    expect(last?.pipes).toEqual([]);
+    expect(published).toHaveLength(2);
+  });
+
   it('applies a custom renderer layout-effect initialization after a controlled filter replacement', () => {
     const InitPipe = ({
       pipe,
