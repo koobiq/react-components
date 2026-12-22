@@ -31,6 +31,12 @@ describe('FormFieldControlGroup', () => {
     });
   });
 
+  it('should expose the form-field-control-group slot', () => {
+    render(<FormFieldControlGroup data-testid="root" />);
+
+    expect(getRoot()).toHaveAttribute('data-slot', 'form-field-control-group');
+  });
+
   it('should mark the group and its addons as read-only', () => {
     render(
       <FormFieldControlGroup

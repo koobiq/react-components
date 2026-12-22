@@ -62,6 +62,7 @@ export const FormFieldControlGroup = forwardRef<
       isInvalid={isInvalid}
       isDisabled={isDisabled}
       data-readonly={isReadOnly || undefined}
+      data-slot="form-field-control-group"
       {...other}
       ref={ref}
     >
