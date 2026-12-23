@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, type ReactNode } from 'react';
+import { useMemo, useRef } from 'react';
 
 import { useControlledState } from '@koobiq/react-core';
 import type { SelectionMode } from '@react-types/select';
@@ -22,8 +22,8 @@ import { usePresetRegistration } from './usePresetRegistration';
 export type InlineEditSelectProps<
   T extends object = object,
   M extends SelectionMode = 'single',
-> = Omit<SelectNextProps<T, M>, 'renderValue'> & {
-  children?: ReactNode;
+> = Omit<SelectNextProps<T, M>, 'renderValue' | 'children'> & {
+  children?: SelectNextProps<T, M>['children'];
 };
 
 export function InlineEditSelect<
@@ -37,11 +37,16 @@ export function InlineEditSelect<
   selectionMode,
   children,
   selectedTagsOverflow,
+  items,
   ...selectProps
 }: InlineEditSelectProps<T, M>) {
   const emptyLabel = useEmptyLabel();
   const isMultiple = (selectionMode ?? 'single') === 'multiple';
-  const options = useMemo(() => collectSelectNextOptions(children), [children]);
+
+  const options = useMemo(
+    () => collectSelectNextOptions(children, items),
+    [children, items]
+  );
 
   const optionsKey = useMemo(
     () =>
@@ -71,6 +76,7 @@ export function InlineEditSelect<
 
   const latestRef = useRef({
     children,
+    items,
     options,
     placeholder,
     selectProps,
@@ -80,6 +86,7 @@ export function InlineEditSelect<
 
   latestRef.current = {
     children,
+    items,
     options,
     placeholder,
     selectProps,
@@ -145,6 +152,7 @@ export function InlineEditSelect<
       }) => (
         <SelectNext<T, M>
           {...latestRef.current.selectProps}
+          items={latestRef.current.items}
           selectionMode={latestRef.current.selectionMode}
           selectedTagsOverflow={
             isMultiple
@@ -162,7 +170,7 @@ export function InlineEditSelect<
           }}
           fullWidth
         >
-          {latestRef.current.children}
+          {latestRef.current.children as SelectNextProps<T, M>['children']}
         </SelectNext>
       ),
     }),

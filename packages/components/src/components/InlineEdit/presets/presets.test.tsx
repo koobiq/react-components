@@ -631,6 +631,81 @@ describe('InlineEdit presets', () => {
       expect(screen.getByText('Alpha')).toBeInTheDocument();
       expect(screen.getByText('missing')).toBeInTheDocument();
     });
+
+    it('collects labels from items and a render function', () => {
+      const items = [
+        { id: 'alpha', name: 'Alpha' },
+        { id: 'beta', name: 'Beta' },
+      ];
+
+      renderWithProvider(
+        <InlineEdit label="Role">
+          <InlineEdit.Select
+            aria-label="Role"
+            items={items}
+            value="alpha"
+            onChange={() => undefined}
+          >
+            {(item) => (
+              <SelectNext.Item id={item.id}>{item.name}</SelectNext.Item>
+            )}
+          </InlineEdit.Select>
+        </InlineEdit>
+      );
+
+      expect(screen.getByText('Alpha')).toBeInTheDocument();
+    });
+
+    it('collects labels from a Section with items and a render function', () => {
+      const items = [
+        { id: 'alpha', name: 'Alpha' },
+        { id: 'beta', name: 'Beta' },
+      ];
+
+      renderWithProvider(
+        <InlineEdit label="Role">
+          <InlineEdit.Select
+            aria-label="Role"
+            value="alpha"
+            onChange={() => undefined}
+          >
+            <SelectNext.Section id="roles" title="Roles" items={items}>
+              {(item) => (
+                <SelectNext.Item id={item.id}>{item.name}</SelectNext.Item>
+              )}
+            </SelectNext.Section>
+          </InlineEdit.Select>
+        </InlineEdit>
+      );
+
+      expect(screen.getByText('Alpha')).toBeInTheDocument();
+    });
+
+    it('collects labels from items in multiple selection', () => {
+      const items = [
+        { id: 'alpha', name: 'Alpha' },
+        { id: 'beta', name: 'Beta' },
+      ];
+
+      renderWithProvider(
+        <InlineEdit label="Roles">
+          <InlineEdit.Select
+            aria-label="Roles"
+            selectionMode="multiple"
+            items={items}
+            value={['alpha', 'beta']}
+            onChange={() => undefined}
+          >
+            {(item) => (
+              <SelectNext.Item id={item.id}>{item.name}</SelectNext.Item>
+            )}
+          </InlineEdit.Select>
+        </InlineEdit>
+      );
+
+      expect(screen.getByText('Alpha')).toBeInTheDocument();
+      expect(screen.getByText('Beta')).toBeInTheDocument();
+    });
   });
 
   describe('Date', () => {

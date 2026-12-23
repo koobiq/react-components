@@ -15,6 +15,13 @@ export type SelectOptionLabel = {
   label: ReactNode;
 };
 
+type CollectionProps<T = unknown> = {
+  id?: unknown;
+  children?: ReactNode | ((item: T) => ReactNode);
+  textValue?: string;
+  items?: Iterable<T>;
+};
+
 function extractText(node: ReactNode): string | undefined {
   if (typeof node === 'string' || typeof node === 'number') {
     return String(node);
@@ -35,26 +42,43 @@ function extractText(node: ReactNode): string | undefined {
   return undefined;
 }
 
-function collectOptions(node: ReactNode, options: SelectOptionLabel[]) {
+function collectFromRenderer<T>(
+  render: (item: T) => ReactNode,
+  items: Iterable<T> | undefined,
+  options: SelectOptionLabel[]
+) {
+  if (items == null) return;
+
+  for (const item of items) {
+    collectNode(render(item), options);
+  }
+}
+
+function collectNode<T>(
+  node: ReactNode | ((item: T) => ReactNode),
+  options: SelectOptionLabel[]
+) {
+  if (typeof node === 'function') return;
+
   Children.forEach(node, (child) => {
     if (!isValidElement(child)) return;
 
-    const element = child as ReactElement<{
-      id?: unknown;
-      children?: ReactNode;
-      textValue?: string;
-    }>;
+    const element = child as ReactElement<CollectionProps<T>>;
 
     if (element.type === SelectNext.Item) {
       const optionValue = element.key ?? element.props.id;
 
       if (optionValue != null) {
+        const children = element.props.children;
+
         const text =
-          element.props.textValue ?? extractText(element.props.children);
+          element.props.textValue ??
+          extractText(typeof children === 'function' ? undefined : children);
 
         options.push({
           value: optionValue,
-          label: text ?? element.props.children,
+          label:
+            text ?? (typeof children === 'function' ? undefined : children),
         });
       }
 
@@ -62,17 +86,28 @@ function collectOptions(node: ReactNode, options: SelectOptionLabel[]) {
     }
 
     if (element.type === SelectNext.Section || element.type === Fragment) {
-      collectOptions(element.props.children, options);
+      const { children, items } = element.props;
+
+      if (typeof children === 'function') {
+        collectFromRenderer(children, items, options);
+      } else {
+        collectNode(children ?? null, options);
+      }
     }
   });
 }
 
-export function collectSelectNextOptions(
-  children: ReactNode
+export function collectSelectNextOptions<T = unknown>(
+  children: ReactNode | ((item: T) => ReactNode),
+  items?: Iterable<T>
 ): SelectOptionLabel[] {
   const options: SelectOptionLabel[] = [];
 
-  collectOptions(children, options);
+  if (typeof children === 'function') {
+    collectFromRenderer(children, items, options);
+  } else {
+    collectNode(children, options);
+  }
 
   return options;
 }

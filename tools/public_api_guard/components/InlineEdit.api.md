@@ -160,8 +160,8 @@ export const InlineEditSaveErrorHandlerProvider: Provider<InlineEditSaveErrorHan
 // Warning: (ae-forgotten-export) The symbol "SelectNextProps" needs to be exported by the entry point index.d.ts
 //
 // @public (undocumented)
-export type InlineEditSelectProps<T extends object = object, M extends SelectionMode_2 = 'single'> = Omit<SelectNextProps<T, M>, 'renderValue'> & {
-    children?: ReactNode;
+export type InlineEditSelectProps<T extends object = object, M extends SelectionMode_2 = 'single'> = Omit<SelectNextProps<T, M>, 'renderValue' | 'children'> & {
+    children?: SelectNextProps<T, M>['children'];
 };
 
 // Warning: (ae-forgotten-export) The symbol "TextareaProps" needs to be exported by the entry point index.d.ts
