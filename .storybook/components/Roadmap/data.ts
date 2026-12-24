@@ -484,4 +484,10 @@ export const rows: Rows = [
     stage: '🔵 experimental',
     planned: 'Q4 2026',
   },
+  {
+    component: 'FilterBar',
+    status: '✅ Done',
+    stage: '🔵 experimental',
+    planned: 'Q4 2026',
+  },
 ];

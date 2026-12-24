@@ -20,11 +20,13 @@
   }
 }
 
-.kbq-TreeItem {
+.kbq-Tree .kbq-TreeItem {
   padding-inline-start: calc(
     (var(--tree-item-level)) * var(--tree-item-padding)
   );
+}
 
+.kbq-TreeItem {
   &:not([data-disabled], [data-has-child-items], [data-selection-mode]) {
     cursor: default;
   }

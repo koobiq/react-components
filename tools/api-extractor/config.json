@@ -27,6 +27,7 @@
     "EmptyState",
     "FileTrigger",
     "FileUpload",
+    "FilterBar",
     "Flag",
     "FlexBox",
     "Form",

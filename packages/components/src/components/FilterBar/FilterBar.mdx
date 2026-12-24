@@ -1,0 +1,182 @@
+import {
+  Alert,
+  Meta,
+  Story,
+  Props,
+  Status,
+} from '../../../../../.storybook/components';
+
+import * as Stories from './FilterBar.stories';
+
+<Meta of={Stories} />
+
+# FilterBar
+
+<Status variant="experimental" />
+
+`FilterBar` composes pipe templates, an active filter and saved-filter actions
+into a single filter bar with optional persistence.
+
+## Import
+
+```tsx
+import { FilterBar } from '@koobiq/react-components';
+```
+
+## Usage
+
+Pass `pipeTemplates` to describe the available filters and `defaultFilter` for
+uncontrolled usage. `add`, `reset`, `refresher` and `search` enable the
+corresponding controls.
+
+<Story of={Stories.Base} />
+
+## Props
+
+<Props of={Stories.Base} />
+
+## Operating modes
+
+Do not mix clean and delete modes on the same screen: a cross that clears one
+pipe and removes another is confusing. Use cleanable pipes when a few popular
+filters should stay on the bar, and removable pipes behind `add` when the user
+builds the filter set. A pipe with neither flag is required and always keeps a
+value; `readonly` pipes display a fixed value with an optional clear or remove
+action; `disabled` pipes cannot be edited or removed.
+
+<Story of={Stories.PipeModes} />
+
+## Controlled filter and ref
+
+Pass `filter` together with `onFilterChange` to own the active filter. Editing a
+pipe updates that pipe record's `value` and emits `onChangePipe` followed by
+`onFilterChange` with a new filter object referencing the same pipe instances.
+
+<Alert status="info">
+  In controlled mode the bar does not keep an internal copy of the filter: adopt
+  the emitted `FilterBarFilter` (and its pipe references) in the same update.
+  When a persisted state is restored on mount, the bar emits the rebuilt filter
+  and waits for the controlled parent to pass that reference back before writing
+  to storage, so a delayed adoption never overwrites the saved state with the
+  pre-restore filter.
+</Alert>
+
+`children` can be a render function receiving `FilterBarDerivedState`
+(`isSaved`, `isChanged`, `isSavedAndChanged`, `isReadOnly`, `isDisabled`).
+
+Attach a ref of type `FilterBarRef` to call `saveFilterState` /
+`restoreFilterState` (in-memory snapshots), `resetFilterChangedState`,
+`removePipe` or `requestOpen(id)`.
+
+<Story of={Stories.Controlled} />
+
+## Saved filters and save errors
+
+Pass `filters.items` to render the saved-filter picker. Omitting `filters`
+hides the picker; passing `items: []` keeps the picker and hides its search
+field.
+
+The library never mutates your saved list. `onSave` receives
+`{ filter, filterBar, status }` where `status` is `'onlyChanges'`, `'newName'`
+or `'newFilter'`. A `'newName'` request also carries `source` — a snapshot of
+the filter that was active when the dialog opened; rename that record rather
+than matching on the destination name. Persist or validate the request in your
+application and then call `filterBar.filterSavedSuccessfully()` to close the
+dialog and restore focus, or
+`filterBar.filterSavedUnsuccessfully({ nameAlreadyExists, text })` to re-enable
+the dialog and show an inline alert. Outcomes arriving when no save dialog is
+pending are ignored.
+
+<Story of={Stories.SavedFilters} />
+
+## Custom options and list limits
+
+Set `multilineOptions` to wrap long option names and captions instead of
+truncating them, and `panelMaxHeight` to cap the scrollable list height (256px
+by default). `lockedValues` stay checked and disabled and are ignored by
+select-all. `compareWith` matches selected values by a business key such as
+`value` when options are recreated without a shared `id`. Templates with empty
+`values` hide the search and select-all rows and show `noOptionsText`.
+
+<Story of={Stories.CustomOptions} />
+
+## Date and selection pipes
+
+`select` and `multiselect` compare options by `id` (`a.id === b.id`) by default;
+pass `compareWith` for custom equality (for example, matching by `value`).
+`lockedValues` stay selected and are skipped by select-all.
+
+Supplying `renderOption` takes over row content, including captions and search
+highlighting. Because a custom row can change the visible text, `getOptionText`
+derives the string shown on the pipe trigger.
+
+`date` and `datetime` templates accept `values` as presets. A preset with a
+duration `start` (for example `{ days: -7 }`) resolves relative to the current
+time up to now; applying the custom period editor stores
+`{ start: ISOString, end: ISOString }`. `minDateTime` / `maxDateTime` and
+`minInterval` / `maxInterval` constrain the custom period editor.
+
+By default selecting every unlocked option stores `[]` on a multiselect or
+multi-tree pipe while keeping the open panel checked until it closes. Set
+`retainAllSelectedValues` on the bar (or `selectedAllEqualsSelectedNothing={false}`
+on a pipe) to keep the full list instead.
+
+<Story of={Stories.DateAndSelection} />
+
+## Tree values
+
+`buildFilterBarTree(source)` converts an object into `FilterBarTreeNode[]`,
+keeping each original entry value in `node.value`. Persisted tree values are
+rebound by strict (`===`) comparison against `node.value`, so prefer stable
+scalar strings, numbers or booleans for leaf and branch values: JSON
+serialization preserves them across reloads and template rebuilds, whereas
+object values only match by reference within the same session.
+
+`selectionCount` (`'leaves'` or `'branches'`) controls the trigger counter, and
+`defaultExpanded={false}` opens collapsed branches except the ancestors of
+already selected nodes.
+
+<Story of={Stories.TreeSelection} />
+
+## Localization and names
+
+Built-in strings ship in `en-US` and `ru-RU` and follow the locale of the
+surrounding `Provider` (defaulting to `en-US` from React Aria when no locale is
+set). `localeOverrides` replaces individual strings per group; `nameResolver`
+resolves `nameKey` on pipes, templates, options, presets and tree nodes, and
+falling back (`null` or `undefined`) keeps the item's `name`.
+
+<Story of={Stories.Localization} />
+
+## State persistence
+
+State saving is enabled unless `disableStateSaving` is set. Opt-in is evaluated
+once after a connected mount: a bar that mounts disabled or detached does not
+start persisting when `disableStateSaving` is later flipped back to `false`.
+
+By default the storage key is derived from the bar's DOM path to `<body>`,
+anchored at the nearest author `id`. Set `stateSavingKey` for an explicit key.
+Every key is written under the `kbq.react.filter-bar:` namespace — for example,
+`stateSavingKey="incidents-table"` writes `kbq.react.filter-bar:incidents-table`
+in `localStorage`.
+
+Only `{ name, changed, pipes: [{ id, value }] }` is serialized. Restore waits
+for `filters.items` or `pipeTemplates` when a stored pipe needs them, ignores
+malformed payloads, and drops a pending restore if the application changes the
+filter first. Use `ref.hasSavedState` and `ref.clearSavedState()` to inspect or
+remove the persisted entry.
+
+<Story of={Stories.Persistence} />
+
+## Custom pipes
+
+`defaultFilterBarPipes` maps the nine built-in types (`readonly`, `text`,
+`input`, `select`, `multiselect`, `tree-select`, `multi-tree-select`, `date`,
+`datetime`) to their renderers. Passing `pipeRegistry` replaces that map whole,
+so spread or copy `defaultFilterBarPipes` when adding a custom type.
+
+A custom renderer receives `FilterBarPipeRendererProps` and can reuse
+`FilterBar.PipeControl` for the ellipsized name/value tracks, clipping tooltip
+and clear/remove action.
+
+<Story of={Stories.CustomPipe} />
