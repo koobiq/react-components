@@ -1365,7 +1365,7 @@ export const PipeTruncation: Story = {
               disableStateSaving
               pipeTemplates={pipeTemplates}
               defaultFilter={makeFilter(
-                'A very long name for the saved filter entry',
+                'A very long name for the saved filter entry that definitely exceeds the maximum width',
                 [
                   textPipe(
                     'Very long name of this filter',
