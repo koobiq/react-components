@@ -20,7 +20,11 @@ import { SelectNext } from '../SelectNext';
 import { Textarea } from '../Textarea';
 
 import { InlineEdit, InlineEditSaveErrorHandlerProvider } from './index';
-import type { InlineEditProps } from './index';
+import type { InlineEditProps, InlineEditRenderEditProps } from './index';
+
+type StringEditTestProps = Omit<InlineEditProps<string>, 'children'> & {
+  children?: never;
+};
 
 const resizeCallbacks: ResizeObserverCallback[] = [];
 
@@ -74,12 +78,12 @@ const deferred = <T,>() => {
   return { promise, resolve, reject };
 };
 
-const renderStringEdit = (props: Partial<InlineEditProps<string>> = {}) => {
-  const defaultProps: InlineEditProps<string> = {
+const renderStringEdit = (props: Partial<StringEditTestProps> = {}) => {
+  const defaultProps = {
     defaultValue: 'Security team',
     'data-testid': 'root',
-    renderView: (value) => <span>{value}</span>,
-    renderEdit: ({ value, onChange }) => (
+    renderView: (value: string) => <span>{value}</span>,
+    renderEdit: ({ value, onChange }: InlineEditRenderEditProps<string>) => (
       <input
         aria-label="Editor"
         value={value}
@@ -108,6 +112,50 @@ describe('InlineEdit rendering', () => {
     );
 
     expect(renderWithoutInitialValue).toBeTypeOf('function');
+  });
+
+  it('disallows root value together with a preset child', () => {
+    const renderWithPresetValueConflict = () => (
+      // @ts-expect-error -- root value and preset child are mutually exclusive.
+      <InlineEdit
+        value="x"
+        renderView={(value) => value}
+        renderEdit={() => null}
+      >
+        <InlineEdit.Text aria-label="Name" />
+      </InlineEdit>
+    );
+
+    expect(renderWithPresetValueConflict).toBeTypeOf('function');
+  });
+
+  it('disallows root defaultValue together with a preset child', () => {
+    const renderWithPresetDefaultValueConflict = () => (
+      // @ts-expect-error -- root defaultValue and preset child are mutually exclusive.
+      <InlineEdit
+        defaultValue="x"
+        renderView={(value) => value}
+        renderEdit={() => null}
+      >
+        <InlineEdit.Text aria-label="Name" />
+      </InlineEdit>
+    );
+
+    expect(renderWithPresetDefaultValueConflict).toBeTypeOf('function');
+  });
+
+  it('allows spreading defaultValue wrapper props without children', () => {
+    const renderSpread = () => {
+      const props: InlineEditProps<string> & { defaultValue: string } = {
+        defaultValue: 'Spain',
+        renderView: (value) => value,
+        renderEdit: () => null,
+      };
+
+      return <InlineEdit {...props} />;
+    };
+
+    expect(renderSpread).toBeTypeOf('function');
   });
 
   it('renders only the view by default', () => {
@@ -276,6 +324,17 @@ describe('InlineEdit interactions', () => {
     expect(onCanceled).toHaveBeenCalledTimes(1);
     expect(onSaved).not.toHaveBeenCalled();
     expect(screen.getByText('Security team')).toBeInTheDocument();
+  });
+
+  it('keeps the view on the opened value while the draft changes', async () => {
+    renderStringEdit();
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    const input = await screen.findByRole('textbox', { name: 'Editor' });
+    fireEvent.change(input, { target: { value: 'Draft' } });
+
+    expect(input).toHaveValue('Draft');
+    expect(screen.getByText('Security team')).toBeInTheDocument();
+    expect(screen.queryByText('Draft')).not.toBeInTheDocument();
   });
 
   it('saves on outside click without stealing the clicked element focus', async () => {
@@ -1646,6 +1705,623 @@ describe('InlineEdit async save', () => {
       'data-save-status',
       'idle'
     );
+  });
+
+  it('rollback restores the view without onSaved', async () => {
+    const request = deferred<void>();
+    const onSaved = vi.fn();
+
+    renderStringEdit({
+      defaultMode: 'edit',
+      onSave: () => request.promise,
+      onSaved,
+      renderSaveError: ({ rollback }) => (
+        <button
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation();
+            rollback();
+          }}
+        >
+          Rollback
+        </button>
+      ),
+    });
+
+    const input = screen.getByRole('textbox', { name: 'Editor' });
+    fireEvent.change(input, { target: { value: 'Rejected value' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    await act(async () => {
+      request.reject(new Error('Rejected'));
+      await Promise.resolve();
+    });
+
+    expect(screen.getByTestId('root')).toHaveAttribute(
+      'data-save-status',
+      'error'
+    );
+
+    expect(screen.getByText('Rejected value')).toBeInTheDocument();
+    expect(onSaved).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Rollback' }));
+
+    expect(screen.getByTestId('root')).toHaveAttribute('data-mode', 'view');
+
+    expect(
+      screen.queryByRole('textbox', { name: 'Editor' })
+    ).not.toBeInTheDocument();
+
+    expect(screen.getByText('Security team')).toBeInTheDocument();
+    expect(screen.queryByText('Rejected value')).not.toBeInTheDocument();
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it('rollback after a later failed save restores the last successful value', async () => {
+    const saved = deferred<void>();
+    const rejected = deferred<void>();
+    const onSaved = vi.fn();
+
+    const onSave = vi.fn((next: string) =>
+      next === 'Rejected' ? rejected.promise : saved.promise
+    );
+
+    renderStringEdit({
+      defaultValue: 'Alpha',
+      onSave,
+      onSaved,
+      renderSaveError: ({ rollback }) => (
+        <button
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation();
+            rollback();
+          }}
+        >
+          Rollback
+        </button>
+      ),
+    });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    let input = await screen.findByRole('textbox', { name: 'Editor' });
+
+    fireEvent.change(input, { target: { value: 'Beta' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    await act(async () => {
+      saved.resolve();
+      await saved.promise;
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('Beta')).toBeInTheDocument();
+    });
+
+    expect(onSaved).toHaveBeenCalledWith('Beta');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    input = await screen.findByRole('textbox', { name: 'Editor' });
+    fireEvent.change(input, { target: { value: 'Rejected' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    await act(async () => {
+      rejected.reject(new Error('Rejected'));
+      await Promise.resolve();
+    });
+
+    expect(screen.getByText('Rejected')).toBeInTheDocument();
+    expect(onSaved).toHaveBeenCalledTimes(1);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Rollback' }));
+
+    expect(screen.getByTestId('root')).toHaveAttribute('data-mode', 'view');
+    expect(screen.getByText('Beta')).toBeInTheDocument();
+    expect(screen.queryByText('Rejected')).not.toBeInTheDocument();
+    expect(onSaved).toHaveBeenCalledTimes(1);
+  });
+
+  it('follows a controlled value while idle and keeps a rejected value', async () => {
+    const request = deferred<void>();
+    const onSaved = vi.fn();
+
+    const renderEdit: InlineEditProps<string>['renderEdit'] = ({
+      value,
+      onChange,
+    }) => (
+      <input
+        aria-label="Editor"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    );
+
+    const { rerender } = render(
+      <InlineEdit
+        value="Security team"
+        onSave={() => request.promise}
+        onSaved={onSaved}
+        data-testid="root"
+        renderView={(value) => <span>{value}</span>}
+        renderEdit={renderEdit}
+      />
+    );
+
+    const root = screen.getByTestId('root');
+
+    expect(root).toHaveAttribute('data-mode', 'view');
+    expect(root).toHaveAttribute('data-save-status', 'idle');
+
+    rerender(
+      <InlineEdit
+        value="Outside"
+        onSave={() => request.promise}
+        onSaved={onSaved}
+        data-testid="root"
+        renderView={(value) => <span>{value}</span>}
+        renderEdit={renderEdit}
+      />
+    );
+
+    expect(screen.getByText('Outside')).toBeInTheDocument();
+    expect(screen.queryByText('Security team')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    const input = await screen.findByRole('textbox', { name: 'Editor' });
+
+    rerender(
+      <InlineEdit
+        value="Rejected"
+        onSave={() => request.promise}
+        onSaved={onSaved}
+        data-testid="root"
+        renderView={(value) => <span>{value}</span>}
+        renderEdit={renderEdit}
+      />
+    );
+
+    expect(input).toHaveValue('Rejected');
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    await act(async () => {
+      request.reject(new Error('Rejected'));
+      await Promise.resolve();
+    });
+
+    expect(root).toHaveAttribute('data-mode', 'view');
+    expect(root).toHaveAttribute('data-save-status', 'error');
+    expect(screen.getByText('Rejected')).toBeInTheDocument();
+
+    rerender(
+      <InlineEdit
+        value="Outside again"
+        onSave={() => request.promise}
+        onSaved={onSaved}
+        data-testid="root"
+        renderView={(value) => <span>{value}</span>}
+        renderEdit={renderEdit}
+      />
+    );
+
+    expect(root).toHaveAttribute('data-save-status', 'error');
+    expect(screen.getByText('Rejected')).toBeInTheDocument();
+    expect(screen.queryByText('Outside again')).not.toBeInTheDocument();
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it('keeps a controlled rollback until value changes', async () => {
+    const request = deferred<void>();
+    const onSaved = vi.fn();
+    const onChange = vi.fn();
+
+    const renderEdit: InlineEditProps<string>['renderEdit'] = ({
+      value,
+      onChange,
+    }) => (
+      <input
+        aria-label="Editor"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    );
+
+    const renderSaveError: InlineEditProps<string>['renderSaveError'] = ({
+      rollback,
+    }) => (
+      <button
+        type="button"
+        onClick={(event) => {
+          event.stopPropagation();
+          rollback();
+        }}
+      >
+        Rollback
+      </button>
+    );
+
+    const { rerender } = render(
+      <InlineEdit
+        value="Alpha"
+        onChange={onChange}
+        onSave={() => request.promise}
+        onSaved={onSaved}
+        data-testid="root"
+        renderView={(value) => <span>{value}</span>}
+        renderEdit={renderEdit}
+        renderSaveError={renderSaveError}
+      />
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    const input = await screen.findByRole('textbox', { name: 'Editor' });
+
+    rerender(
+      <InlineEdit
+        value="Rejected"
+        onChange={onChange}
+        onSave={() => request.promise}
+        onSaved={onSaved}
+        data-testid="root"
+        renderView={(value) => <span>{value}</span>}
+        renderEdit={renderEdit}
+        renderSaveError={renderSaveError}
+      />
+    );
+
+    expect(input).toHaveValue('Rejected');
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    await act(async () => {
+      request.reject(new Error('Rejected'));
+      await Promise.resolve();
+    });
+
+    expect(screen.getByTestId('root')).toHaveAttribute(
+      'data-save-status',
+      'error'
+    );
+
+    expect(screen.getByText('Rejected')).toBeInTheDocument();
+
+    rerender(
+      <InlineEdit
+        value="Outside"
+        onChange={onChange}
+        onSave={() => request.promise}
+        onSaved={onSaved}
+        data-testid="root"
+        renderView={(value) => <span>{value}</span>}
+        renderEdit={renderEdit}
+        renderSaveError={renderSaveError}
+      />
+    );
+
+    expect(screen.getByTestId('root')).toHaveAttribute(
+      'data-save-status',
+      'error'
+    );
+
+    expect(screen.getByText('Rejected')).toBeInTheDocument();
+    expect(screen.queryByText('Outside')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Rollback' }));
+
+    expect(onChange).toHaveBeenLastCalledWith('Alpha');
+    expect(screen.getByText('Alpha')).toBeInTheDocument();
+    expect(screen.queryByText('Outside')).not.toBeInTheDocument();
+    expect(screen.queryByText('Rejected')).not.toBeInTheDocument();
+    expect(onSaved).not.toHaveBeenCalled();
+
+    expect(screen.getByTestId('root')).toHaveAttribute('data-mode', 'view');
+
+    expect(screen.getByTestId('root')).toHaveAttribute(
+      'data-save-status',
+      'idle'
+    );
+
+    rerender(
+      <InlineEdit
+        value="Later"
+        onChange={onChange}
+        onSave={() => request.promise}
+        onSaved={onSaved}
+        data-testid="root"
+        renderView={(value) => <span>{value}</span>}
+        renderEdit={renderEdit}
+        renderSaveError={renderSaveError}
+      />
+    );
+
+    expect(screen.getByText('Later')).toBeInTheDocument();
+    expect(screen.queryByText('Alpha')).not.toBeInTheDocument();
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it('cancel keeps the opened value when the controlled prop stays on the draft', async () => {
+    const onChange = vi.fn();
+
+    const renderEdit: InlineEditProps<string>['renderEdit'] = ({
+      value,
+      onChange,
+    }) => (
+      <input
+        aria-label="Editor"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    );
+
+    const { rerender } = render(
+      <InlineEdit
+        value="Opened"
+        onChange={onChange}
+        data-testid="root"
+        renderView={(value) => <span>{value}</span>}
+        renderEdit={renderEdit}
+      />
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    const input = await screen.findByRole('textbox', { name: 'Editor' });
+
+    rerender(
+      <InlineEdit
+        value="Draft"
+        onChange={onChange}
+        data-testid="root"
+        renderView={(value) => <span>{value}</span>}
+        renderEdit={renderEdit}
+      />
+    );
+
+    expect(input).toHaveValue('Draft');
+    expect(screen.getByText('Opened')).toBeInTheDocument();
+
+    fireEvent.keyDown(input, { key: 'Escape' });
+
+    expect(onChange).toHaveBeenLastCalledWith('Opened');
+    expect(screen.getByTestId('root')).toHaveAttribute('data-mode', 'view');
+    expect(screen.getByText('Opened')).toBeInTheDocument();
+    expect(screen.queryByText('Draft')).not.toBeInTheDocument();
+
+    rerender(
+      <InlineEdit
+        value="Later"
+        onChange={onChange}
+        data-testid="root"
+        renderView={(value) => <span>{value}</span>}
+        renderEdit={renderEdit}
+      />
+    );
+
+    expect(screen.getByText('Later')).toBeInTheDocument();
+    expect(screen.queryByText('Opened')).not.toBeInTheDocument();
+  });
+
+  it('calls onSave with the controlled prop after rollback when the edit is unchanged', async () => {
+    const request = deferred<void>();
+    const saved = deferred<void>();
+
+    const onSave = vi.fn((next: string) =>
+      next === 'Rejected' ? request.promise : saved.promise
+    );
+
+    const renderEdit: InlineEditProps<string>['renderEdit'] = ({
+      value,
+      onChange,
+    }) => (
+      <input
+        aria-label="Editor"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    );
+
+    const renderSaveError: InlineEditProps<string>['renderSaveError'] = ({
+      rollback,
+    }) => (
+      <button
+        type="button"
+        onClick={(event) => {
+          event.stopPropagation();
+          rollback();
+        }}
+      >
+        Rollback
+      </button>
+    );
+
+    const { rerender } = render(
+      <InlineEdit
+        value="Opened"
+        onSave={onSave}
+        data-testid="root"
+        renderView={(value) => <span>{value}</span>}
+        renderEdit={renderEdit}
+        renderSaveError={renderSaveError}
+      />
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    let input = await screen.findByRole('textbox', { name: 'Editor' });
+
+    rerender(
+      <InlineEdit
+        value="Rejected"
+        onSave={onSave}
+        data-testid="root"
+        renderView={(value) => <span>{value}</span>}
+        renderEdit={renderEdit}
+        renderSaveError={renderSaveError}
+      />
+    );
+
+    expect(input).toHaveValue('Rejected');
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    await act(async () => {
+      request.reject(new Error('Rejected'));
+      await Promise.resolve();
+    });
+
+    expect(screen.getByTestId('root')).toHaveAttribute(
+      'data-save-status',
+      'error'
+    );
+
+    rerender(
+      <InlineEdit
+        value="Outside"
+        onSave={onSave}
+        data-testid="root"
+        renderView={(value) => <span>{value}</span>}
+        renderEdit={renderEdit}
+        renderSaveError={renderSaveError}
+      />
+    );
+
+    expect(screen.getByTestId('root')).toHaveAttribute(
+      'data-save-status',
+      'error'
+    );
+
+    expect(screen.queryByText('Outside')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Rollback' }));
+
+    expect(screen.getByText('Opened')).toBeInTheDocument();
+    expect(screen.queryByText('Outside')).not.toBeInTheDocument();
+    expect(screen.queryByText('Rejected')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    input = await screen.findByRole('textbox', { name: 'Editor' });
+
+    expect(input).toHaveValue('Outside');
+    expect(screen.getByText('Opened')).toBeInTheDocument();
+    expect(screen.queryByText('Outside')).not.toBeInTheDocument();
+    expect(onSave).not.toHaveBeenCalledWith('Outside');
+
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    expect(onSave).toHaveBeenCalledWith('Outside');
+    expect(screen.getByText('Outside')).toBeInTheDocument();
+    expect(screen.queryByText('Opened')).not.toBeInTheDocument();
+
+    await act(async () => {
+      saved.resolve();
+      await saved.promise;
+    });
+  });
+
+  it('cancel restores the opened view after a controlled rollback', async () => {
+    const request = deferred<void>();
+    const onChange = vi.fn();
+
+    const renderEdit: InlineEditProps<string>['renderEdit'] = ({
+      value,
+      onChange,
+    }) => (
+      <input
+        aria-label="Editor"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    );
+
+    const renderSaveError: InlineEditProps<string>['renderSaveError'] = ({
+      rollback,
+    }) => (
+      <button
+        type="button"
+        onClick={(event) => {
+          event.stopPropagation();
+          rollback();
+        }}
+      >
+        Rollback
+      </button>
+    );
+
+    const { rerender } = render(
+      <InlineEdit
+        value="Opened"
+        onChange={onChange}
+        onSave={() => request.promise}
+        data-testid="root"
+        renderView={(value) => <span>{value}</span>}
+        renderEdit={renderEdit}
+        renderSaveError={renderSaveError}
+      />
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    let input = await screen.findByRole('textbox', { name: 'Editor' });
+
+    rerender(
+      <InlineEdit
+        value="Rejected"
+        onChange={onChange}
+        onSave={() => request.promise}
+        data-testid="root"
+        renderView={(value) => <span>{value}</span>}
+        renderEdit={renderEdit}
+        renderSaveError={renderSaveError}
+      />
+    );
+
+    expect(input).toHaveValue('Rejected');
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    await act(async () => {
+      request.reject(new Error('Rejected'));
+      await Promise.resolve();
+    });
+
+    expect(screen.getByTestId('root')).toHaveAttribute(
+      'data-save-status',
+      'error'
+    );
+
+    rerender(
+      <InlineEdit
+        value="Outside"
+        onChange={onChange}
+        onSave={() => request.promise}
+        data-testid="root"
+        renderView={(value) => <span>{value}</span>}
+        renderEdit={renderEdit}
+        renderSaveError={renderSaveError}
+      />
+    );
+
+    expect(screen.getByTestId('root')).toHaveAttribute(
+      'data-save-status',
+      'error'
+    );
+
+    expect(screen.getByText('Rejected')).toBeInTheDocument();
+    expect(screen.queryByText('Outside')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Rollback' }));
+
+    expect(onChange).toHaveBeenLastCalledWith('Opened');
+    expect(screen.getByText('Opened')).toBeInTheDocument();
+    expect(screen.queryByText('Outside')).not.toBeInTheDocument();
+    expect(screen.queryByText('Rejected')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    input = await screen.findByRole('textbox', { name: 'Editor' });
+
+    expect(input).toHaveValue('Outside');
+    expect(screen.getByText('Opened')).toBeInTheDocument();
+
+    fireEvent.keyDown(input, { key: 'Escape' });
+
+    expect(onChange).toHaveBeenLastCalledWith('Opened');
+    expect(screen.getByTestId('root')).toHaveAttribute('data-mode', 'view');
+    expect(screen.getByText('Opened')).toBeInTheDocument();
+    expect(screen.queryByText('Outside')).not.toBeInTheDocument();
   });
 
   it('blocks reopening while pending and ignores completion after unmount', async () => {

@@ -1,0 +1,40 @@
+@import url('../../../styles/mixins.css');
+
+.text,
+.selectText,
+.dateText,
+.dateTimeText {
+  display: block;
+  min-inline-size: 0;
+
+  @mixin ellipsis;
+}
+
+.textareaText {
+  display: block;
+  min-inline-size: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kbq-size-xxs);
+}
+
+.dateTimeFields {
+  display: flex;
+  gap: var(--kbq-size-xs);
+  inline-size: 100%;
+}
+
+.dateTimeDate {
+  flex: 1 1 50%;
+  min-inline-size: 0;
+}
+
+.dateTimeTime {
+  flex: 1 1 50%;
+  min-inline-size: 0;
+}

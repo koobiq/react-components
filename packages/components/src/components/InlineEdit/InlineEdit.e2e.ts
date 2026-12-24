@@ -420,15 +420,18 @@ test.describe('InlineEdit', () => {
     await root.getByRole('button').click();
 
     const input = page.getByRole('textbox', { name: 'Value' });
+    const view = root.locator('[data-edit-trigger]');
     const initialBox = await root.boundingBox();
 
     await input.fill('');
-    await expect(root).toHaveText('');
+    await expect(input).toHaveValue('');
+    await expect(view).toHaveText('Spain');
     const emptyBox = await root.boundingBox();
     expect(emptyBox!.height).toBeCloseTo(initialBox!.height, 5);
 
     await input.fill('Euro');
-    await expect(root).toHaveText('Euro');
+    await expect(input).toHaveValue('Euro');
+    await expect(view).toHaveText('Spain');
     const filledBox = await root.boundingBox();
     expect(filledBox!.height).toBeCloseTo(initialBox!.height, 5);
   });

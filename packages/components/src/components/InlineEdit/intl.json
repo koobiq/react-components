@@ -1,5 +1,7 @@
 {
   "ru-RU": {
+    "empty": "Не заполнено",
+    "incompleteDateTime": "Заполните дату и время",
     "edit": "Редактировать",
     "saving": "Сохранение",
     "saveFailed": "Не удалось сохранить",
@@ -7,6 +9,8 @@
     "cancel": "Отменить"
   },
   "en-US": {
+    "empty": "Not filled",
+    "incompleteDateTime": "Fill in date and time",
     "edit": "Edit",
     "saving": "Saving",
     "saveFailed": "Save failed",

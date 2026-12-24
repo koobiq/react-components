@@ -39,7 +39,9 @@
   "sideEffects": false,
   "dependencies": {
     "@internationalized/date": "^3.12.0",
+    "@koobiq/date-formatter": "^3.5.1",
     "@koobiq/design-tokens": "^4.1.0",
+    "@koobiq/internationalized-date-adapter": "^3.5.1",
     "@koobiq/logger": "workspace:*",
     "@koobiq/react-core": "workspace:*",
     "@koobiq/react-icons": "^12.1.1",

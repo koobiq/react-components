@@ -27,6 +27,12 @@ import { InlineEdit } from '@koobiq/react-components';
 
 Keep the controlled draft separate from the displayed value: `onChange` updates the draft, while `onSaved` commits it to the view after the editor closes.
 
+## Presets
+
+Built-in preset slots render the view and editor for common value types: `InlineEdit.Text`, `InlineEdit.Textarea`, `InlineEdit.Select`, `InlineEdit.Date`, and `InlineEdit.DateTime`. The value stays controlled by the preset child; `renderView` and `renderEdit` on `InlineEdit` still override a preset.
+
+<Story of={Stories.Presets} />
+
 ## Props
 
 <Props of={Stories.Controlled} />

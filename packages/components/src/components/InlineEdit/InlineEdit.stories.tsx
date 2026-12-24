@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 
+import { CalendarDate, Time } from '@internationalized/date';
 import {
   IconCircleInfo16,
   IconCircleQuestion16,
@@ -9,6 +10,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 
 import { Button } from '../Button';
 import { ButtonToggle, ButtonToggleGroup } from '../ButtonToggleGroup';
+import { DatePicker } from '../DatePicker';
 import { DescriptionList } from '../DescriptionList';
 import { DropdownMenu } from '../DropdownMenu';
 import { FlexBox } from '../FlexBox';
@@ -23,6 +25,7 @@ import { Link } from '../Link';
 import { SelectNext } from '../SelectNext';
 import { Tag } from '../Tag';
 import { Textarea as TextareaComponent } from '../Textarea';
+import { TimePicker } from '../TimePicker';
 import { Tooltip } from '../Tooltip';
 
 const meta = {
@@ -30,6 +33,11 @@ const meta = {
   component: InlineEdit,
   subcomponents: {
     'InlineEdit.Placeholder': InlineEdit.Placeholder,
+    'InlineEdit.Text': InlineEdit.Text,
+    'InlineEdit.Textarea': InlineEdit.Textarea,
+    'InlineEdit.Select': InlineEdit.Select,
+    'InlineEdit.Date': InlineEdit.Date,
+    'InlineEdit.DateTime': InlineEdit.DateTime,
   },
   tags: ['status:new', 'date:2026-11-20'],
   parameters: { layout: 'centered' },
@@ -151,13 +159,12 @@ export const MixedList: Story = {
     <FlexBox
       direction="column"
       alignItems="stretch"
-      gap="s"
       style={{ inlineSize: 480 }}
     >
       <DescriptionList
         alignItems="center"
-        columns="160px minmax(0, 1fr)"
-        style={{ columnGap: 'var(--kbq-size-xl)', rowGap: 0 }}
+        columns="80px minmax(0, 1fr)"
+        style={{ columnGap: 'var(--kbq-size-xxs)', rowGap: 0 }}
       >
         {[
           ['country', 'Country', 'Spain'],
@@ -188,7 +195,7 @@ export const MixedList: Story = {
         label="Currency"
         defaultValue="Euro"
         style={{
-          marginInlineStart: 'calc(160px + var(--kbq-size-xl))',
+          marginInlineStart: 'calc(80px + var(--kbq-size-xxs))',
         }}
         renderView={(value) => value}
         renderEdit={({ value, onChange }) => (
@@ -633,6 +640,97 @@ export const SelectMultiline: Story = {
       />
     </div>
   ),
+};
+
+export const Presets: Story = {
+  render: function Render() {
+    const roleOptions = [
+      'Editor',
+      'Reader',
+      'Admin',
+      'Owner',
+      'Maintainer',
+      'Developer',
+      'Designer',
+      'Analyst',
+      'Reviewer',
+      'Guest',
+    ];
+
+    const [name, setName] = useState('Editor');
+    const [notes, setNotes] = useState('First line');
+    const [role, setRole] = useState('editor');
+    const [roles, setRoles] = useState(['Editor']);
+
+    const [day, setDay] = useState<CalendarDate | null>(
+      new CalendarDate(2026, 3, 7)
+    );
+
+    const [whenDay, setWhenDay] = useState<CalendarDate | null>(
+      new CalendarDate(2026, 3, 7)
+    );
+
+    const [whenTime, setWhenTime] = useState<Time | null>(new Time(9, 30));
+
+    return (
+      <FlexBox direction="column" gap="l" style={{ inlineSize: 360 }}>
+        <InlineEdit label="Name" onSave={(value) => Promise.resolve(value)}>
+          <InlineEdit.Text aria-label="Name" value={name} onChange={setName} />
+        </InlineEdit>
+        <InlineEdit label="Notes">
+          <InlineEdit.Textarea
+            aria-label="Notes"
+            value={notes}
+            onChange={setNotes}
+          />
+        </InlineEdit>
+        <InlineEdit label="Role">
+          <InlineEdit.Select
+            aria-label="Role"
+            value={role}
+            onChange={(value) => setRole(value as string)}
+          >
+            <SelectNext.Item id="editor">Editor</SelectNext.Item>
+            <SelectNext.Item id="reader">Reader</SelectNext.Item>
+          </InlineEdit.Select>
+        </InlineEdit>
+        <InlineEdit label="Roles">
+          <InlineEdit.Select
+            aria-label="Roles"
+            selectionMode="multiple"
+            isClearable
+            value={roles}
+            onChange={(value) => setRoles(value as string[])}
+          >
+            {roleOptions.map((option) => (
+              <SelectNext.Item id={option} key={option}>
+                {option}
+              </SelectNext.Item>
+            ))}
+          </InlineEdit.Select>
+        </InlineEdit>
+        <InlineEdit label="Day">
+          <InlineEdit.Date aria-label="Day" value={day} onChange={setDay} />
+        </InlineEdit>
+        <InlineEdit label="When">
+          <InlineEdit.DateTime>
+            <DatePicker
+              aria-label="Date"
+              label="Date"
+              value={whenDay}
+              onChange={setWhenDay}
+            />
+            <TimePicker
+              aria-label="Time"
+              label="Time"
+              value={whenTime}
+              onChange={setWhenTime}
+            />
+          </InlineEdit.DateTime>
+        </InlineEdit>
+      </FlexBox>
+    );
+  },
 };
 
 export const Disabled: Story = {
