@@ -443,7 +443,7 @@ describe('Flat select and multiselect pipes', () => {
     expect(pipe.value).toEqual([values[0], values[1], values[4]]);
 
     expect(screen.getByRole('button', { name: /Status/ })).toHaveTextContent(
-      '3'
+      'Option 5'
     );
 
     onChangePipe.mockClear();

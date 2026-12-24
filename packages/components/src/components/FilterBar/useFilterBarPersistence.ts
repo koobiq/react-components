@@ -272,17 +272,20 @@ export function useFilterBarPersistence(
       if (key !== clearedKey) return;
 
       // A cross-tab removal names the entry it deleted. When that entry is
-      // not the one this bar has only read into memory, a newer value may
-      // already be on disk: the pending restore of that newer value stays.
+      // not the one this bar has only read into memory, keep the pending
+      // restore only while that pending payload is still stored on disk.
       // Both sides are compared in their canonical parsed form.
       const pending = pendingRef.current;
 
       if (pending && typeof removedValue === 'string') {
         const removed = parsePersistedFilter(removedValue);
+        const current = readFilterBarStorage(key);
 
         if (
           removed &&
-          JSON.stringify(removed) !== JSON.stringify(pending.payload)
+          current &&
+          JSON.stringify(removed) !== JSON.stringify(pending.payload) &&
+          JSON.stringify(current) === JSON.stringify(pending.payload)
         ) {
           return;
         }

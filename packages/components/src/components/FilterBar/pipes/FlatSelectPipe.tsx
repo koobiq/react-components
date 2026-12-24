@@ -737,10 +737,19 @@ export const FlatSelectPipe = (props: FilterBarPipeRendererProps) => {
   const displayValues = useMemo(() => {
     if (isEmpty) return [];
 
+    const unlocked = committedOptions.filter((value) => !isLockedValue(value));
+
     return isMultiple
-      ? getDisplayValues(committedOptions, options, compareWith)
+      ? getDisplayValues(unlocked, options, compareWith)
       : committedOptions;
-  }, [isEmpty, isMultiple, committedOptions, options, compareWith]);
+  }, [
+    isEmpty,
+    isMultiple,
+    committedOptions,
+    isLockedValue,
+    options,
+    compareWith,
+  ]);
 
   const triggerText = (() => {
     if (displayValues.length !== 1) return '';

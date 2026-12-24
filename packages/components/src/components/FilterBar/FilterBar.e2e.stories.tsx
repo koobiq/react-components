@@ -111,7 +111,9 @@ const DATE_TIME = new Date(2025, 11, 12, 10, 10, 10, 10);
 const DATE_ISO = '2025-12-12T10:10:10.010Z';
 const THREE_DAYS_BEFORE_ISO = '2025-12-09T10:10:10.010Z';
 
-const buildStatesFilters = (): FilterBarFilter[] => {
+const buildStatesFilters = (
+  locale: 'en-US' | 'ru-RU' = 'en-US'
+): FilterBarFilter[] => {
   const selectStates: Array<[string, unknown, Partial<FilterBarPipe>]> = [
     ['required', { name: 'Option 1', id: '1', value: '1' }, {}],
     [
@@ -169,7 +171,12 @@ const buildStatesFilters = (): FilterBarFilter[] => {
   ];
 
   const range = { start: DATE_ISO, end: THREE_DAYS_BEFORE_ISO };
-  const preset = { name: 'Last day', start: { days: -1 }, end: null };
+
+  const preset = {
+    name: locale === 'ru-RU' ? 'Последний день' : 'Last day',
+    start: { days: -1 },
+    end: null,
+  };
 
   const dateStates: Array<[string, unknown, Partial<FilterBarPipe>]> = [
     ['required', range, {}],
@@ -390,7 +397,8 @@ const buildStatesFilters = (): FilterBarFilter[] => {
   ];
 };
 
-const STATES_FILTERS = buildStatesFilters();
+const STATES_FILTERS_EN = buildStatesFilters('en-US');
+const STATES_FILTERS_RU = buildStatesFilters('ru-RU');
 
 const STATES_TEMPLATES = [
   {
@@ -551,10 +559,46 @@ const CUSTOM_TREE_DATA: CustomTreeNode[] = [
   },
 ];
 
+const CUSTOM_TREE_DATA_RU: CustomTreeNode[] = [
+  {
+    name: 'Установлен',
+    value: 'installed',
+    icon: 'check',
+    color: 'success',
+    children: [
+      { name: '4.3.0.269', value: '4.3.0.269', count: 0, children: null },
+      { name: '5.0.0.0', value: '5.0.0.0', count: 210, children: null },
+    ],
+  },
+  {
+    name: 'Ошибка',
+    value: 'error',
+    icon: 'error',
+    color: 'error',
+    children: [
+      {
+        name: 'Операционная система активного узла несовместима с текущей версией агента',
+        value: 'incompatible-os',
+        count: 789,
+        children: null,
+      },
+      {
+        name: 'Ошибки неопределенного характера',
+        value: 'unknown-error',
+        count: 12345,
+        children: null,
+      },
+    ],
+  },
+];
+
 const readParams = () => new URLSearchParams(window.location.search);
 
+const getFixtureLocale = (): 'en-US' | 'ru-RU' =>
+  readParams().get('locale') === 'ru-RU' ? 'ru-RU' : 'en-US';
+
 const Fixture = ({ children }: { children: ReactNode }) => (
-  <Provider locale="en-US">{children}</Provider>
+  <Provider locale={getFixtureLocale()}>{children}</Provider>
 );
 
 const fixtureHostStyle: CSSProperties = { display: 'block', padding: 8 };
@@ -568,27 +612,32 @@ const targetStyle = (
 });
 
 export const States: Story = {
-  render: () => (
-    <Fixture>
-      <div data-testid="e2eScreenshotTarget">
-        {STATES_FILTERS.map((filter, index) => (
-          <Fragment key={filter.name}>
-            <FilterBar
-              disableStateSaving
-              pipeTemplates={STATES_TEMPLATES}
-              filter={filter}
-              retainAllSelectedValues={
-                index === 1 || index === 5 ? false : undefined
-              }
-              add={{}}
-              reset={{}}
-            />
-            {index < STATES_FILTERS.length - 1 && <br />}
-          </Fragment>
-        ))}
-      </div>
-    </Fixture>
-  ),
+  render: () => {
+    const filters =
+      getFixtureLocale() === 'ru-RU' ? STATES_FILTERS_RU : STATES_FILTERS_EN;
+
+    return (
+      <Fixture>
+        <div data-testid="e2eScreenshotTarget">
+          {filters.map((filter, index) => (
+            <Fragment key={filter.name}>
+              <FilterBar
+                disableStateSaving
+                pipeTemplates={STATES_TEMPLATES}
+                filter={filter}
+                retainAllSelectedValues={
+                  index === 1 || index === 5 ? false : undefined
+                }
+                add={{}}
+                reset={{}}
+              />
+              {index < filters.length - 1 && <br />}
+            </Fragment>
+          ))}
+        </div>
+      </Fixture>
+    );
+  },
 };
 
 export const Filters: Story = {
@@ -1056,16 +1105,19 @@ export const DateWithHint: Story = {
 
 export const CustomTreeValue: Story = {
   render: function Render() {
+    const isRu = getFixtureLocale() === 'ru-RU';
+    const pipeName = isRu ? 'Состояние' : 'Status';
+    const treeData = isRu ? CUSTOM_TREE_DATA_RU : CUSTOM_TREE_DATA;
     const [multiline, setMultiline] = useState(true);
 
     const pipeTemplates = useMemo(
       () =>
         [
           {
-            name: 'Status',
+            name: pipeName,
             id: 'E2eMultiTreeSelectValueTemplate',
             type: 'multi-tree-select',
-            values: CUSTOM_TREE_DATA,
+            values: treeData,
             panelMaxHeight: 480,
             multilineOptions: multiline,
             renderOption: (
@@ -1136,7 +1188,7 @@ export const CustomTreeValue: Story = {
             disabled: false,
           },
         ] satisfies FilterBarPipeTemplate[],
-      [multiline]
+      [multiline, pipeName, treeData]
     );
 
     return (
@@ -1155,7 +1207,7 @@ export const CustomTreeValue: Story = {
               pipeTemplates={pipeTemplates}
               defaultFilter={makeFilter('', [
                 {
-                  name: 'Status',
+                  name: pipeName,
                   id: 'E2eMultiTreeSelectValueTemplate',
                   type: 'multi-tree-select',
                   value: null,

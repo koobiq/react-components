@@ -219,11 +219,13 @@ const resolveTarget = (page, capture, framework) => {
   return page.locator(selector);
 };
 
-const prepareReactPage = async (page, storyId, clock) => {
+const prepareReactPage = async (page, storyId, clock, locale) => {
   await page.clock.setFixedTime(new Date(clock));
 
+  const localeParam = locale ? `&locale=${encodeURIComponent(locale)}` : '';
+
   await page.goto(
-    `/iframe.html?id=${storyId}&viewMode=story&globals=a11y.manual:!true`
+    `/iframe.html?id=${storyId}&viewMode=story&globals=a11y.manual:!true${localeParam}`
   );
 
   const phase = await page
@@ -424,7 +426,13 @@ const runCli = async () => {
       await scene.angular.steps(angularPage);
       await sceneHelpers.settle(angularPage);
 
-      await prepareReactPage(reactPage, scene.react.storyId, scene.clock);
+      await prepareReactPage(
+        reactPage,
+        scene.react.storyId,
+        scene.clock,
+        scene.locale
+      );
+
       await scene.react.steps(reactPage);
       await sceneHelpers.settle(reactPage);
 

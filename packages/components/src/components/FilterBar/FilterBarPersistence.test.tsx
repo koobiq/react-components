@@ -695,6 +695,73 @@ describe('FilterBar state persistence', () => {
     expect(changes[0]?.name).toBe('Newer');
   });
 
+  it('a cross-tab removal of a replacing payload cancels the pending restore when storage is empty', () => {
+    const key = 'replaced-then-cleared';
+
+    const pendingPayload = JSON.stringify({
+      name: 'First',
+      changed: false,
+      pipes: [{ id: 'status', value: 'first-value' }],
+    });
+
+    const replacingPayload = JSON.stringify({
+      name: 'Second',
+      changed: false,
+      pipes: [{ id: 'status', value: 'second-value' }],
+    });
+
+    window.localStorage.setItem(storageKey(key), pendingPayload);
+
+    const ownFilter = createFilter({ name: 'Mine' });
+
+    const firstItem = createFilter({
+      name: 'First',
+      pipes: [createPipe({ id: 'status', value: 'original-value' })],
+    });
+
+    const barRef = createRef<FilterBarRef>();
+    const changes: (FilterBarFilter | null)[] = [];
+
+    const Harness = ({ items }: { items: readonly FilterBarFilter[] }) => (
+      <FilterBar
+        ref={barRef}
+        filter={ownFilter}
+        pipeRegistry={registry}
+        filters={items ? { items } : undefined}
+        stateSavingKey={key}
+        onFilterChange={(next) => changes.push(next)}
+      />
+    );
+
+    const view = renderBar(
+      <Harness items={undefined as unknown as readonly FilterBarFilter[]} />
+    );
+
+    // Another tab overwrites the entry with B and then clears it, leaving storage empty.
+    window.localStorage.removeItem(storageKey(key));
+
+    act(() => {
+      window.dispatchEvent(
+        Object.assign(new Event('storage'), {
+          key: storageKey(key),
+          oldValue: replacingPayload,
+          newValue: null,
+        })
+      );
+    });
+
+    // When the saved list arrives, the cleared pending restore must not emit.
+    view.rerender(
+      <Provider locale="en-US">
+        <Harness items={[firstItem]} />
+      </Provider>
+    );
+
+    expect(changes).toEqual([]);
+    expect(barRef.current?.hasSavedState).toBe(false);
+    expect(window.localStorage.getItem(storageKey(key))).toBeNull();
+  });
+
   it('Persistence story shows the indicator after the initial write on a fresh mount', async () => {
     const PersistenceRender =
       Persistence.render as unknown as () => ReactElement;
