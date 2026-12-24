@@ -158,8 +158,7 @@ By default the storage key is derived from the bar's DOM path to `<body>`,
 anchored at the nearest author `id`. Set `stateSavingKey` for an explicit key.
 Every key is written under the `kbq.react.filter-bar:` namespace — for example,
 `stateSavingKey="incidents-table"` writes `kbq.react.filter-bar:incidents-table`
-in `localStorage`. React FilterBar does not read or migrate raw storage keys
-written by the Angular FilterBar, even when the same `stateSavingKey` is used.
+in `localStorage`.
 
 Only `{ name, changed, pipes: [{ id, value }] }` is serialized. Restore waits
 for `filters.items` or `pipeTemplates` when a stored pipe needs them, ignores

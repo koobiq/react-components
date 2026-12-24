@@ -179,45 +179,65 @@ export const Base: Story = {
       },
     ] satisfies FilterBarPipeTemplate[];
 
+    const [filter, setFilter] = useState<FilterBarFilter | null>(() =>
+      createFilter([
+        {
+          id: 'role',
+          name: 'Role',
+          type: 'select',
+          value: ROLE_OPTIONS[0] ?? null,
+          cleanable: true,
+          removable: false,
+          disabled: false,
+        },
+        {
+          id: 'roles',
+          name: 'Roles',
+          type: 'multiselect',
+          value: [ROLE_OPTIONS[1] ?? null, ROLE_OPTIONS[2] ?? null],
+          search: true,
+          selectAll: true,
+          selectAllCounter: true,
+          cleanable: true,
+          removable: false,
+          disabled: false,
+        },
+        {
+          id: 'source',
+          name: 'Source',
+          type: 'readonly',
+          value: 'Production',
+          cleanable: false,
+          removable: false,
+          disabled: false,
+        },
+      ])
+    );
+
+    const handleReset = (current: FilterBarFilter | null) => {
+      if (!current) return;
+
+      setFilter(
+        createFilter(
+          current.pipes.map((pipe) =>
+            pipe.cleanable && !pipe.disabled ? { ...pipe, value: null } : pipe
+          )
+        )
+      );
+    };
+
     return (
       <FilterBar
         {...args}
         stateSavingKey="filter-bar-base"
         pipeTemplates={pipeTemplates}
-        defaultFilter={createFilter([
-          {
-            id: 'role',
-            name: 'Role',
-            type: 'select',
-            value: ROLE_OPTIONS[0] ?? null,
-            cleanable: true,
-            removable: false,
-            disabled: false,
-          },
-          {
-            id: 'roles',
-            name: 'Roles',
-            type: 'multiselect',
-            value: [ROLE_OPTIONS[1] ?? null, ROLE_OPTIONS[2] ?? null],
-            search: true,
-            selectAll: true,
-            selectAllCounter: true,
-            cleanable: true,
-            removable: false,
-            disabled: false,
-          },
-          {
-            id: 'source',
-            name: 'Source',
-            type: 'readonly',
-            value: 'Production',
-            cleanable: false,
-            removable: false,
-            disabled: false,
-          },
-        ])}
+        filter={args.filter ?? filter}
+        onFilterChange={(next) => {
+          setFilter(next);
+          args.onFilterChange?.(next);
+        }}
         add={{}}
-        reset={{}}
+        reset={{ onResetFilter: handleReset }}
         refresher
         search={
           <SearchInput
@@ -269,7 +289,21 @@ export const Controlled: Story = {
           filter={filter}
           onFilterChange={setFilter}
           pipeTemplates={pipeTemplates}
-          reset={{}}
+          reset={{
+            onResetFilter: (current) => {
+              if (!current) return;
+
+              setFilter(
+                createFilter(
+                  current.pipes.map((pipe) =>
+                    pipe.cleanable && !pipe.disabled
+                      ? { ...pipe, value: null }
+                      : pipe
+                  )
+                )
+              );
+            },
+          }}
         >
           {(state) => (
             <Badge variant={state.isChanged ? 'fade-warning' : 'fade-success'}>
@@ -468,7 +502,7 @@ export const SavedFilters: Story = {
           id: 'note',
           name: 'Note',
           type: 'text',
-          value: 'Angular rules',
+          value: 'Security alert',
           cleanable: true,
           removable: false,
           disabled: false,
@@ -804,35 +838,54 @@ export const DateAndSelection: Story = {
       },
     ] satisfies FilterBarPipeTemplate[];
 
+    const [filter, setFilter] = useState<FilterBarFilter | null>(() =>
+      createFilter([
+        {
+          id: 'host',
+          name: 'Host',
+          type: 'select',
+          value: hostOptions[0] ?? null,
+          cleanable: true,
+          removable: true,
+          disabled: false,
+        },
+        {
+          id: 'period',
+          name: 'Period',
+          type: 'date',
+          value: {
+            start: '2026-12-12T00:00:00',
+            end: '2026-12-19T00:00:00',
+          },
+          cleanable: true,
+          removable: true,
+          disabled: false,
+        },
+      ])
+    );
+
     return (
       <FilterBar
         disableStateSaving
         pipeTemplates={pipeTemplates}
-        defaultFilter={createFilter([
-          {
-            id: 'host',
-            name: 'Host',
-            type: 'select',
-            value: hostOptions[0] ?? null,
-            cleanable: true,
-            removable: true,
-            disabled: false,
-          },
-          {
-            id: 'period',
-            name: 'Period',
-            type: 'date',
-            value: {
-              start: '2026-12-12T00:00:00',
-              end: '2026-12-19T00:00:00',
-            },
-            cleanable: true,
-            removable: true,
-            disabled: false,
-          },
-        ])}
+        filter={filter}
+        onFilterChange={setFilter}
         add={{}}
-        reset={{}}
+        reset={{
+          onResetFilter: (current) => {
+            if (!current) return;
+
+            setFilter(
+              createFilter(
+                current.pipes.map((pipe) =>
+                  pipe.cleanable && !pipe.disabled
+                    ? { ...pipe, value: null }
+                    : pipe
+                )
+              )
+            );
+          },
+        }}
       />
     );
   },
@@ -863,39 +916,58 @@ export const TreeSelection: Story = {
       },
     ] satisfies FilterBarPipeTemplate[];
 
+    const [filter, setFilter] = useState<FilterBarFilter | null>(() =>
+      createFilter([
+        {
+          id: 'category',
+          name: 'Category',
+          type: 'multi-tree-select',
+          value: ['mgmt-admin', 'mgmt-operator', 'mp10-admin'],
+          search: true,
+          selectAll: true,
+          selectAllCounter: true,
+          selectionCount: 'leaves',
+          cleanable: true,
+          removable: true,
+          disabled: false,
+        },
+        {
+          id: 'teams',
+          name: 'Teams',
+          type: 'multi-tree-select',
+          value: ['kb-admin', 'kb-operator', 'kb-user'],
+          selectAll: true,
+          selectAllCounter: true,
+          selectionCount: 'branches',
+          cleanable: true,
+          removable: true,
+          disabled: false,
+        },
+      ])
+    );
+
     return (
       <FilterBar
         disableStateSaving
         pipeTemplates={pipeTemplates}
-        defaultFilter={createFilter([
-          {
-            id: 'category',
-            name: 'Category',
-            type: 'multi-tree-select',
-            value: ['mgmt-admin', 'mgmt-operator', 'mp10-admin'],
-            search: true,
-            selectAll: true,
-            selectAllCounter: true,
-            selectionCount: 'leaves',
-            cleanable: true,
-            removable: true,
-            disabled: false,
-          },
-          {
-            id: 'teams',
-            name: 'Teams',
-            type: 'multi-tree-select',
-            value: ['kb-admin', 'kb-operator', 'kb-user'],
-            selectAll: true,
-            selectAllCounter: true,
-            selectionCount: 'branches',
-            cleanable: true,
-            removable: true,
-            disabled: false,
-          },
-        ])}
+        filter={filter}
+        onFilterChange={setFilter}
         add={{}}
-        reset={{}}
+        reset={{
+          onResetFilter: (current) => {
+            if (!current) return;
+
+            setFilter(
+              createFilter(
+                current.pipes.map((pipe) =>
+                  pipe.cleanable && !pipe.disabled
+                    ? { ...pipe, value: null }
+                    : pipe
+                )
+              )
+            );
+          },
+        }}
       />
     );
   },
@@ -960,24 +1032,29 @@ export const Localization: Story = {
       },
     ] satisfies FilterBarPipeTemplate[];
 
+    const [filter, setFilter] = useState<FilterBarFilter | null>(() =>
+      createFilter([
+        {
+          id: 'severity',
+          name: 'Severity',
+          nameKey: 'severity',
+          type: 'multiselect',
+          value: [pipeTemplates[0]?.values?.[0] ?? null],
+          search: true,
+          selectAll: true,
+          cleanable: true,
+          removable: true,
+          disabled: false,
+        },
+      ])
+    );
+
     return (
       <FilterBar
         disableStateSaving
         pipeTemplates={pipeTemplates}
-        defaultFilter={createFilter([
-          {
-            id: 'severity',
-            name: 'Severity',
-            nameKey: 'severity',
-            type: 'multiselect',
-            value: [pipeTemplates[0]?.values?.[0] ?? null],
-            search: true,
-            selectAll: true,
-            cleanable: true,
-            removable: true,
-            disabled: false,
-          },
-        ])}
+        filter={filter}
+        onFilterChange={setFilter}
         nameResolver={({ nameKey, fallback }) =>
           dictionaryForLocale[nameKey ?? ''] ?? fallback
         }
@@ -986,7 +1063,21 @@ export const Localization: Story = {
           filters: { defaultName: dictionaryForLocale.myFilters },
         }}
         add={{}}
-        reset={{}}
+        reset={{
+          onResetFilter: (current) => {
+            if (!current) return;
+
+            setFilter(
+              createFilter(
+                current.pipes.map((pipe) =>
+                  pipe.cleanable && !pipe.disabled
+                    ? { ...pipe, value: null }
+                    : pipe
+                )
+              )
+            );
+          },
+        }}
       />
     );
   },
@@ -997,6 +1088,20 @@ export const Persistence: Story = {
     const barRef = useRef<FilterBarRef>(null);
     const [disabled, setDisabled] = useState(false);
     const [hasSavedState, setHasSavedState] = useState(false);
+
+    const [filter, setFilter] = useState<FilterBarFilter | null>(() =>
+      createFilter([
+        {
+          id: 'query',
+          name: 'Query',
+          type: 'input',
+          value: null,
+          cleanable: true,
+          removable: false,
+          disabled: false,
+        },
+      ])
+    );
 
     // The bar's persistence state schedules a child-only render, so the
     // imperative handle updates a commit later than this story's effects —
@@ -1016,21 +1121,25 @@ export const Persistence: Story = {
           ref={barRef}
           stateSavingKey="incidents-table"
           disableStateSaving={disabled}
-          defaultFilter={createFilter([
-            {
-              id: 'query',
-              name: 'Query',
-              type: 'input',
-              value: null,
-              cleanable: true,
-              removable: false,
-              disabled: false,
+          filter={filter}
+          reset={{
+            onResetFilter: (current) => {
+              if (!current) return;
+
+              setFilter(
+                createFilter(
+                  current.pipes.map((pipe) =>
+                    pipe.cleanable && !pipe.disabled
+                      ? { ...pipe, value: null }
+                      : pipe
+                  )
+                )
+              );
             },
-          ])}
-          reset={{}}
-          onFilterChange={() => {
-            // Uncontrolled edits re-render only the bar, not this story:
-            // re-read the flag after its persistence effects have settled.
+          }}
+          onFilterChange={(next) => {
+            setFilter(next);
+
             setTimeout(() => {
               setHasSavedState(Boolean(barRef.current?.hasSavedState));
             }, 0);
@@ -1202,24 +1311,43 @@ export const CustomPipe: Story = {
       defaultFilterBarPipes
     ).set('color', ColorPipe);
 
+    const [filter, setFilter] = useState<FilterBarFilter | null>(() =>
+      createFilter([
+        {
+          id: 'color',
+          name: 'Color',
+          type: 'color',
+          value: '#ff0000',
+          cleanable: true,
+          removable: true,
+          disabled: false,
+        } satisfies FilterBarCustomPipe<'color', string | null>,
+      ])
+    );
+
     return (
       <FilterBar
         disableStateSaving
         pipeTemplates={pipeTemplates}
         pipeRegistry={pipeRegistry}
-        defaultFilter={createFilter([
-          {
-            id: 'color',
-            name: 'Color',
-            type: 'color',
-            value: '#ff0000',
-            cleanable: true,
-            removable: true,
-            disabled: false,
-          } satisfies FilterBarCustomPipe<'color', string | null>,
-        ])}
+        filter={filter}
+        onFilterChange={setFilter}
         add={{}}
-        reset={{}}
+        reset={{
+          onResetFilter: (current) => {
+            if (!current) return;
+
+            setFilter(
+              createFilter(
+                current.pipes.map((pipe) =>
+                  pipe.cleanable && !pipe.disabled
+                    ? { ...pipe, value: null }
+                    : pipe
+                )
+              )
+            );
+          },
+        }}
       />
     );
   },
