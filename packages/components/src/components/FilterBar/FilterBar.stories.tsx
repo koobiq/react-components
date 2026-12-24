@@ -1141,43 +1141,48 @@ export const CustomPipe: Story = {
             />
           )}
         >
-          <Popover.Body>
-            <FlexBox gap="xs" style={{ padding: 'var(--kbq-size-xxs)' }}>
-              {swatches.map((color) => (
-                <Button
-                  key={color}
-                  onlyIcon
-                  variant={
-                    value === color ? 'contrast-filled' : 'contrast-transparent'
-                  }
-                  aria-label={color}
-                  onPress={() => {
-                    onChange(color);
-                    onOpenChange(false);
-                  }}
-                >
-                  <span
-                    aria-hidden
-                    style={{
-                      inlineSize: 16,
-                      blockSize: 16,
-                      borderRadius: 2,
-                      backgroundColor: color,
-                    }}
-                  />
-                </Button>
-              ))}
+          <FlexBox
+            gap="xs"
+            alignItems="center"
+            style={{ padding: 'var(--kbq-size-xs)' }}
+          >
+            {swatches.map((color) => (
               <Button
-                variant="fade-contrast-outline"
+                key={color}
+                onlyIcon
+                variant={
+                  value === color
+                    ? 'fade-contrast-filled'
+                    : 'contrast-transparent'
+                }
+                aria-label={color}
                 onPress={() => {
-                  onRemove();
+                  onChange(color);
                   onOpenChange(false);
                 }}
               >
-                Remove
+                <span
+                  aria-hidden
+                  style={{
+                    display: 'block',
+                    inlineSize: 16,
+                    blockSize: 16,
+                    borderRadius: 2,
+                    backgroundColor: color,
+                  }}
+                />
               </Button>
-            </FlexBox>
-          </Popover.Body>
+            ))}
+            <Button
+              variant="fade-contrast-outline"
+              onPress={() => {
+                onRemove();
+                onOpenChange(false);
+              }}
+            >
+              Remove
+            </Button>
+          </FlexBox>
         </Popover>
       );
     };
