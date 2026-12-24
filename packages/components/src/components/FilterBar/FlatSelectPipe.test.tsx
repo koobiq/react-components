@@ -267,6 +267,15 @@ describe('Flat select and multiselect pipes', () => {
     for (const option of getOptions().slice(1)) {
       expect(option).toHaveAttribute('aria-selected', 'false');
     }
+
+    // Reopening seeds before mount so option marks never briefly mount checked and animate out.
+    expect(
+      screen
+        .getByRole('listbox')
+        .querySelectorAll(
+          '[data-slot="filter-bar-option-mark"] [data-transition="exiting"]'
+        )
+    ).toHaveLength(0);
   });
 
   it('shows the option name for one selection and a count badge for more', async () => {
@@ -434,7 +443,7 @@ describe('Flat select and multiselect pipes', () => {
     expect(pipe.value).toEqual([values[0], values[1], values[4]]);
 
     expect(screen.getByRole('button', { name: /Status/ })).toHaveTextContent(
-      'Option 5'
+      '3'
     );
 
     onChangePipe.mockClear();

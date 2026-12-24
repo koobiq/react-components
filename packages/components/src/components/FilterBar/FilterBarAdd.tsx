@@ -162,6 +162,7 @@ export const FilterBarAdd = ({
         selectedKeys={addedKeys}
         onSelectionChange={() => {}}
         onAction={handleAction}
+        slotProps={{ list: { className: s.addMenu } }}
         control={(menuControlProps) => (
           <Tooltip
             control={({ ref: tooltipRef, ...tooltipProps }) => (

@@ -56,7 +56,7 @@ const DEV_DATA_OBJECT = {
 };
 
 const E2E_LONG_VALUE = {
-  name: 'Исходный код и развернутое приложение веб-сервиса',
+  name: 'Source code and deployed web service application',
   id: '1',
   value: '1',
 };
@@ -169,7 +169,7 @@ const buildStatesFilters = (): FilterBarFilter[] => {
   ];
 
   const range = { start: DATE_ISO, end: THREE_DAYS_BEFORE_ISO };
-  const preset = { name: 'Последний день', start: { days: -1 }, end: null };
+  const preset = { name: 'Last day', start: { days: -1 }, end: null };
 
   const dateStates: Array<[string, unknown, Partial<FilterBarPipe>]> = [
     ['required', range, {}],
@@ -520,7 +520,7 @@ type CustomTreeNode = FilterBarTreeNode & {
 
 const CUSTOM_TREE_DATA: CustomTreeNode[] = [
   {
-    name: 'Установлен',
+    name: 'Installed',
     value: 'installed',
     icon: 'check',
     color: 'success',
@@ -530,19 +530,19 @@ const CUSTOM_TREE_DATA: CustomTreeNode[] = [
     ],
   },
   {
-    name: 'Ошибка',
+    name: 'Error',
     value: 'error',
     icon: 'error',
     color: 'error',
     children: [
       {
-        name: 'Операционная система активного узла несовместима с текущей версией агента',
+        name: 'The operating system of the active host is incompatible with the current agent version',
         value: 'incompatible-os',
         count: 789,
         children: null,
       },
       {
-        name: 'Ошибки неопределенного характера',
+        name: 'Unspecified errors',
         value: 'unknown-error',
         count: 12345,
         children: null,
@@ -553,9 +553,8 @@ const CUSTOM_TREE_DATA: CustomTreeNode[] = [
 
 const readParams = () => new URLSearchParams(window.location.search);
 
-/** Matches the Angular E2E app (`ru-RU`, state saving off unless a scenario opts in). */
-const RuFixture = ({ children }: { children: ReactNode }) => (
-  <Provider locale="ru-RU">{children}</Provider>
+const Fixture = ({ children }: { children: ReactNode }) => (
+  <Provider locale="en-US">{children}</Provider>
 );
 
 const fixtureHostStyle: CSSProperties = { display: 'block', padding: 8 };
@@ -570,7 +569,7 @@ const targetStyle = (
 
 export const States: Story = {
   render: () => (
-    <RuFixture>
+    <Fixture>
       <div data-testid="e2eScreenshotTarget">
         {STATES_FILTERS.map((filter, index) => (
           <Fragment key={filter.name}>
@@ -588,7 +587,7 @@ export const States: Story = {
           </Fragment>
         ))}
       </div>
-    </RuFixture>
+    </Fixture>
   ),
 };
 
@@ -619,7 +618,7 @@ export const Filters: Story = {
     ];
 
     return (
-      <RuFixture>
+      <Fixture>
         <div data-testid="e2eScreenshotTarget">
           {states.map((filter) => (
             <Fragment key={filter?.name ?? 'empty'}>
@@ -634,7 +633,7 @@ export const Filters: Story = {
             </Fragment>
           ))}
         </div>
-      </RuFixture>
+      </Fixture>
     );
   },
 };
@@ -766,7 +765,7 @@ export const OptionCaption: Story = {
     ]);
 
     return (
-      <RuFixture>
+      <Fixture>
         <div data-testid="e2eFilterBarOptionCaption" style={fixtureHostStyle}>
           <div data-testid="e2eScreenshotTarget" style={targetStyle(1000, 240)}>
             <FilterBar
@@ -776,7 +775,7 @@ export const OptionCaption: Story = {
             />
           </div>
         </div>
-      </RuFixture>
+      </Fixture>
     );
   },
 };
@@ -820,7 +819,7 @@ export const PipeFill: Story = {
     ] satisfies FilterBarPipeTemplate[];
 
     return (
-      <RuFixture>
+      <Fixture>
         <div
           data-testid="e2eFilterBarPipeFill"
           style={{ display: 'block', padding: 8, minHeight: 200 }}
@@ -861,7 +860,7 @@ export const PipeFill: Story = {
             />
           </div>
         </div>
-      </RuFixture>
+      </Fixture>
     );
   },
 };
@@ -953,7 +952,7 @@ export const NoOptions: Story = {
     ]);
 
     return (
-      <RuFixture>
+      <Fixture>
         <div data-testid="e2eFilterBarNoOptions" style={fixtureHostStyle}>
           <div data-testid="e2eScreenshotTarget" style={targetStyle(720, 160)}>
             <FilterBar
@@ -963,7 +962,7 @@ export const NoOptions: Story = {
             />
           </div>
         </div>
-      </RuFixture>
+      </Fixture>
     );
   },
 };
@@ -982,7 +981,7 @@ export const DateWithoutValues: Story = {
     ] satisfies FilterBarPipeTemplate[];
 
     return (
-      <RuFixture>
+      <Fixture>
         <div
           data-testid="e2eFilterBarDateWithoutValues"
           style={fixtureHostStyle}
@@ -1008,7 +1007,7 @@ export const DateWithoutValues: Story = {
             />
           </div>
         </div>
-      </RuFixture>
+      </Fixture>
     );
   },
 };
@@ -1027,7 +1026,7 @@ export const DateWithHint: Story = {
     ] satisfies FilterBarPipeTemplate[];
 
     return (
-      <RuFixture>
+      <Fixture>
         <div data-testid="e2eFilterBarDateWithHint" style={fixtureHostStyle}>
           <div data-testid="e2eScreenshotTarget" style={targetStyle(360, 560)}>
             <FilterBar
@@ -1050,7 +1049,7 @@ export const DateWithHint: Story = {
             />
           </div>
         </div>
-      </RuFixture>
+      </Fixture>
     );
   },
 };
@@ -1063,7 +1062,7 @@ export const CustomTreeValue: Story = {
       () =>
         [
           {
-            name: 'Состояние',
+            name: 'Status',
             id: 'E2eMultiTreeSelectValueTemplate',
             type: 'multi-tree-select',
             values: CUSTOM_TREE_DATA,
@@ -1141,7 +1140,7 @@ export const CustomTreeValue: Story = {
     );
 
     return (
-      <RuFixture>
+      <Fixture>
         <div
           data-testid="e2eFilterBarMultiTreeSelectValueTemplate"
           style={{ padding: 8 }}
@@ -1156,7 +1155,7 @@ export const CustomTreeValue: Story = {
               pipeTemplates={pipeTemplates}
               defaultFilter={makeFilter('', [
                 {
-                  name: 'Состояние',
+                  name: 'Status',
                   id: 'E2eMultiTreeSelectValueTemplate',
                   type: 'multi-tree-select',
                   value: null,
@@ -1177,7 +1176,7 @@ export const CustomTreeValue: Story = {
             Toggle multiline options
           </button>
         </div>
-      </RuFixture>
+      </Fixture>
     );
   },
 };
@@ -1223,7 +1222,7 @@ export const SelectAllCounter: Story = {
     ] satisfies FilterBarPipeTemplate[];
 
     return (
-      <RuFixture>
+      <Fixture>
         <div
           data-testid="e2eFilterBarSelectAllCounter"
           style={fixtureHostStyle}
@@ -1272,7 +1271,7 @@ export const SelectAllCounter: Story = {
             />
           </div>
         </div>
-      </RuFixture>
+      </Fixture>
     );
   },
 };
@@ -1307,21 +1306,21 @@ export const PipeTruncation: Story = {
     ] satisfies FilterBarPipeTemplate[];
 
     return (
-      <RuFixture>
+      <Fixture>
         <div data-testid="e2eFilterBarPipeTruncation">
           <div data-testid="e2eScreenshotTarget">
             <FilterBar
               disableStateSaving
               pipeTemplates={pipeTemplates}
               defaultFilter={makeFilter(
-                'Очень длинное название сохранённого фильтра',
+                'A very long name for the saved filter entry',
                 [
                   textPipe(
-                    'Очень длинное название фильтра',
-                    'и не менее длинное значение фильтра'
+                    'Very long name of this filter',
+                    'and an equally long filter value'
                   ),
                   {
-                    name: 'Тип',
+                    name: 'Type',
                     id: 'E2ELongValue',
                     type: 'multiselect',
                     value: [E2E_LONG_VALUE],
@@ -1330,7 +1329,7 @@ export const PipeTruncation: Story = {
                     disabled: false,
                   },
                   {
-                    name: 'Поиск',
+                    name: 'Search',
                     id: 'E2EInput',
                     type: 'input',
                     value: null,
@@ -1345,7 +1344,7 @@ export const PipeTruncation: Story = {
             />
           </div>
         </div>
-      </RuFixture>
+      </Fixture>
     );
   },
 };
@@ -1403,7 +1402,7 @@ export const PanelMaxHeight: Story = {
     ] satisfies FilterBarPipeTemplate[];
 
     return (
-      <RuFixture>
+      <Fixture>
         <div data-testid="e2eFilterBarPanelMaxHeight">
           <FilterBar
             disableStateSaving
@@ -1457,7 +1456,7 @@ export const PanelMaxHeight: Story = {
             ])}
           />
         </div>
-      </RuFixture>
+      </Fixture>
     );
   },
 };
@@ -1507,7 +1506,7 @@ export const ResetHeight: Story = {
     ] satisfies FilterBarPipeTemplate[];
 
     return (
-      <RuFixture>
+      <Fixture>
         <div data-testid="e2eFilterBarResetHeight">
           <FilterBar
             disableStateSaving
@@ -1566,7 +1565,7 @@ export const ResetHeight: Story = {
             Show reset
           </button>
         </div>
-      </RuFixture>
+      </Fixture>
     );
   },
 };
@@ -1596,7 +1595,7 @@ export const Interaction: Story = {
     const [customFilter, setCustomFilter] = useState<FilterBarFilter>(
       makeFilter('custom', [
         {
-          name: 'Цвет',
+          name: 'Color',
           type: 'color',
           value: null,
           cleanable: false,
@@ -1669,7 +1668,7 @@ export const Interaction: Story = {
             id: 'date',
             type: 'date',
             values: [
-              { name: 'Сегодня', start: { days: 0 } },
+              { name: 'Today', start: { days: 0 } },
             ] satisfies FilterBarDatePreset[],
             cleanable: true,
             removable: false,
@@ -1693,7 +1692,7 @@ export const Interaction: Story = {
     );
 
     return (
-      <RuFixture>
+      <Fixture>
         <div
           data-testid="interaction-harness"
           style={{
@@ -1849,7 +1848,7 @@ export const Interaction: Story = {
             add={{}}
           />
         </div>
-      </RuFixture>
+      </Fixture>
     );
   },
 };

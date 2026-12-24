@@ -534,6 +534,13 @@ describe('Tree select and multi-tree-select pipes', () => {
     for (const row of getRows().slice(1)) {
       expect(row).toHaveAttribute('aria-selected', 'false');
     }
+
+    // Reopening seeds before mount so option marks never briefly mount checked and animate out.
+    expect(
+      getTree().querySelectorAll(
+        '[data-slot="filter-bar-option-mark"] [data-transition="exiting"]'
+      )
+    ).toHaveLength(0);
   });
 
   it('clicking the checked select-all row clears the selection', async () => {

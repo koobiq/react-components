@@ -80,7 +80,7 @@ export const SaveFilterPopover = ({
         },
       }}
     >
-      <Popover.Header>{title}</Popover.Header>
+      <Popover.Header className={s.saveHeader}>{title}</Popover.Header>
       <Popover.Body className={s.saveBody}>
         {error && (
           <Alert status="error" isColored isCompact className={s.saveError}>
@@ -108,7 +108,7 @@ export const SaveFilterPopover = ({
           }}
         />
       </Popover.Body>
-      <Popover.Footer>
+      <Popover.Footer className={s.saveFooter}>
         <Button
           ref={saveButtonRef}
           variant="contrast-filled"

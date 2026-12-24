@@ -480,12 +480,22 @@ export const FlatSelectPipe = (props: FilterBarPipeRendererProps) => {
     sentinel: false,
   }));
 
-  if (selection.pipe !== pipe) {
+  const [wasOpen, setWasOpen] = useState(isOpen);
+
+  if (selection.pipe !== pipe || (isOpen && !wasOpen)) {
+    setWasOpen(isOpen);
+
+    if (isOpen && !wasOpen) {
+      setQuery('');
+    }
+
     setSelection({
       pipe,
       keys: seedKeys(pipe.value, entries, lockedKeys, compareWith),
       sentinel: false,
     });
+  } else if (!isOpen && wasOpen) {
+    setWasOpen(false);
   }
 
   const lastCommittedRef = useRef<unknown>(pipe.value);
@@ -494,9 +504,10 @@ export const FlatSelectPipe = (props: FilterBarPipeRendererProps) => {
   const listRef = useRef<HTMLUListElement>(null);
   const { ref: sizeRef, width } = useElementSize<HTMLElement>();
 
-  // Re-seed the open panel on open, template option/comparator changes and
-  // external value replacement, but keep the draft across synchronous echoes
-  // of our own commits (where `[]` is the all-selected sentinel).
+  // Re-seed the open panel on template option/comparator changes and external
+  // value replacement, keeping the draft across synchronous echoes of our own
+  // commits (where `[]` is the all-selected sentinel). Opening re-seeds during
+  // render above so checkboxes never mount stale and animate out on reopen.
   useIsomorphicEffect(() => {
     const justOpened = isOpen && !wasOpenRef.current;
     const inputs = lastInputsRef.current;
@@ -510,8 +521,12 @@ export const FlatSelectPipe = (props: FilterBarPipeRendererProps) => {
     lastInputsRef.current = { entries, compareWith, lockedKeys };
 
     if (justOpened) {
-      setQuery('');
-    } else if (
+      lastCommittedRef.current = pipe.value;
+
+      return;
+    }
+
+    if (
       !isOpen ||
       (!optionsChanged &&
         !lockedChanged &&
@@ -720,12 +735,12 @@ export const FlatSelectPipe = (props: FilterBarPipeRendererProps) => {
     committedOptions.length === 0 || (isMultiple && hasOnlyLockedValues);
 
   const displayValues = useMemo(() => {
-    const unlocked = committedOptions.filter((value) => !isLockedValue(value));
+    if (isEmpty) return [];
 
     return isMultiple
-      ? getDisplayValues(unlocked, options, compareWith)
-      : unlocked;
-  }, [isMultiple, committedOptions, isLockedValue, options, compareWith]);
+      ? getDisplayValues(committedOptions, options, compareWith)
+      : committedOptions;
+  }, [isEmpty, isMultiple, committedOptions, options, compareWith]);
 
   const triggerText = (() => {
     if (displayValues.length !== 1) return '';

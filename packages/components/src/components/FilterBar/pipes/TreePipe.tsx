@@ -541,12 +541,17 @@ export const TreePipe = (props: FilterBarPipeRendererProps) => {
     getInitialTreeExpandedKeys(index, defaultExpanded, selection.keys)
   );
 
-  if (selection.pipe !== pipe) {
+  const [wasOpen, setWasOpen] = useState(isOpen);
+
+  if (selection.pipe !== pipe || (isOpen && !wasOpen)) {
     const seeded = seedTreeKeys(pipe.value, index, lockedKeys, isMultiple);
 
+    setWasOpen(isOpen);
     setSelection({ pipe, keys: seeded, sentinel: false });
     setQuery('');
     setExpandedKeys(getInitialTreeExpandedKeys(index, defaultExpanded, seeded));
+  } else if (!isOpen && wasOpen) {
+    setWasOpen(false);
   }
 
   const lastCommittedRef = useRef<unknown>(pipe.value);
@@ -582,14 +587,7 @@ export const TreePipe = (props: FilterBarPipeRendererProps) => {
     lastInputsRef.current = { index, lockedKeys, defaultExpanded };
 
     if (justOpened) {
-      setQuery('');
-      const seeded = seedTreeKeys(pipe.value, index, lockedKeys, isMultiple);
-
-      setSelection({ pipe, keys: seeded, sentinel: false });
-
-      setExpandedKeys(
-        getInitialTreeExpandedKeys(index, defaultExpanded, seeded)
-      );
+      lastCommittedRef.current = pipe.value;
 
       return;
     }

@@ -529,7 +529,14 @@ export const SavedFilters = ({
         anchorRef={mainButtonRef}
         placement="bottom start"
         offset={4}
-        size={Math.max(mainButtonRef.current?.offsetWidth ?? 200, 200)}
+        size="auto"
+        style={{
+          minInlineSize: Math.max(
+            mainButtonRef.current?.offsetWidth ?? 200,
+            200
+          ),
+          maxInlineSize: 'var(--kbq-panel-size-width-max, 640px)',
+        }}
         hideArrow
         isNonModal
         data-slot="filter-bar-picker-popover"
@@ -676,7 +683,7 @@ export const SavedFilters = ({
               <ListItemAddon>
                 <IconFloppyDisk16 />
               </ListItemAddon>
-              <ListItemText>
+              <ListItemText autoWidth>
                 {strings.format('filters', 'saveChangesButton')}
               </ListItemText>
               <span

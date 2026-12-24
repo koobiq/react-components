@@ -243,9 +243,7 @@ test.describe('FilterBar', () => {
 
       await expect(tooltip).toBeVisible();
 
-      await expect(tooltip).toContainText(
-        'и не менее длинное значение фильтра'
-      );
+      await expect(tooltip).toContainText('and an equally long filter value');
     });
 
     test('caps every pipe but the input one at --kbq-filter-bar-pipe-max-width', async ({
@@ -314,7 +312,7 @@ test.describe('FilterBar', () => {
     }) => {
       await goto(page, STORY.filters);
 
-      const trigger = page.getByRole('button', { name: 'Фильтры' }).first();
+      const trigger = page.getByRole('button', { name: 'Filters' }).first();
 
       await trigger.click();
 
@@ -325,7 +323,7 @@ test.describe('FilterBar', () => {
       );
 
       const group = searchSurface.locator('[role="group"]');
-      const input = searchSurface.getByRole('searchbox', { name: 'Поиск' });
+      const input = searchSurface.getByRole('searchbox', { name: 'Search' });
 
       const divider = panel.locator(
         '[role="separator"][data-orientation="horizontal"]'
@@ -724,9 +722,7 @@ test.describe('FilterBar', () => {
 
         await expect(panel).toBeVisible();
 
-        await expect(panel.getByRole('status')).toHaveText(
-          'Нет доступных опций'
-        );
+        await expect(panel.getByRole('status')).toHaveText('No options');
 
         await expect(panel.getByRole('searchbox')).toHaveCount(0);
         await expect(panel.getByRole('textbox')).toHaveCount(0);
@@ -780,7 +776,7 @@ test.describe('FilterBar', () => {
       const to = popover.getByTestId('date-to');
       const fromSegments = from.locator('[role="spinbutton"]');
       const toSegments = to.locator('[role="spinbutton"]');
-      const apply = popover.getByRole('button', { name: /Применить/ });
+      const apply = popover.getByRole('button', { name: /Apply/ });
 
       const calendars = popover.locator(
         '[data-slot="calendar"], [role="grid"]'
@@ -838,14 +834,14 @@ test.describe('FilterBar', () => {
       await goto(page, STORY.customTreeValue);
 
       const root = page.getByTestId('e2eFilterBarMultiTreeSelectValueTemplate');
-      const trigger = page.getByRole('button', { name: 'Состояние' });
+      const trigger = page.getByRole('button', { name: 'Status' });
 
       await trigger.click();
 
       const panel = page.locator('[data-slot="filter-bar-select-popover"]');
 
       const longOption = panel.getByRole('row', {
-        name: /Операционная система/,
+        name: /The operating system/,
       });
 
       await expect(panel).toBeVisible();
@@ -906,11 +902,11 @@ test.describe('FilterBar', () => {
       await trigger.click();
       await expect(nameSpan).toHaveCSS('white-space', 'normal');
 
-      const search = panel.getByRole('searchbox', { name: 'Поиск' });
+      const search = panel.getByRole('searchbox', { name: 'Search' });
 
-      await search.fill('несовместима');
+      await search.fill('incompatible');
       await expect(longOption).toBeVisible();
-      await expect(longOption.locator('mark')).toHaveText('несовместима');
+      await expect(longOption.locator('mark')).toHaveText('incompatible');
 
       await expect(
         panel.getByRole('row', { name: /4\.3\.0\.269/ })
@@ -957,7 +953,7 @@ test.describe('FilterBar', () => {
     test('should recalculate the counter while searching', async ({ page }) => {
       const tree = await openCounterPipe(page, 'MultiTreeSelect');
 
-      await tree.getByRole('searchbox', { name: 'Поиск' }).fill('Admin');
+      await tree.getByRole('searchbox', { name: 'Search' }).fill('Admin');
 
       await expect(
         tree.locator('[data-slot="filter-bar-select-all-counter"]')
@@ -965,7 +961,7 @@ test.describe('FilterBar', () => {
 
       const multiselect = await openCounterPipe(page, 'MultiSelect');
 
-      await multiselect.getByRole('searchbox', { name: 'Поиск' }).fill('1');
+      await multiselect.getByRole('searchbox', { name: 'Search' }).fill('1');
 
       await expect(
         multiselect.locator('[data-slot="filter-bar-select-all-counter"]')
@@ -992,7 +988,7 @@ test.describe('FilterBar', () => {
       ).toHaveCount(0);
 
       await expect(multiselect.getByRole('option').first()).toContainText(
-        'Выбрать все'
+        'Select all'
       );
     });
 
@@ -1015,7 +1011,7 @@ test.describe('FilterBar', () => {
       await expect(popover.getByRole('alert')).toBeVisible();
 
       await expect(popover.getByRole('alert')).toContainText(
-        'Начало периода не может быть позже окончания'
+        'The period cannot start later than it ends'
       );
 
       const target = page.getByTestId('e2eScreenshotTarget');
@@ -1195,7 +1191,7 @@ test.describe('FilterBar', () => {
       const readonlyPipe = bar.locator('[data-slot="filter-bar-pipe"]').first();
 
       await expect(readonlyPipe).toContainText('fixed');
-      await readonlyPipe.getByRole('button', { name: 'Очистить' }).click();
+      await readonlyPipe.getByRole('button', { name: 'Clear' }).click();
       await expect(readonlyPipe).toHaveAttribute('data-empty', 'true');
 
       await expect(
@@ -1231,34 +1227,30 @@ test.describe('FilterBar', () => {
       await savedPipeTextarea.press('Control+Enter');
 
       const actionsTrigger = bar.getByRole('button', {
-        name: 'Действия с фильтром',
+        name: 'Filter actions',
       });
 
       await actionsTrigger.click();
 
-      await page
-        .getByRole('menuitem', { name: 'Сохранить', exact: true })
-        .click();
+      await page.getByRole('menuitem', { name: 'Save', exact: true }).click();
 
       await expect(page.getByTestId('last-event')).toHaveText(
         'save:onlyChanges'
       );
 
       await actionsTrigger.click();
-      await page.getByRole('menuitem', { name: 'Переименовать' }).click();
+      await page.getByRole('menuitem', { name: 'Rename' }).click();
 
-      const nameInput = page.getByRole('textbox', { name: /Новое название/ });
+      const nameInput = page.getByRole('textbox', { name: /New name/ });
 
       await nameInput.fill('renamed');
 
-      await page
-        .getByRole('button', { name: 'Сохранить', exact: true })
-        .click();
+      await page.getByRole('button', { name: 'Save', exact: true }).click();
 
       await expect(page.getByTestId('last-event')).toHaveText('save:newName');
 
       // Adding a pipe from the Add menu opens its editor immediately.
-      await bar.getByRole('button', { name: 'Добавить фильтр' }).click();
+      await bar.getByRole('button', { name: 'Add filter' }).click();
       await page.getByRole('menuitemcheckbox', { name: 'DateTime' }).click();
 
       await expect(
@@ -1285,7 +1277,7 @@ test.describe('FilterBar', () => {
         const popover = page.locator('[data-slot="filter-bar-date-popover"]');
 
         await expect(popover.getByTestId('date-from')).toContainText(
-          '10.03.2025'
+          '2025-03-10'
         );
 
         await expect(popover.getByTestId('time-from')).toContainText('10:30');
@@ -1314,7 +1306,7 @@ test.describe('FilterBar', () => {
         {
           story: STORY.customTreeValue,
           open: async (p) => {
-            await p.getByRole('button', { name: 'Состояние' }).click();
+            await p.getByRole('button', { name: 'Status' }).click();
             await expect(p.getByRole('treegrid')).toBeVisible();
           },
         },
@@ -1386,7 +1378,7 @@ test.describe('FilterBar', () => {
       const popoverBox = await requireBox(popover);
 
       const applyBox = await requireBox(
-        popover.getByRole('button', { name: /Применить/ })
+        popover.getByRole('button', { name: /Apply/ })
       );
 
       expect(applyBox.y + applyBox.height).toBeLessThanOrEqual(

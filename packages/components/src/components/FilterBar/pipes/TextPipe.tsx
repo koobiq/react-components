@@ -17,7 +17,9 @@ import { usePipeEditor } from '../usePipeEditor';
 
 const isMacPlatform = (): boolean =>
   typeof navigator !== 'undefined' &&
-  /Macintosh|MacIntel|MacPPC|Mac68K/.test(navigator.userAgent);
+  /(Macintosh|MacIntel|MacPPC|Mac68K|Mac)/i.test(
+    navigator.platform || navigator.userAgent
+  );
 
 const toText = (value: unknown): string =>
   typeof value === 'string' ? value : value == null ? '' : String(value);

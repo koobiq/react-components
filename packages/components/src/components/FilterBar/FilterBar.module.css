@@ -21,7 +21,7 @@
 .right {
   display: flex;
   flex-direction: row;
-  align-items: flex-start;
+  align-items: center;
   margin-inline-start: var(--kbq-size-3xl);
 }
 
@@ -29,6 +29,16 @@
   display: flex;
   align-items: center;
   block-size: var(--kbq-size-3xl);
+}
+
+.addMenu {
+  --list-item-selected-bg-color: ;
+  --list-item-selected-hover-bg-color: var(
+    --kbq-states-background-transparent-hover
+  );
+  --list-item-selected-active-bg-color: var(
+    --kbq-states-background-transparent-active
+  );
 }
 
 .refresher {
@@ -133,14 +143,12 @@
   inset-block: 10px;
 }
 
-.pipe[data-disabled] .divider,
 .pipe:has(
     > [data-slot='button']:is(
         [data-hovered],
         [data-pressed],
         [aria-expanded='true'],
-        [data-focus-visible],
-        [data-disabled]
+        [data-focus-visible]
       )
   )
   .divider,
@@ -159,8 +167,7 @@
         [data-hovered],
         [data-pressed],
         [aria-expanded='true'],
-        [data-focus-visible],
-        [data-disabled]
+        [data-focus-visible]
       )
   )
   .divider {
@@ -696,12 +703,12 @@
 
 .filtersChangedIndicator {
   position: absolute;
-  inset-block-start: -4px;
-  inset-inline-end: -4px;
+  inset-block-start: -2px;
+  inset-inline-end: -2px;
   z-index: var(--kbq-layer-absolute);
   box-sizing: content-box;
-  inline-size: var(--kbq-size-s);
-  block-size: var(--kbq-size-s);
+  inline-size: var(--kbq-size-xxs);
+  block-size: var(--kbq-size-xxs);
   border: 2px solid var(--kbq-background-bg);
   border-radius: 50%;
   background: var(--kbq-icon-warning);
@@ -713,7 +720,6 @@
   flex-shrink: 0;
   inline-size: var(--kbq-size-xs);
   block-size: var(--kbq-size-xs);
-  margin-inline-start: var(--kbq-size-xs);
   border-radius: 50%;
   background-color: var(--kbq-icon-warning);
 }
@@ -731,8 +737,19 @@
   background-color: var(--kbq-background-card);
 }
 
+.savePopover .saveHeader {
+  @mixin typography subheading;
+
+  padding: var(--kbq-size-l) var(--kbq-size-xxl) var(--kbq-size-xs);
+}
+
 .savePopover .saveBody {
   padding: var(--kbq-size-s) var(--kbq-size-xxl);
+}
+
+.savePopover .saveFooter {
+  gap: var(--kbq-size-s);
+  padding: var(--kbq-size-l) var(--kbq-size-xxl);
 }
 
 .saveError {
