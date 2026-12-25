@@ -394,6 +394,12 @@ describe('Tooltip', () => {
       expect(getLastOverlayPositionOptions().offset).toBe(0);
     });
 
+    it('should fall back to 4 when offset is NaN and the arrow is hidden', () => {
+      render(<Tooltip {...baseProps} isOpen offset={Number.NaN} />);
+
+      expect(getLastOverlayPositionOptions().offset).toBe(4);
+    });
+
     it('should pass custom offset values when the arrow is hidden', () => {
       const { rerender } = render(<Tooltip {...baseProps} isOpen offset={8} />);
 

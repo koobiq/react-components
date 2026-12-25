@@ -76,7 +76,7 @@ export const Tooltip = forwardRef<TooltipRef, TooltipProps>((props, ref) => {
 
   const showArrow = !hideArrow;
 
-  const offset = showArrow ? offsetProp : (offsetProp ?? 4);
+  const offset = showArrow || Number.isFinite(offsetProp) ? offsetProp : 4;
 
   const state = useTooltipTriggerState({
     delay,
