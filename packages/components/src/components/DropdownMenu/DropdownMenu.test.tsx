@@ -812,6 +812,128 @@ describe('DropdownMenu', () => {
       await waitFor(() => expect(getItems()).toHaveLength(2));
     });
 
+    it('should call onInputChange with empty string after the menu closes', async () => {
+      render(
+        <DropdownMenu>
+          <Button data-testid="control">Actions</Button>
+          <DropdownMenu.Popover>
+            <DropdownMenu.Autocomplete onInputChange={onInputChange}>
+              <SearchInput />
+              <DropdownMenu.Content>
+                <DropdownMenu.Item id="copy">Copy</DropdownMenu.Item>
+                <DropdownMenu.Item id="paste">Paste</DropdownMenu.Item>
+              </DropdownMenu.Content>
+            </DropdownMenu.Autocomplete>
+          </DropdownMenu.Popover>
+        </DropdownMenu>
+      );
+
+      await open();
+      await userEvent.type(getSearch(), 'pas');
+      await waitFor(() => expect(getItems()).toHaveLength(1));
+
+      await userEvent.click(getItems()[0]!);
+
+      await waitFor(() => {
+        expect(onInputChange).toHaveBeenLastCalledWith('');
+      });
+    });
+
+    it('should reset controlled inputValue and call onInputChange after the menu closes', async () => {
+      function Controlled() {
+        const [value, setValue] = useState('pas');
+
+        return (
+          <DropdownMenu defaultOpen>
+            <Button data-testid="control">Actions</Button>
+            <DropdownMenu.Popover>
+              <DropdownMenu.Autocomplete
+                inputValue={value}
+                onInputChange={(next) => {
+                  onInputChange(next);
+                  setValue(next);
+                }}
+              >
+                <SearchInput />
+                <DropdownMenu.Content>
+                  <DropdownMenu.Item id="copy">Copy</DropdownMenu.Item>
+                  <DropdownMenu.Item id="paste">Paste</DropdownMenu.Item>
+                </DropdownMenu.Content>
+              </DropdownMenu.Autocomplete>
+            </DropdownMenu.Popover>
+          </DropdownMenu>
+        );
+      }
+
+      render(<Controlled />);
+      await screen.findByRole('menu');
+
+      expect(getSearch()).toHaveValue('pas');
+      expect(getItems()).toHaveLength(1);
+
+      await userEvent.click(getItems()[0]!);
+
+      await waitFor(() => {
+        expect(onInputChange).toHaveBeenCalledExactlyOnceWith('');
+      });
+
+      await waitFor(() => expect(queryMenu()).not.toBeInTheDocument());
+      await open();
+
+      expect(getSearch()).toHaveValue('');
+      expect(getItems()).toHaveLength(2);
+    });
+
+    it('should preserve controlled inputValue before the first open', async () => {
+      render(
+        <DropdownMenu>
+          <Button data-testid="control">Actions</Button>
+          <DropdownMenu.Popover>
+            <DropdownMenu.Autocomplete
+              inputValue="pas"
+              onInputChange={onInputChange}
+            >
+              <SearchInput />
+              <DropdownMenu.Content>
+                <DropdownMenu.Item id="copy">Copy</DropdownMenu.Item>
+                <DropdownMenu.Item id="paste">Paste</DropdownMenu.Item>
+              </DropdownMenu.Content>
+            </DropdownMenu.Autocomplete>
+          </DropdownMenu.Popover>
+        </DropdownMenu>
+      );
+
+      expect(onInputChange).not.toHaveBeenCalled();
+
+      await open();
+
+      expect(getSearch()).toHaveValue('pas');
+      expect(getItems()).toHaveLength(1);
+    });
+
+    it('should not call onInputChange when closing with an empty query', async () => {
+      render(
+        <DropdownMenu>
+          <Button data-testid="control">Actions</Button>
+          <DropdownMenu.Popover>
+            <DropdownMenu.Autocomplete onInputChange={onInputChange}>
+              <SearchInput />
+              <DropdownMenu.Content>
+                <DropdownMenu.Item id="copy">Copy</DropdownMenu.Item>
+                <DropdownMenu.Item id="paste">Paste</DropdownMenu.Item>
+              </DropdownMenu.Content>
+            </DropdownMenu.Autocomplete>
+          </DropdownMenu.Popover>
+        </DropdownMenu>
+      );
+
+      await open();
+      await userEvent.click(getItems()[0]!);
+      await waitFor(() => expect(queryMenu()).not.toBeInTheDocument());
+
+      expect(onInputChange).not.toHaveBeenCalled();
+    });
+
     it('should pass props to the search input', async () => {
       render(
         <DropdownMenu>

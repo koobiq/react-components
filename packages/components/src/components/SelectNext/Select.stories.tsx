@@ -735,13 +735,9 @@ export const ServerSearch: Story = {
         inputValue={list.filterText}
         onInputChange={list.setFilterText}
         onOpenChange={(isOpen) => {
-          if (isOpen) return;
-
-          if (list.filterText) {
-            list.setFilterText('');
-
-            return;
-          }
+          // When a filter is active, closing resets inputValue and triggers a
+          // reload that already pins selected items at the top.
+          if (isOpen || list.filterText) return;
 
           if (list.selectedKeys !== 'all') {
             [...list.selectedKeys]

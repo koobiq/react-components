@@ -17,6 +17,7 @@ import {
   useElementSize,
   useLocalizedStringFormatter,
   useFilter,
+  usePrevious,
   type Key,
 } from '@koobiq/react-core';
 import { IconChevronDownS16 } from '@koobiq/react-icons';
@@ -209,14 +210,21 @@ export function TreeSelectInner<
     autoExpandedKeys
   );
 
-  // Reset the search query once the dropdown closes (uncontrolled only).
+  const wasOpen = usePrevious(state.isOpen);
+
+  // Reset the search query once the dropdown closes.
   useEffect(() => {
-    if (state.isOpen || inputValueProp !== undefined || inputValue === '') {
+    if (
+      wasOpen !== true ||
+      !isSearchable ||
+      state.isOpen ||
+      inputValue === ''
+    ) {
       return;
     }
 
     setInputValue('');
-  }, [state.isOpen, inputValueProp, inputValue, setInputValue]);
+  }, [wasOpen, state.isOpen, inputValue, isSearchable, setInputValue]);
 
   const {
     treeProps: treePropsAria,

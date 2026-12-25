@@ -127,21 +127,13 @@ function SelectInner<T extends object, M extends SelectionMode = 'single'>({
       wasOpen !== true ||
       !isSearchable ||
       inState.isOpen ||
-      inputValueProp !== undefined ||
       inputValue === ''
     ) {
       return;
     }
 
     setInputValue('');
-  }, [
-    wasOpen,
-    inState.isOpen,
-    inputValueProp,
-    inputValue,
-    isSearchable,
-    setInputValue,
-  ]);
+  }, [wasOpen, inState.isOpen, inputValue, isSearchable, setInputValue]);
 
   const { canClear, clear: handleClear } = useSelectionClear(inState, {
     isClearable,

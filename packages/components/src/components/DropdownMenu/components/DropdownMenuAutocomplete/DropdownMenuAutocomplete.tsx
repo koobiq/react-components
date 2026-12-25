@@ -1,8 +1,16 @@
 'use client';
 
-import { useFilter, useLocalizedStringFormatter } from '@koobiq/react-core';
+import { useContext, useEffect } from 'react';
+
+import {
+  useControlledState,
+  useFilter,
+  useLocalizedStringFormatter,
+  usePrevious,
+} from '@koobiq/react-core';
 import {
   Autocomplete as AriaAutocomplete,
+  OverlayTriggerStateContext,
   Provider,
 } from '@koobiq/react-primitives';
 
@@ -20,8 +28,33 @@ import type { DropdownMenuAutocompleteProps } from './types';
  * whole `DropdownMenu`.
  */
 export function DropdownMenuAutocomplete(props: DropdownMenuAutocompleteProps) {
+  const {
+    inputValue: inputValueProp,
+    defaultInputValue = '',
+    onInputChange,
+    ...otherProps
+  } = props;
+
   const { contains } = useFilter({ sensitivity: 'base' });
   const t = useLocalizedStringFormatter(intlMessages);
+  const overlayState = useContext(OverlayTriggerStateContext);
+
+  const [inputValue, setInputValue] = useControlledState(
+    inputValueProp,
+    defaultInputValue,
+    onInputChange
+  );
+
+  const isOpen = overlayState?.isOpen;
+  const wasOpen = usePrevious(isOpen);
+
+  useEffect(() => {
+    if (wasOpen !== true || isOpen || inputValue === '') {
+      return;
+    }
+
+    setInputValue('');
+  }, [wasOpen, isOpen, inputValue, setInputValue]);
 
   const searchInputProps: SearchInputProps = {
     autoFocus: true,
@@ -35,7 +68,12 @@ export function DropdownMenuAutocomplete(props: DropdownMenuAutocompleteProps) {
 
   return (
     <Provider values={[[SearchInputContext, searchInputProps]]}>
-      <AriaAutocomplete filter={contains} {...props} />
+      <AriaAutocomplete
+        filter={contains}
+        {...otherProps}
+        inputValue={inputValue}
+        onInputChange={setInputValue}
+      />
     </Provider>
   );
 }

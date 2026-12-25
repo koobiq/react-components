@@ -1,4 +1,4 @@
-import { createRef } from 'react';
+import { createRef, useState } from 'react';
 
 import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
@@ -1006,13 +1006,53 @@ describe('Select', () => {
       expect(options[1]).toHaveTextContent('Apricot');
     });
 
-    it('should not reset controlled inputValue after dropdown closes', async () => {
+    it('should reset controlled inputValue and call onInputChange after dropdown closes', async () => {
+      const onInputChange = vi.fn();
+
+      function ControlledSelect() {
+        const [inputValue, setInputValue] = useState('ap');
+
+        return (
+          <Select
+            {...baseProps}
+            defaultOpen
+            isSearchable
+            inputValue={inputValue}
+            onInputChange={(next) => {
+              onInputChange(next);
+              setInputValue(next);
+            }}
+          >
+            <Select.Item id="apple">Apple</Select.Item>
+            <Select.Item id="banana">Banana</Select.Item>
+            <Select.Item id="apricot">Apricot</Select.Item>
+          </Select>
+        );
+      }
+
+      render(<ControlledSelect />);
+
+      expect(getSearchInput()).toHaveValue('ap');
+      expect(getOptions()).toHaveLength(2);
+
+      await userEvent.click(screen.getByRole('option', { name: 'Apple' }));
+
+      await waitFor(() => {
+        expect(onInputChange).toHaveBeenCalledExactlyOnceWith('');
+      });
+
+      await userEvent.click(getControl());
+
+      expect(getSearchInput()).toHaveValue('');
+      expect(getOptions()).toHaveLength(3);
+    });
+
+    it('should preserve controlled inputValue before the first open', async () => {
       const onInputChange = vi.fn();
 
       render(
         <Select
           {...baseProps}
-          defaultOpen
           isSearchable
           inputValue="ap"
           onInputChange={onInputChange}
@@ -1023,12 +1063,7 @@ describe('Select', () => {
         </Select>
       );
 
-      expect(getSearchInput()).toHaveValue('ap');
-      expect(getOptions()).toHaveLength(2);
-
-      await userEvent.click(screen.getByRole('option', { name: 'Apple' }));
-
-      expect(onInputChange).not.toHaveBeenCalledWith('');
+      expect(onInputChange).not.toHaveBeenCalled();
 
       await userEvent.click(getControl());
 

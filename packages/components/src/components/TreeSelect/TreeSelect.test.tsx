@@ -1,4 +1,4 @@
-import { createRef } from 'react';
+import { createRef, useState } from 'react';
 
 import { Collection } from '@koobiq/react-primitives';
 import type {
@@ -1189,6 +1189,59 @@ describe('TreeSelect', () => {
 
       expect(getSearchInput()).toHaveValue('');
       expect(screen.getByTestId('item-7')).toBeInTheDocument();
+    });
+
+    it('should reset controlled inputValue and call onInputChange after the dropdown closes', async () => {
+      const onInputChange = vi.fn();
+
+      function ControlledTreeSelect() {
+        const [inputValue, setInputValue] = useState('http');
+
+        return (
+          <TreeSelectFixture
+            defaultOpen
+            isSearchable
+            inputValue={inputValue}
+            onInputChange={(next) => {
+              onInputChange(next);
+              setInputValue(next);
+            }}
+          />
+        );
+      }
+
+      render(<ControlledTreeSelect />);
+
+      expect(getSearchInput()).toHaveValue('http');
+      expect(screen.queryByTestId('item-7')).not.toBeInTheDocument();
+
+      await userEvent.click(screen.getByTestId('item-2'));
+
+      await waitFor(() => {
+        expect(onInputChange).toHaveBeenCalledExactlyOnceWith('');
+      });
+
+      await userEvent.click(getControl());
+
+      expect(getSearchInput()).toHaveValue('');
+      expect(screen.getByTestId('item-7')).toBeInTheDocument();
+    });
+
+    it('should preserve controlled inputValue before the first open', async () => {
+      const onInputChange = vi.fn();
+
+      renderTreeSelect({
+        isSearchable: true,
+        inputValue: 'http',
+        onInputChange,
+      });
+
+      expect(onInputChange).not.toHaveBeenCalled();
+
+      await userEvent.click(getControl());
+
+      expect(getSearchInput()).toHaveValue('http');
+      expect(screen.queryByTestId('item-7')).not.toBeInTheDocument();
     });
   });
 
