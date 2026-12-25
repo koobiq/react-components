@@ -1,7 +1,5 @@
 'use client';
 
-import { useContext } from 'react';
-
 import { useFilter, useLocalizedStringFormatter } from '@koobiq/react-core';
 import {
   Autocomplete as AriaAutocomplete,
@@ -10,10 +8,7 @@ import {
 
 import type { SearchInputProps } from '../../../SearchInput';
 import { SearchInputContext } from '../../../SearchInput/SearchInputContext';
-import {
-  AutocompleteCloseReset,
-  DropdownMenuContext,
-} from '../../DropdownMenuContext';
+import { DropdownMenuAutocompleteBridge } from '../../DropdownMenuContext';
 import intlMessages from '../../intl';
 
 import s from './DropdownMenuAutocomplete.module.css';
@@ -30,7 +25,6 @@ export function DropdownMenuAutocomplete(props: DropdownMenuAutocompleteProps) {
 
   const { contains } = useFilter({ sensitivity: 'base' });
   const t = useLocalizedStringFormatter(intlMessages);
-  const isInsideDropdownMenu = useContext(DropdownMenuContext);
 
   const searchInputProps: SearchInputProps = {
     autoFocus: true,
@@ -45,8 +39,9 @@ export function DropdownMenuAutocomplete(props: DropdownMenuAutocompleteProps) {
   return (
     <Provider values={[[SearchInputContext, searchInputProps]]}>
       <AriaAutocomplete filter={contains} {...otherProps}>
-        {isInsideDropdownMenu && <AutocompleteCloseReset />}
-        {children}
+        <DropdownMenuAutocompleteBridge>
+          {children}
+        </DropdownMenuAutocompleteBridge>
       </AriaAutocomplete>
     </Provider>
   );

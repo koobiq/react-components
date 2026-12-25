@@ -1104,6 +1104,286 @@ describe('DropdownMenu', () => {
       expect(onInputChange).not.toHaveBeenCalledWith('');
     });
 
+    it('should not overwrite a controlled inputValue set in onOpenChange(false)', async () => {
+      function ControlledNextQuery() {
+        const [value, setValue] = useState('');
+
+        return (
+          <DropdownMenu
+            defaultOpen
+            onOpenChange={(isOpen) => {
+              if (!isOpen) setValue('pas');
+            }}
+          >
+            <Button data-testid="control">Actions</Button>
+            <DropdownMenu.Popover>
+              <DropdownMenu.Autocomplete
+                inputValue={value}
+                onInputChange={(next) => {
+                  onInputChange(next);
+                  setValue(next);
+                }}
+              >
+                <SearchInput />
+                <DropdownMenu.Content>
+                  <DropdownMenu.Item id="copy">Copy</DropdownMenu.Item>
+                  <DropdownMenu.Item id="paste">Paste</DropdownMenu.Item>
+                </DropdownMenu.Content>
+              </DropdownMenu.Autocomplete>
+            </DropdownMenu.Popover>
+          </DropdownMenu>
+        );
+      }
+
+      render(<ControlledNextQuery />);
+      await screen.findByRole('menu');
+
+      await userEvent.click(getItems()[0]!);
+      await waitFor(() => expect(queryMenu()).not.toBeInTheDocument());
+
+      expect(onInputChange).not.toHaveBeenCalledWith('');
+
+      await open();
+
+      expect(getSearch()).toHaveValue('pas');
+      expect(getItems()).toHaveLength(1);
+    });
+
+    it('should reset controlled inputValue when popover is rendered conditionally while isOpen', async () => {
+      function ConditionalPopover() {
+        const [isOpen, setIsOpen] = useState(true);
+        const [value, setValue] = useState('pas');
+
+        return (
+          <DropdownMenu isOpen={isOpen} onOpenChange={setIsOpen}>
+            <Button data-testid="control">Actions</Button>
+            {isOpen && (
+              <DropdownMenu.Popover>
+                <DropdownMenu.Autocomplete
+                  inputValue={value}
+                  onInputChange={(next) => {
+                    onInputChange(next);
+                    setValue(next);
+                  }}
+                >
+                  <SearchInput />
+                  <DropdownMenu.Content>
+                    <DropdownMenu.Item id="copy">Copy</DropdownMenu.Item>
+                    <DropdownMenu.Item id="paste">Paste</DropdownMenu.Item>
+                  </DropdownMenu.Content>
+                </DropdownMenu.Autocomplete>
+              </DropdownMenu.Popover>
+            )}
+          </DropdownMenu>
+        );
+      }
+
+      render(<ConditionalPopover />);
+      await screen.findByRole('menu');
+
+      expect(getSearch()).toHaveValue('pas');
+      expect(getItems()).toHaveLength(1);
+
+      await userEvent.click(getItems()[0]!);
+
+      await waitFor(() => {
+        expect(onInputChange).toHaveBeenCalledExactlyOnceWith('');
+      });
+
+      await waitFor(() => expect(queryMenu()).not.toBeInTheDocument());
+      await open();
+
+      expect(getSearch()).toHaveValue('');
+      expect(getItems()).toHaveLength(2);
+    });
+
+    it('should not clear parent menu filter when closing an independent dropdown inside its footer', async () => {
+      function ParentWithFooterDropdown() {
+        const [parentQuery, setParentQuery] = useState('pas');
+
+        return (
+          <DropdownMenu defaultOpen>
+            <Button data-testid="control">Parent</Button>
+            <DropdownMenu.Popover>
+              <DropdownMenu.Autocomplete
+                inputValue={parentQuery}
+                onInputChange={(next) => {
+                  onInputChange(next);
+                  setParentQuery(next);
+                }}
+              >
+                <SearchInput />
+                <DropdownMenu.Content>
+                  <DropdownMenu.Item id="copy">Copy</DropdownMenu.Item>
+                  <DropdownMenu.Item id="paste">Paste</DropdownMenu.Item>
+                </DropdownMenu.Content>
+                <DropdownMenu.Footer>
+                  <DropdownMenu>
+                    <Button data-testid="footer-control">More</Button>
+                    <DropdownMenu.Popover>
+                      <DropdownMenu.Autocomplete>
+                        <SearchInput aria-label="Child search" />
+                        <DropdownMenu.Content>
+                          <DropdownMenu.Item id="extra">
+                            Extra
+                          </DropdownMenu.Item>
+                        </DropdownMenu.Content>
+                      </DropdownMenu.Autocomplete>
+                    </DropdownMenu.Popover>
+                  </DropdownMenu>
+                </DropdownMenu.Footer>
+              </DropdownMenu.Autocomplete>
+            </DropdownMenu.Popover>
+          </DropdownMenu>
+        );
+      }
+
+      render(<ParentWithFooterDropdown />);
+      await screen.findByRole('menu');
+
+      expect(getSearch()).toHaveValue('pas');
+
+      await userEvent.click(screen.getByTestId('footer-control'));
+      await screen.findByRole('menuitem', { name: 'Extra' });
+
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Extra' }));
+
+      await waitFor(() =>
+        expect(
+          screen.queryByRole('menuitem', { name: 'Extra' })
+        ).not.toBeInTheDocument()
+      );
+
+      expect(onInputChange).not.toHaveBeenCalledWith('');
+      expect(getSearch()).toHaveValue('pas');
+    });
+
+    it('should not reset nested Autocomplete when an unrelated overlay inside a parent menu closes', async () => {
+      const childOnInputChange = vi.fn();
+
+      function ParentMenuWithUnrelatedOverlay() {
+        const unrelatedOverlay = useOverlayTriggerState({ defaultOpen: true });
+
+        return (
+          <DropdownMenu defaultOpen>
+            <Button data-testid="control">Parent</Button>
+            <DropdownMenu.Popover>
+              <DropdownMenu.Content>
+                <DropdownMenu.Item id="copy">Copy</DropdownMenu.Item>
+              </DropdownMenu.Content>
+              <OverlayTriggerStateContext.Provider value={unrelatedOverlay}>
+                <button
+                  data-testid="close-unrelated"
+                  type="button"
+                  onClick={() => unrelatedOverlay.close()}
+                >
+                  Close unrelated
+                </button>
+                <DropdownMenu.Autocomplete
+                  inputValue="pas"
+                  onInputChange={childOnInputChange}
+                >
+                  <SearchInput />
+                  <DropdownMenu>
+                    <Button data-testid="child-control">Child</Button>
+                    <DropdownMenu.Popover>
+                      <DropdownMenu.Content>
+                        <DropdownMenu.Item id="paste">Paste</DropdownMenu.Item>
+                      </DropdownMenu.Content>
+                    </DropdownMenu.Popover>
+                  </DropdownMenu>
+                </DropdownMenu.Autocomplete>
+              </OverlayTriggerStateContext.Provider>
+            </DropdownMenu.Popover>
+          </DropdownMenu>
+        );
+      }
+
+      render(<ParentMenuWithUnrelatedOverlay />);
+      await screen.findByRole('menu');
+
+      expect(getSearch()).toHaveValue('pas');
+
+      await userEvent.click(screen.getByTestId('close-unrelated'));
+
+      expect(childOnInputChange).not.toHaveBeenCalled();
+      expect(getSearch()).toHaveValue('pas');
+    });
+
+    it('should reset submenu controlled inputValue when controlled root menu closes programmatically', async () => {
+      const subOnInputChange = vi.fn();
+
+      function ControlledRootWithSearchableSubmenu() {
+        const [isOpen, setIsOpen] = useState(true);
+        const [subQuery, setSubQuery] = useState('em');
+
+        return (
+          <>
+            <button
+              data-testid="close-root"
+              type="button"
+              onClick={() => setIsOpen(false)}
+            >
+              Close root
+            </button>
+            <DropdownMenu isOpen={isOpen} onOpenChange={setIsOpen}>
+              <Button data-testid="control">Actions</Button>
+              <DropdownMenu.Popover isNonModal>
+                <DropdownMenu.Content>
+                  <DropdownMenu.Item id="copy">Copy</DropdownMenu.Item>
+                  <DropdownMenu.SubmenuTrigger>
+                    <DropdownMenu.Item id="share">Share</DropdownMenu.Item>
+                    <DropdownMenu.Popover isNonModal>
+                      <DropdownMenu.Autocomplete
+                        inputValue={subQuery}
+                        onInputChange={(next) => {
+                          subOnInputChange(next);
+                          setSubQuery(next);
+                        }}
+                      >
+                        <SearchInput />
+                        <DropdownMenu.Content>
+                          <DropdownMenu.Item id="email">
+                            Email
+                          </DropdownMenu.Item>
+                          <DropdownMenu.Item id="sms">SMS</DropdownMenu.Item>
+                        </DropdownMenu.Content>
+                      </DropdownMenu.Autocomplete>
+                    </DropdownMenu.Popover>
+                  </DropdownMenu.SubmenuTrigger>
+                </DropdownMenu.Content>
+              </DropdownMenu.Popover>
+            </DropdownMenu>
+          </>
+        );
+      }
+
+      render(<ControlledRootWithSearchableSubmenu />);
+      await screen.findByRole('menu');
+
+      await userEvent.hover(screen.getByRole('menuitem', { name: /Share/ }));
+
+      await waitFor(() => expect(screen.getAllByRole('menu')).toHaveLength(2), {
+        timeout: 2000,
+      });
+
+      expect(getSearch()).toHaveValue('em');
+
+      expect(
+        screen.getByRole('menuitem', { name: 'Email' })
+      ).toBeInTheDocument();
+
+      expect(
+        screen.queryByRole('menuitem', { name: 'SMS' })
+      ).not.toBeInTheDocument();
+
+      await userEvent.click(screen.getByTestId('close-root'));
+
+      await waitFor(() => {
+        expect(subOnInputChange).toHaveBeenCalledExactlyOnceWith('');
+      });
+    });
+
     it('should pass props to the search input', async () => {
       render(
         <DropdownMenu>

@@ -1221,6 +1221,8 @@ describe('TreeSelect', () => {
         expect(onInputChange).toHaveBeenCalledExactlyOnceWith('');
       });
 
+      await waitFor(() => expect(queryPopover()).not.toBeInTheDocument());
+
       await userEvent.click(getControl());
 
       expect(getSearchInput()).toHaveValue('');
@@ -1257,6 +1259,79 @@ describe('TreeSelect', () => {
       await userEvent.click(screen.getByTestId('item-7'));
 
       expect(onInputChange).not.toHaveBeenCalled();
+    });
+
+    it('should not overwrite a controlled inputValue set in onOpenChange(false)', async () => {
+      const onInputChange = vi.fn();
+
+      function ControlledNextQuery() {
+        const [inputValue, setInputValue] = useState('');
+
+        return (
+          <TreeSelectFixture
+            defaultOpen
+            isSearchable
+            inputValue={inputValue}
+            onInputChange={(next) => {
+              onInputChange(next);
+              setInputValue(next);
+            }}
+            onOpenChange={(isOpen) => {
+              if (!isOpen) setInputValue('http');
+            }}
+          />
+        );
+      }
+
+      render(<ControlledNextQuery />);
+
+      await userEvent.click(screen.getByTestId('item-7'));
+
+      await waitFor(() => expect(queryPopover()).not.toBeInTheDocument());
+
+      expect(onInputChange).not.toHaveBeenCalledWith('');
+
+      await userEvent.click(getControl());
+
+      expect(getSearchInput()).toHaveValue('http');
+      expect(screen.queryByTestId('item-7')).not.toBeInTheDocument();
+    });
+
+    it('should reset uncontrolled query even if isSearchable is disabled as the dropdown closes', async () => {
+      function DisablingSearchOnSelect() {
+        const [isSearchable, setIsSearchable] = useState(true);
+
+        return (
+          <>
+            <button
+              data-testid="enable-search"
+              type="button"
+              onClick={() => setIsSearchable(true)}
+            >
+              Enable search
+            </button>
+            <TreeSelectFixture
+              defaultOpen
+              isSearchable={isSearchable}
+              onChange={() => setIsSearchable(false)}
+            />
+          </>
+        );
+      }
+
+      render(<DisablingSearchOnSelect />);
+
+      await userEvent.type(getSearchInput(), 'http');
+      expect(screen.queryByTestId('item-7')).not.toBeInTheDocument();
+
+      await userEvent.click(screen.getByTestId('item-2'));
+      await waitFor(() => expect(queryPopover()).not.toBeInTheDocument());
+
+      await userEvent.click(screen.getByTestId('enable-search'));
+      await userEvent.click(getControl());
+
+      expect(getSearchInput()).toHaveValue('');
+      expect(screen.getByTestId('item-7')).toBeInTheDocument();
     });
   });
 

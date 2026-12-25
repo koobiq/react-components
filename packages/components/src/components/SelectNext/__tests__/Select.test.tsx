@@ -1041,6 +1041,8 @@ describe('Select', () => {
         expect(onInputChange).toHaveBeenCalledExactlyOnceWith('');
       });
 
+      await waitFor(() => expect(queryPopover()).not.toBeInTheDocument());
+
       await userEvent.click(getControl());
 
       expect(getSearchInput()).toHaveValue('');
@@ -1090,6 +1092,119 @@ describe('Select', () => {
       await userEvent.click(screen.getByRole('option', { name: 'Apple' }));
 
       expect(onInputChange).not.toHaveBeenCalled();
+    });
+
+    it('should not overwrite a controlled inputValue set in onOpenChange(false)', async () => {
+      const onInputChange = vi.fn();
+
+      function ControlledNextQuery() {
+        const [inputValue, setInputValue] = useState('');
+
+        return (
+          <Select
+            {...baseProps}
+            defaultOpen
+            isSearchable
+            inputValue={inputValue}
+            onInputChange={(next) => {
+              onInputChange(next);
+              setInputValue(next);
+            }}
+            onOpenChange={(isOpen) => {
+              if (!isOpen) setInputValue('ap');
+            }}
+          >
+            <Select.Item id="apple">Apple</Select.Item>
+            <Select.Item id="banana">Banana</Select.Item>
+            <Select.Item id="apricot">Apricot</Select.Item>
+          </Select>
+        );
+      }
+
+      render(<ControlledNextQuery />);
+
+      await userEvent.click(screen.getByRole('option', { name: 'Apple' }));
+
+      await waitFor(() => expect(queryPopover()).not.toBeInTheDocument());
+
+      expect(onInputChange).not.toHaveBeenCalledWith('');
+
+      await userEvent.click(getControl());
+
+      expect(getSearchInput()).toHaveValue('ap');
+      expect(getOptions()).toHaveLength(2);
+    });
+
+    it('should not call onInputChange on close when minOptionsThreshold hides search', async () => {
+      const onInputChange = vi.fn();
+
+      render(
+        <Select
+          {...baseProps}
+          defaultOpen
+          isSearchable
+          minOptionsThreshold={5}
+          inputValue="ap"
+          onInputChange={onInputChange}
+        >
+          <Select.Item id="apple">Apple</Select.Item>
+          <Select.Item id="banana">Banana</Select.Item>
+        </Select>
+      );
+
+      expect(querySearchInput()).not.toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('option', { name: 'Apple' }));
+
+      expect(onInputChange).not.toHaveBeenCalled();
+    });
+
+    it('should reset inputValue controlled through slotProps.list after dropdown closes', async () => {
+      const slotOnInputChange = vi.fn();
+
+      function SlotControlledSelect() {
+        const [inputValue, setInputValue] = useState('ap');
+
+        return (
+          <Select
+            {...baseProps}
+            defaultOpen
+            isSearchable
+            slotProps={{
+              ...baseProps.slotProps,
+              list: {
+                inputValue,
+                onInputChange: (next) => {
+                  slotOnInputChange(next);
+                  setInputValue(next);
+                },
+              },
+            }}
+          >
+            <Select.Item id="apple">Apple</Select.Item>
+            <Select.Item id="banana">Banana</Select.Item>
+            <Select.Item id="apricot">Apricot</Select.Item>
+          </Select>
+        );
+      }
+
+      render(<SlotControlledSelect />);
+
+      expect(getSearchInput()).toHaveValue('ap');
+      expect(getOptions()).toHaveLength(2);
+
+      await userEvent.click(screen.getByRole('option', { name: 'Apple' }));
+
+      await waitFor(() => {
+        expect(slotOnInputChange).toHaveBeenCalledExactlyOnceWith('');
+      });
+
+      await waitFor(() => expect(queryPopover()).not.toBeInTheDocument());
+
+      await userEvent.click(getControl());
+
+      expect(getSearchInput()).toHaveValue('');
+      expect(getOptions()).toHaveLength(3);
     });
 
     describe('defaultFilter', () => {
