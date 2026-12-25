@@ -16,30 +16,25 @@
   will-change: inline-size;
 }
 
-.base:has(.panel[data-transition='entering']) .body {
-  inline-size: calc(100% - var(--content-panel-inline-size));
-  transition: inline-size var(--kbq-transition-slow);
-  transition-duration: var(--content-body-transition-duration);
-}
-
-.base:has(.panel[data-transition='entered']) .body {
+.base:has(
+    > .panel:is([data-transition='entering'], [data-transition='entered'])
+  )
+  > .body {
   inline-size: calc(100% - var(--content-panel-inline-size));
 }
 
-.base:has(.panel[data-transition='exiting']) .body {
-  inline-size: 100%;
+.base:has(
+    > .panel:is([data-transition='entering'], [data-transition='exiting'])
+  )
+  > .body {
   transition: inline-size var(--kbq-transition-slow);
   transition-duration: var(--content-body-transition-duration);
-}
-
-.base:has(.panel[data-transition='exited']) .body {
-  inline-size: 100%;
 }
 
 /* panel */
 
-/* Nested in the container to win over the `position` of the Resizable root. */
-.base .panel {
+/* The panel is inside the body until the portal target mounts. */
+.panel[data-transition] {
   position: absolute;
   inset-inline-end: 0;
   inset-block-start: 0;

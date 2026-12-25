@@ -18,7 +18,10 @@ import {
 
 import { utilClasses } from '../../../../styles/utility';
 import { TRANSITION_TIMEOUT } from '../../constants';
-import { ContentPanelContext } from '../../ContentPanelContext';
+import {
+  ContentPanelContext,
+  ContentPanelDockedContext,
+} from '../../ContentPanelContext';
 import { useContentPanelContainer } from '../../hooks';
 import { getInlineSize } from '../../utils';
 
@@ -63,6 +66,7 @@ export const ContentPanelContainer = forwardRef<
 
   const containerRef = useRef<HTMLElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
+  const [isDocked, setDocked] = useState(false);
 
   const domRef = useMultiRef<HTMLElement>([
     ref,
@@ -70,18 +74,15 @@ export const ContentPanelContainer = forwardRef<
     setPortalContainer,
   ]);
 
+  // Docking changes the measured margin without triggering ResizeObserver.
   const observedRefs = useMemo(
     () => [containerRef, panelRef],
-    [panelRef.current, containerRef.current, state.isOpen]
+    [panelRef.current, containerRef.current, state.isOpen, isDocked]
   );
 
   const [containerWidth, panelWidth] = useResizeObserverRefs(
     observedRefs,
-    (el) => {
-      if (el) return getInlineSize(el);
-
-      return 0;
-    }
+    getInlineSize
   );
 
   const rootProps = mergeProps(
@@ -107,6 +108,7 @@ export const ContentPanelContainer = forwardRef<
   return (
     <Provider
       values={[
+        [ContentPanelDockedContext, setDocked],
         [
           ContentPanelContainerContext,
           {
