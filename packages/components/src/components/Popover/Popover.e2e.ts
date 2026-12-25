@@ -468,4 +468,48 @@ test.describe('Popover', () => {
       ).toBeLessThanOrEqual(1);
     });
   });
+
+  test.describe('RTL side placement', () => {
+    test('positions arrow and margin on physical left for "start" in RTL', async ({
+      page,
+    }) => {
+      await gotoGeometryCase(page, {
+        placement: 'start',
+        width: 100,
+        height: 32,
+        dir: 'rtl',
+      });
+
+      const m = await readGeometry(page);
+
+      expect(m.dir).toBe('rtl');
+      expect(m.overlayPlacement).toBe('right');
+      expect(m.arrowRect).not.toBeNull();
+      expect(m.overlayRect.left).toBeGreaterThan(m.triggerRect.right);
+      expect(m.arrowMarginLeft).toBeGreaterThan(0);
+      expect(m.arrowMarginRight).toBe(0);
+      expect(m.arrowRect!.left).toBeLessThan(m.overlayRect.left);
+    });
+
+    test('positions arrow and margin on physical right for "end" in RTL', async ({
+      page,
+    }) => {
+      await gotoGeometryCase(page, {
+        placement: 'end',
+        width: 100,
+        height: 32,
+        dir: 'rtl',
+      });
+
+      const m = await readGeometry(page);
+
+      expect(m.dir).toBe('rtl');
+      expect(m.overlayPlacement).toBe('left');
+      expect(m.arrowRect).not.toBeNull();
+      expect(m.overlayRect.right).toBeLessThan(m.triggerRect.left);
+      expect(m.arrowMarginRight).toBeGreaterThan(0);
+      expect(m.arrowMarginLeft).toBe(0);
+      expect(m.arrowRect!.right).toBeGreaterThan(m.overlayRect.right);
+    });
+  });
 });

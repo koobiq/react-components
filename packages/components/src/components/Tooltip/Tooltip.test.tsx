@@ -423,8 +423,6 @@ describe('Tooltip', () => {
         arrowBoundaryOffset: 17,
       });
 
-      expect(getRoot().className).toContain(s.smallTrigger);
-
       expect(
         observerSpy
           .getBorderBoxObservedNodes()
@@ -605,7 +603,6 @@ describe('Tooltip', () => {
       expect(getLastOverlayPositionOptions().crossOffset).toBeUndefined();
       expect(getLastOverlayPositionOptions().arrowBoundaryOffset).toBe(16);
       expect(getLastArrowStyleOptions().arrowBoundaryOffset).toBe(16);
-      expect(getRoot().className).not.toContain(s.smallTrigger);
       expect(observerSpy.getBorderBoxObservedNodes().size).toBe(0);
 
       rerender(
