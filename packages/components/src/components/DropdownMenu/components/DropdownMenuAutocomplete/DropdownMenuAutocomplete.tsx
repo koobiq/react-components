@@ -25,10 +25,9 @@ import type { DropdownMenuAutocompleteProps } from './types';
  * its own subtree. The field may also live outside the popover, next to the
  * whole `DropdownMenu`.
  */
-export function DropdownMenuAutocomplete({
-  children,
-  ...props
-}: DropdownMenuAutocompleteProps) {
+export function DropdownMenuAutocomplete(props: DropdownMenuAutocompleteProps) {
+  const { children, ...otherProps } = props;
+
   const { contains } = useFilter({ sensitivity: 'base' });
   const t = useLocalizedStringFormatter(intlMessages);
   const isInsideDropdownMenu = useContext(DropdownMenuContext);
@@ -45,7 +44,7 @@ export function DropdownMenuAutocomplete({
 
   return (
     <Provider values={[[SearchInputContext, searchInputProps]]}>
-      <AriaAutocomplete filter={contains} {...props}>
+      <AriaAutocomplete filter={contains} {...otherProps}>
         {isInsideDropdownMenu && <AutocompleteCloseReset />}
         {children}
       </AriaAutocomplete>
