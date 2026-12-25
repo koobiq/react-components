@@ -1243,6 +1243,21 @@ describe('TreeSelect', () => {
       expect(getSearchInput()).toHaveValue('http');
       expect(screen.queryByTestId('item-7')).not.toBeInTheDocument();
     });
+
+    it('should not call onInputChange on close when isSearchable is false', async () => {
+      const onInputChange = vi.fn();
+
+      renderTreeSelect({
+        defaultOpen: true,
+        isSearchable: false,
+        inputValue: 'http',
+        onInputChange,
+      });
+
+      await userEvent.click(screen.getByTestId('item-7'));
+
+      expect(onInputChange).not.toHaveBeenCalled();
+    });
   });
 
   describe('dependencies', () => {

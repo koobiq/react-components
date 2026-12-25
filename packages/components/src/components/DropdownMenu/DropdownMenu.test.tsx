@@ -1,6 +1,10 @@
 import { createRef, useState } from 'react';
 
 import { once } from '@koobiq/logger';
+import {
+  OverlayTriggerStateContext,
+  useOverlayTriggerState,
+} from '@koobiq/react-primitives';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -932,6 +936,172 @@ describe('DropdownMenu', () => {
       await waitFor(() => expect(queryMenu()).not.toBeInTheDocument());
 
       expect(onInputChange).not.toHaveBeenCalled();
+    });
+
+    it('should reset uncontrolled inputValue when Autocomplete wraps DropdownMenu', async () => {
+      render(
+        <DropdownMenu.Autocomplete onInputChange={onInputChange}>
+          <SearchInput />
+          <DropdownMenu>
+            <Button data-testid="control">Actions</Button>
+            <DropdownMenu.Popover>
+              <DropdownMenu.Content>
+                <DropdownMenu.Item id="copy">Copy</DropdownMenu.Item>
+                <DropdownMenu.Item id="paste">Paste</DropdownMenu.Item>
+              </DropdownMenu.Content>
+            </DropdownMenu.Popover>
+          </DropdownMenu>
+        </DropdownMenu.Autocomplete>
+      );
+
+      await userEvent.type(getSearch(), 'pas');
+      await open();
+      await waitFor(() => expect(getItems()).toHaveLength(1));
+
+      await userEvent.click(getItems()[0]!);
+
+      await waitFor(() => {
+        expect(onInputChange).toHaveBeenLastCalledWith('');
+      });
+
+      await waitFor(() => expect(queryMenu()).not.toBeInTheDocument());
+
+      expect(getSearch()).toHaveValue('');
+    });
+
+    it('should reset controlled inputValue when Autocomplete wraps DropdownMenu', async () => {
+      function ControlledOuter() {
+        const [value, setValue] = useState('pas');
+        const [isOpen, setIsOpen] = useState(true);
+
+        return (
+          <>
+            <button
+              data-testid="close-menu"
+              type="button"
+              onClick={() => setIsOpen(false)}
+            >
+              Close
+            </button>
+            <DropdownMenu.Autocomplete
+              inputValue={value}
+              onInputChange={(next) => {
+                onInputChange(next);
+                setValue(next);
+              }}
+            >
+              <SearchInput />
+              <DropdownMenu isOpen={isOpen} onOpenChange={setIsOpen}>
+                <Button data-testid="control">Actions</Button>
+                <DropdownMenu.Popover isNonModal>
+                  <DropdownMenu.Content>
+                    <DropdownMenu.Item id="copy">Copy</DropdownMenu.Item>
+                    <DropdownMenu.Item id="paste">Paste</DropdownMenu.Item>
+                  </DropdownMenu.Content>
+                </DropdownMenu.Popover>
+              </DropdownMenu>
+            </DropdownMenu.Autocomplete>
+          </>
+        );
+      }
+
+      render(<ControlledOuter />);
+      await screen.findByRole('menu');
+
+      expect(getSearch()).toHaveValue('pas');
+      expect(getItems()).toHaveLength(1);
+
+      await userEvent.click(screen.getByTestId('close-menu'));
+
+      await waitFor(() => {
+        expect(onInputChange).toHaveBeenCalledExactlyOnceWith('');
+      });
+
+      await waitFor(() => expect(queryMenu()).not.toBeInTheDocument());
+
+      expect(getSearch()).toHaveValue('');
+    });
+
+    it('should not reset outer Autocomplete when an unrelated ancestor overlay closes', async () => {
+      function InsideUnrelatedOverlay() {
+        const outerOverlayState = useOverlayTriggerState({ defaultOpen: true });
+
+        return (
+          <OverlayTriggerStateContext.Provider value={outerOverlayState}>
+            <button
+              data-testid="close-outer"
+              type="button"
+              onClick={() => outerOverlayState.close()}
+            >
+              Close outer
+            </button>
+            <DropdownMenu.Autocomplete
+              inputValue="pas"
+              onInputChange={onInputChange}
+            >
+              <SearchInput />
+              <DropdownMenu>
+                <Button data-testid="control">Actions</Button>
+                <DropdownMenu.Popover>
+                  <DropdownMenu.Content>
+                    <DropdownMenu.Item id="copy">Copy</DropdownMenu.Item>
+                    <DropdownMenu.Item id="paste">Paste</DropdownMenu.Item>
+                  </DropdownMenu.Content>
+                </DropdownMenu.Popover>
+              </DropdownMenu>
+            </DropdownMenu.Autocomplete>
+          </OverlayTriggerStateContext.Provider>
+        );
+      }
+
+      render(<InsideUnrelatedOverlay />);
+
+      expect(getSearch()).toHaveValue('pas');
+
+      await userEvent.click(screen.getByTestId('close-outer'));
+
+      expect(onInputChange).not.toHaveBeenCalled();
+      expect(getSearch()).toHaveValue('pas');
+    });
+
+    it('should not reset parent search query when closing a submenu', async () => {
+      render(
+        <DropdownMenu>
+          <Button data-testid="control">Actions</Button>
+          <DropdownMenu.Popover>
+            <DropdownMenu.Autocomplete onInputChange={onInputChange}>
+              <SearchInput />
+              <DropdownMenu.Content>
+                <DropdownMenu.Item id="copy">Copy</DropdownMenu.Item>
+                <DropdownMenu.SubmenuTrigger>
+                  <DropdownMenu.Item id="share">Share</DropdownMenu.Item>
+                  <DropdownMenu.Popover>
+                    <DropdownMenu.Content>
+                      <DropdownMenu.Item id="email">Email</DropdownMenu.Item>
+                    </DropdownMenu.Content>
+                  </DropdownMenu.Popover>
+                </DropdownMenu.SubmenuTrigger>
+              </DropdownMenu.Content>
+            </DropdownMenu.Autocomplete>
+          </DropdownMenu.Popover>
+        </DropdownMenu>
+      );
+
+      await open();
+      await userEvent.type(getSearch(), 'sha');
+      await waitFor(() => expect(getItems()).toHaveLength(1));
+
+      await userEvent.hover(screen.getByRole('menuitem', { name: /Share/ }));
+
+      await waitFor(() => expect(screen.getAllByRole('menu')).toHaveLength(2), {
+        timeout: 2000,
+      });
+
+      await userEvent.keyboard('{ArrowLeft}');
+      await waitFor(() => expect(screen.getAllByRole('menu')).toHaveLength(1));
+
+      expect(getSearch()).toHaveValue('sha');
+      expect(onInputChange).not.toHaveBeenCalledWith('');
     });
 
     it('should pass props to the search input', async () => {

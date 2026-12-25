@@ -16,10 +16,21 @@ import {
   DropdownMenuSection,
   DropdownMenuSubmenuTrigger,
 } from './components';
+import {
+  AutocompleteCloseReset,
+  DropdownMenuContext,
+} from './DropdownMenuContext';
 import type { DropdownMenuComponent, DropdownMenuProps } from './types';
 
-function DropdownMenuRender(props: DropdownMenuProps) {
-  return <AriaMenuTrigger {...props} />;
+function DropdownMenuRender({ children, ...props }: DropdownMenuProps) {
+  return (
+    <AriaMenuTrigger {...props}>
+      <DropdownMenuContext.Provider value>
+        <AutocompleteCloseReset />
+        {children}
+      </DropdownMenuContext.Provider>
+    </AriaMenuTrigger>
+  );
 }
 
 DropdownMenuRender.displayName = 'DropdownMenu';

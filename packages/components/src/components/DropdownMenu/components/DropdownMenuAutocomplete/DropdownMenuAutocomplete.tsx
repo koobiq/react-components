@@ -1,21 +1,19 @@
 'use client';
 
-import { useContext, useEffect } from 'react';
+import { useContext } from 'react';
 
-import {
-  useControlledState,
-  useFilter,
-  useLocalizedStringFormatter,
-  usePrevious,
-} from '@koobiq/react-core';
+import { useFilter, useLocalizedStringFormatter } from '@koobiq/react-core';
 import {
   Autocomplete as AriaAutocomplete,
-  OverlayTriggerStateContext,
   Provider,
 } from '@koobiq/react-primitives';
 
 import type { SearchInputProps } from '../../../SearchInput';
 import { SearchInputContext } from '../../../SearchInput/SearchInputContext';
+import {
+  AutocompleteCloseReset,
+  DropdownMenuContext,
+} from '../../DropdownMenuContext';
 import intlMessages from '../../intl';
 
 import s from './DropdownMenuAutocomplete.module.css';
@@ -27,34 +25,13 @@ import type { DropdownMenuAutocompleteProps } from './types';
  * its own subtree. The field may also live outside the popover, next to the
  * whole `DropdownMenu`.
  */
-export function DropdownMenuAutocomplete(props: DropdownMenuAutocompleteProps) {
-  const {
-    inputValue: inputValueProp,
-    defaultInputValue = '',
-    onInputChange,
-    ...otherProps
-  } = props;
-
+export function DropdownMenuAutocomplete({
+  children,
+  ...props
+}: DropdownMenuAutocompleteProps) {
   const { contains } = useFilter({ sensitivity: 'base' });
   const t = useLocalizedStringFormatter(intlMessages);
-  const overlayState = useContext(OverlayTriggerStateContext);
-
-  const [inputValue, setInputValue] = useControlledState(
-    inputValueProp,
-    defaultInputValue,
-    onInputChange
-  );
-
-  const isOpen = overlayState?.isOpen;
-  const wasOpen = usePrevious(isOpen);
-
-  useEffect(() => {
-    if (wasOpen !== true || isOpen || inputValue === '') {
-      return;
-    }
-
-    setInputValue('');
-  }, [wasOpen, isOpen, inputValue, setInputValue]);
+  const isInsideDropdownMenu = useContext(DropdownMenuContext);
 
   const searchInputProps: SearchInputProps = {
     autoFocus: true,
@@ -68,12 +45,10 @@ export function DropdownMenuAutocomplete(props: DropdownMenuAutocompleteProps) {
 
   return (
     <Provider values={[[SearchInputContext, searchInputProps]]}>
-      <AriaAutocomplete
-        filter={contains}
-        {...otherProps}
-        inputValue={inputValue}
-        onInputChange={setInputValue}
-      />
+      <AriaAutocomplete filter={contains} {...props}>
+        {isInsideDropdownMenu && <AutocompleteCloseReset />}
+        {children}
+      </AriaAutocomplete>
     </Provider>
   );
 }

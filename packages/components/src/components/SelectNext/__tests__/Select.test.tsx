@@ -1071,6 +1071,27 @@ describe('Select', () => {
       expect(getOptions()).toHaveLength(2);
     });
 
+    it('should not call onInputChange on close when isSearchable is false', async () => {
+      const onInputChange = vi.fn();
+
+      render(
+        <Select
+          {...baseProps}
+          defaultOpen
+          isSearchable={false}
+          inputValue="ap"
+          onInputChange={onInputChange}
+        >
+          <Select.Item id="apple">Apple</Select.Item>
+          <Select.Item id="banana">Banana</Select.Item>
+        </Select>
+      );
+
+      await userEvent.click(screen.getByRole('option', { name: 'Apple' }));
+
+      expect(onInputChange).not.toHaveBeenCalled();
+    });
+
     describe('defaultFilter', () => {
       it('should use defaultFilter (custom filterFn)', async () => {
         render(
