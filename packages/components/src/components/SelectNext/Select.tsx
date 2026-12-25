@@ -1,11 +1,10 @@
 'use client';
 
 import type { Ref, RefObject } from 'react';
-import { forwardRef, useCallback, useEffect } from 'react';
+import { forwardRef, useCallback, useEffect, useRef } from 'react';
 
 import {
   useDOMRef,
-  usePrevious,
   useControlledState,
   mergeProps,
   useElementSize,
@@ -15,6 +14,7 @@ import {
   useSelect,
   Collection,
   FormContext,
+  getItemCount,
   useSelectState,
   useSlottedContext,
   CollectionBuilder,
@@ -114,34 +114,75 @@ function SelectInner<T extends object, M extends SelectionMode = 'single'>({
   const validationBehavior =
     props.validationBehavior ?? formValidationBehavior ?? 'aria';
 
-  const [inputValue, setInputValue] = useControlledState(
-    inputValueProp,
-    defaultInputValue ?? '',
-    onInputChange
+  const {
+    slotProps: selectListSlotProps,
+    inputValue: listInputValueProp,
+    defaultInputValue: listDefaultInputValue,
+    onInputChange: listOnInputChange,
+    isSearchable: listIsSearchable,
+    minOptionsThreshold: listMinOptionsThreshold,
+    ...otherSelectListProps
+  } = slotProps?.list || {};
+
+  const effectiveIsSearchable = listIsSearchable ?? isSearchable;
+
+  const effectiveMinOptionsThreshold =
+    listMinOptionsThreshold ?? minOptionsThreshold ?? 0;
+
+  const effectiveInputValueProp = listInputValueProp ?? inputValueProp;
+
+  const effectiveDefaultInputValue =
+    listDefaultInputValue ?? defaultInputValue ?? '';
+
+  const effectiveOnInputChange = useCallback(
+    (nextValue: string) => {
+      onInputChange?.(nextValue);
+      listOnInputChange?.(nextValue);
+    },
+    [onInputChange, listOnInputChange]
   );
 
-  const wasOpen = usePrevious(inState.isOpen);
+  const [inputValue, setInputValue] = useControlledState(
+    effectiveInputValueProp,
+    effectiveDefaultInputValue,
+    effectiveOnInputChange
+  );
+
+  const isSearchVisible =
+    Boolean(effectiveIsSearchable) &&
+    getItemCount(inState.collection) >= effectiveMinOptionsThreshold;
+
+  const openSessionRef = useRef<{
+    wasSearchActive: boolean;
+    inputValue: string;
+  } | null>(null);
 
   useEffect(() => {
+    if (inState.isOpen) {
+      openSessionRef.current = {
+        wasSearchActive:
+          (openSessionRef.current?.wasSearchActive ?? false) || isSearchVisible,
+        inputValue,
+      };
+
+      return;
+    }
+
+    const session = openSessionRef.current;
+
+    openSessionRef.current = null;
+
     if (
-      wasOpen !== true ||
-      !isSearchable ||
-      inState.isOpen ||
-      inputValueProp !== undefined ||
-      inputValue === ''
+      !session ||
+      !session.wasSearchActive ||
+      session.inputValue === '' ||
+      inputValue !== session.inputValue
     ) {
       return;
     }
 
     setInputValue('');
-  }, [
-    wasOpen,
-    inState.isOpen,
-    inputValueProp,
-    inputValue,
-    isSearchable,
-    setInputValue,
-  ]);
+  }, [inState.isOpen, isSearchVisible, inputValue, setInputValue]);
 
   const { canClear, clear: handleClear } = useSelectionClear(inState, {
     isClearable,
@@ -190,9 +231,6 @@ function SelectInner<T extends object, M extends SelectionMode = 'single'>({
     style,
   });
 
-  const { slotProps: selectListSlotProps, ...otherSelectListProps } =
-    slotProps?.list || {};
-
   const listProps = mergeProps<
     [
       SelectListProps<T, M>,
@@ -213,13 +251,13 @@ function SelectInner<T extends object, M extends SelectionMode = 'single'>({
         },
         selectListSlotProps
       ),
-      isSearchable,
+      isSearchable: effectiveIsSearchable,
       defaultFilter,
-      minOptionsThreshold,
+      minOptionsThreshold: effectiveMinOptionsThreshold,
       state: inState,
       onInputChange: setInputValue,
       className: s.list,
-      defaultInputValue,
+      defaultInputValue: effectiveDefaultInputValue,
     },
     otherSelectListProps,
     menuProps

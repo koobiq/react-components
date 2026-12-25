@@ -209,14 +209,40 @@ export function TreeSelectInner<
     autoExpandedKeys
   );
 
-  // Reset the search query once the dropdown closes (uncontrolled only).
+  const openSessionRef = useRef<{
+    wasSearchActive: boolean;
+    inputValue: string;
+  } | null>(null);
+
+  // Reset the search query once the dropdown closes if search was active
+  // during the session and the parent has not already replaced the query.
   useEffect(() => {
-    if (state.isOpen || inputValueProp !== undefined || inputValue === '') {
+    if (state.isOpen) {
+      openSessionRef.current = {
+        wasSearchActive:
+          (openSessionRef.current?.wasSearchActive ?? false) ||
+          Boolean(isSearchable),
+        inputValue,
+      };
+
+      return;
+    }
+
+    const session = openSessionRef.current;
+
+    openSessionRef.current = null;
+
+    if (
+      !session ||
+      !session.wasSearchActive ||
+      session.inputValue === '' ||
+      inputValue !== session.inputValue
+    ) {
       return;
     }
 
     setInputValue('');
-  }, [state.isOpen, inputValueProp, inputValue, setInputValue]);
+  }, [state.isOpen, isSearchable, inputValue, setInputValue]);
 
   const {
     treeProps: treePropsAria,

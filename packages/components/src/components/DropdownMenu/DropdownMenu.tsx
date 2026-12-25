@@ -16,10 +16,15 @@ import {
   DropdownMenuSection,
   DropdownMenuSubmenuTrigger,
 } from './components';
+import { DropdownMenuRootScope } from './DropdownMenuContext';
 import type { DropdownMenuComponent, DropdownMenuProps } from './types';
 
-function DropdownMenuRender(props: DropdownMenuProps) {
-  return <AriaMenuTrigger {...props} />;
+function DropdownMenuRender({ children, ...props }: DropdownMenuProps) {
+  return (
+    <AriaMenuTrigger {...props}>
+      <DropdownMenuRootScope>{children}</DropdownMenuRootScope>
+    </AriaMenuTrigger>
+  );
 }
 
 DropdownMenuRender.displayName = 'DropdownMenu';

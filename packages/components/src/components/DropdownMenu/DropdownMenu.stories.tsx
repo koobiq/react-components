@@ -665,12 +665,7 @@ export const HighlightingMatches: Story = {
     );
 
     return (
-      <DropdownMenu
-        {...args}
-        onOpenChange={(isOpen) => {
-          if (!isOpen) setInputValue('');
-        }}
-      >
+      <DropdownMenu {...args}>
         <Button>Cities</Button>
         <DropdownMenu.Popover>
           <DropdownMenu.Autocomplete
