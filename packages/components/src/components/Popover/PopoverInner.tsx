@@ -198,12 +198,7 @@ export const PopoverInner: FC<PopoverInnerComponentProps> = (props) => {
       data-placement={placement}
       data-transition={transition}
       data-arrow={showArrow || undefined}
-      className={clsx(
-        s.base,
-        s[size],
-        isSmallTriggerActive && s.smallTrigger,
-        className
-      )}
+      className={clsx(s.base, s[size], className)}
       {...mergeProps(popoverProps, other)}
       style={
         {

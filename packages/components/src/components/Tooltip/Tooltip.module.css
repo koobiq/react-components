@@ -22,22 +22,14 @@
   margin-block-start: var(--tooltip-arrow-size);
 }
 
+/* React Aria resolves logical start/end placements to physical left/right in
+   data-placement, so physical properties prevent double-flipping in RTL. */
 .base[data-placement='left'][data-arrow='true'] {
-  margin-inline-end: var(--tooltip-arrow-size);
-}
-
-.base[data-placement='right'][data-arrow='true'] {
-  margin-inline-start: var(--tooltip-arrow-size);
-}
-
-.base.smallTrigger[data-placement='left'][data-arrow='true'] {
-  margin-inline: 0;
   /* stylelint-disable-next-line plugin/use-logical-properties-and-values */
   margin-right: var(--tooltip-arrow-size);
 }
 
-.base.smallTrigger[data-placement='right'][data-arrow='true'] {
-  margin-inline: 0;
+.base[data-placement='right'][data-arrow='true'] {
   /* stylelint-disable-next-line plugin/use-logical-properties-and-values */
   margin-left: var(--tooltip-arrow-size);
 }
@@ -108,26 +100,18 @@
   transform: translate(-50%) rotate(180deg);
 }
 
+/* React Aria resolves logical start/end placements to physical left/right in
+   data-placement, so physical properties prevent double-flipping in RTL. */
 .arrow[data-placement='left'] {
-  inset-inline-end: calc(-1.5 * var(--tooltip-arrow-size));
+  /* stylelint-disable-next-line plugin/use-logical-properties-and-values */
+  right: calc(-1.5 * var(--tooltip-arrow-size));
   transform: translateY(-50%) rotate(-90deg);
 }
 
 .arrow[data-placement='right'] {
-  inset-inline-start: calc(-1.5 * var(--tooltip-arrow-size));
-  transform: translateY(-50%) rotate(90deg);
-}
-
-.base.smallTrigger .arrow[data-placement='left'] {
-  inset-inline: auto;
-  /* stylelint-disable-next-line plugin/use-logical-properties-and-values */
-  right: calc(-1.5 * var(--tooltip-arrow-size));
-}
-
-.base.smallTrigger .arrow[data-placement='right'] {
-  inset-inline: auto;
   /* stylelint-disable-next-line plugin/use-logical-properties-and-values */
   left: calc(-1.5 * var(--tooltip-arrow-size));
+  transform: translateY(-50%) rotate(90deg);
 }
 
 /* transition */
