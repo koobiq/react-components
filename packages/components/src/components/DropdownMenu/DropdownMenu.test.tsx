@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Button } from '../Button';
 import { Divider } from '../Divider';
+import { Highlight } from '../Highlight';
 import { SearchInput } from '../SearchInput';
 
 import {
@@ -830,6 +831,164 @@ describe('DropdownMenu', () => {
       await open();
 
       expect(getSearch()).toHaveAttribute('placeholder', 'Find an action');
+    });
+
+    describe('highlight', () => {
+      const getMarkTexts = (element: HTMLElement) =>
+        Array.from(element.querySelectorAll('mark')).map(
+          (mark) => mark.textContent
+        );
+
+      it('should highlight matches automatically as the user types', async () => {
+        renderSearchable();
+        await open();
+
+        expect(getItems().flatMap(getMarkTexts)).toEqual([]);
+
+        await userEvent.type(getSearch(), 'pas');
+
+        await waitFor(() => expect(getItems()).toHaveLength(1));
+        expect(getMarkTexts(getItems()[0]!)).toEqual(['Pas']);
+
+        await pressEscape();
+        await waitFor(() => expect(getItems()).toHaveLength(3));
+        expect(getItems().flatMap(getMarkTexts)).toEqual([]);
+      });
+
+      it('should highlight matches inside DropdownMenu.ItemText', async () => {
+        render(
+          <DropdownMenu defaultOpen>
+            <Button data-testid="control">Actions</Button>
+            <DropdownMenu.Popover>
+              <DropdownMenu.Autocomplete>
+                <SearchInput />
+                <DropdownMenu.Content>
+                  <DropdownMenu.Item id="paste" textValue="Paste">
+                    <DropdownMenu.ItemText caption="Paste from clipboard">
+                      Paste
+                    </DropdownMenu.ItemText>
+                  </DropdownMenu.Item>
+                </DropdownMenu.Content>
+              </DropdownMenu.Autocomplete>
+            </DropdownMenu.Popover>
+          </DropdownMenu>
+        );
+
+        await screen.findByRole('menu');
+        await userEvent.type(getSearch(), 'pas');
+
+        expect(getMarkTexts(getItems()[0]!)).toEqual(['Pas']);
+      });
+
+      it('should highlight the submenu trigger item but not items inside the submenu', async () => {
+        renderSearchable();
+        await open();
+        await userEvent.type(getSearch(), 'a');
+
+        const shareItem = await screen.findByRole('menuitem', {
+          name: 'Share',
+        });
+
+        expect(getMarkTexts(shareItem)).toEqual(['a']);
+
+        await userEvent.hover(shareItem);
+
+        const emailItem = await screen.findByRole('menuitem', {
+          name: 'Email',
+        });
+
+        expect(getMarkTexts(emailItem)).toEqual([]);
+      });
+
+      it('should not highlight when disableHighlight is true', async () => {
+        render(
+          <DropdownMenu defaultOpen>
+            <Button data-testid="control">Actions</Button>
+            <DropdownMenu.Popover>
+              <DropdownMenu.Autocomplete disableHighlight>
+                <SearchInput />
+                <DropdownMenu.Content>
+                  <DropdownMenu.Item id="copy">Copy</DropdownMenu.Item>
+                  <DropdownMenu.Item id="paste">Paste</DropdownMenu.Item>
+                </DropdownMenu.Content>
+              </DropdownMenu.Autocomplete>
+            </DropdownMenu.Popover>
+          </DropdownMenu>
+        );
+
+        await screen.findByRole('menu');
+        await userEvent.type(getSearch(), 'pas');
+
+        await waitFor(() => expect(getItems()).toHaveLength(1));
+        expect(getMarkTexts(getItems()[0]!)).toEqual([]);
+      });
+
+      it('should highlight matches in dynamic items without dependencies', async () => {
+        const dynamicItems = [
+          { id: 'amsterdam', name: 'Amsterdam' },
+          { id: 'berlin', name: 'Berlin' },
+          { id: 'brussels', name: 'Brussels' },
+        ];
+
+        render(
+          <DropdownMenu defaultOpen>
+            <Button data-testid="control">Cities</Button>
+            <DropdownMenu.Popover>
+              <DropdownMenu.Autocomplete>
+                <SearchInput />
+                <DropdownMenu.Content items={dynamicItems}>
+                  {(item) => (
+                    <DropdownMenu.Item id={item.id}>
+                      {item.name}
+                    </DropdownMenu.Item>
+                  )}
+                </DropdownMenu.Content>
+              </DropdownMenu.Autocomplete>
+            </DropdownMenu.Popover>
+          </DropdownMenu>
+        );
+
+        await screen.findByRole('menu');
+        await userEvent.type(getSearch(), 'ber');
+
+        await waitFor(() => expect(getItems()).toHaveLength(1));
+        expect(getMarkTexts(getItems()[0]!)).toEqual(['Ber']);
+      });
+
+      it('should preserve manual Highlight variant without double-wrapping', async () => {
+        render(
+          <DropdownMenu defaultOpen>
+            <Button data-testid="control">Actions</Button>
+            <DropdownMenu.Popover>
+              <DropdownMenu.Autocomplete>
+                <SearchInput />
+                <DropdownMenu.Content>
+                  <DropdownMenu.Item id="paste" textValue="Paste">
+                    <DropdownMenu.ItemText>
+                      <Highlight variant="bold" text="Paste" />
+                    </DropdownMenu.ItemText>
+                  </DropdownMenu.Item>
+                </DropdownMenu.Content>
+              </DropdownMenu.Autocomplete>
+            </DropdownMenu.Popover>
+          </DropdownMenu>
+        );
+
+        await screen.findByRole('menu');
+        await userEvent.type(getSearch(), 'pas');
+
+        await waitFor(() => expect(getItems()).toHaveLength(1));
+
+        expect(
+          getItems()[0]!.querySelector('[data-variant="bold"]')
+        ).not.toBeNull();
+
+        expect(
+          getItems()[0]!.querySelector('[data-variant="background"]')
+        ).toBeNull();
+
+        expect(getMarkTexts(getItems()[0]!)).toEqual(['Pas']);
+      });
     });
   });
 

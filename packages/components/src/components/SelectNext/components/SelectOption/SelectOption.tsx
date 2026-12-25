@@ -23,6 +23,8 @@ import {
 
 import { utilClasses } from '../../../../styles/utility';
 import { Checkbox } from '../../../Checkbox';
+import { highlightChildren } from '../../../Highlight/highlightChildren';
+import { useHighlightQuery } from '../../../Highlight/HighlightQueryContext';
 import { ListItemContext } from '../../../List/components/ListItemText/ListItemContext';
 import { SelectContext } from '../../SelectContext';
 
@@ -70,6 +72,7 @@ export const SelectOption = createLeafComponent(ItemNode, function SelectItem<
   const domRef = useRef<HTMLElement>(null);
   const ref = useMultiRef([forwardedRef, domRef]);
   const state = useContext(SelectContext)!;
+  const highlightQuery = useHighlightQuery();
 
   const { optionProps, isSelected, isDisabled, isFocusVisible } = useOption(
     { key: item.key },
@@ -109,7 +112,7 @@ export const SelectOption = createLeafComponent(ItemNode, function SelectItem<
         />
       )}
       <ListItemContext.Provider value={{ ref: domRef, isHovered }}>
-        {item.rendered}
+        {highlightChildren(item.rendered, highlightQuery)}
       </ListItemContext.Provider>
     </Tag>
   );

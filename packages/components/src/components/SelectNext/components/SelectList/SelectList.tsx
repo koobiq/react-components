@@ -32,6 +32,7 @@ import {
   DropdownFooter,
   type DropdownFooterProps,
 } from '../../../DropdownFooter';
+import { HighlightQueryContext } from '../../../Highlight/HighlightQueryContext';
 import { ListEmptyState, ListLoadingState } from '../../../List/components';
 import { SearchInput, type SearchInputProps } from '../../../SearchInput';
 import intlMessages from '../../intl';
@@ -69,6 +70,8 @@ export type SelectListProps<
   loadingText?: ReactNode;
   /** Enables search input for filtering items in the list. */
   isSearchable?: boolean;
+  /** If `true`, disables automatic highlighting of search matches in items. */
+  disableHighlight?: boolean;
   /** The minimum number of options required for the search input to be rendered. */
   minOptionsThreshold?: number;
   dropdownFooter?: ReactNode;
@@ -94,6 +97,7 @@ export function SelectList<
     slotProps,
     inputValue,
     isSearchable,
+    disableHighlight,
     onInputChange,
     defaultFilter,
     state: inState,
@@ -201,6 +205,9 @@ export function SelectList<
 
   const loadingText = loadingTextProp ?? t.format('loading');
 
+  const highlightQuery =
+    isSearchVisible && !disableHighlight ? filterText : undefined;
+
   const { collection } = state;
 
   return (
@@ -213,7 +220,9 @@ export function SelectList<
       )}
       <ul {...listProps}>
         <SelectContext.Provider value={state}>
-          <CollectionRoot collection={collection} />
+          <HighlightQueryContext.Provider value={highlightQuery}>
+            <CollectionRoot collection={collection} />
+          </HighlightQueryContext.Provider>
         </SelectContext.Provider>
         <ListEmptyState
           isEmpty={isEmpty}

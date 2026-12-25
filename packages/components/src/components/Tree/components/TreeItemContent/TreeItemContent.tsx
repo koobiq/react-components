@@ -8,6 +8,7 @@ import { TreeItemContent as AriaTreeItemContent } from '@koobiq/react-primitives
 
 import { AnimatedIcon } from '../../../AnimatedIcon';
 import { Checkbox } from '../../../Checkbox';
+import { HighlightedChildren } from '../../../Highlight/highlightChildren';
 import { IconButton } from '../../../IconButton';
 import { ListItemContext } from '../../../List/components/ListItemText/ListItemContext';
 
@@ -38,6 +39,9 @@ export function TreeItemContent(props: TreeItemContentProps) {
           slotProps?.chevron
         );
 
+        const content =
+          typeof children === 'function' ? children(renderProps) : children;
+
         return (
           <ListItemContext.Provider value={{ ref, isHovered }}>
             <IconButton slot="chevron" data-slot="chevron" {...chevronProps}>
@@ -54,7 +58,7 @@ export function TreeItemContent(props: TreeItemContentProps) {
                 {...slotProps?.checkbox}
               />
             )}
-            {typeof children === 'function' ? children(renderProps) : children}
+            <HighlightedChildren>{content}</HighlightedChildren>
           </ListItemContext.Provider>
         );
       }}

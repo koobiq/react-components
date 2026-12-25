@@ -6,6 +6,7 @@ import type { ComponentPropsWithRef, ElementType } from 'react';
 import { clsx, polymorphicForwardRef } from '@koobiq/react-core';
 
 import s from './Highlight.module.css';
+import { useHighlightQuery } from './HighlightQueryContext';
 import type { HighlightBaseProps } from './types';
 import { splitByQuery } from './utils';
 
@@ -16,10 +17,19 @@ export const Highlight = polymorphicForwardRef<'span', HighlightBaseProps>(
       as: Tag = 'span',
       variant = 'background',
       text,
-      query,
+      query: queryProp,
       className,
       ...other
     } = props;
+
+    const contextQuery = useHighlightQuery();
+
+    const query =
+      'query' in props
+        ? queryProp
+        : contextQuery?.trim()
+          ? contextQuery
+          : undefined;
 
     const parts = useMemo(() => splitByQuery(text, query), [text, query]);
 
@@ -32,7 +42,10 @@ export const Highlight = polymorphicForwardRef<'span', HighlightBaseProps>(
       >
         {parts.map((part, index) =>
           part.isMatch ? (
-            <mark key={index} className={s.mark}>
+            // Explicit `display: inline` preserves seamless accessible names in
+            // environments without a UA `mark { display: inline }` rule (e.g. jsdom),
+            // where AccName otherwise inserts spaces around `<mark>`.
+            <mark key={index} className={s.mark} style={{ display: 'inline' }}>
               {part.text}
             </mark>
           ) : (

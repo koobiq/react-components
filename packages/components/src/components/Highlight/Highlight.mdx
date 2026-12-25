@@ -66,10 +66,13 @@ such as a table cell.
 
 ## In autocomplete
 
-`Highlight` marks matches; it does not filter. Filtering stays the consumer's
-job — `useFilter` from the library provides locale-aware `contains` and
-`startsWith` matchers for that. Pass `textValue` on the option so the collection
-keeps a plain-text label for typeahead and accessibility.
+Searchable dropdowns (`Autocomplete`, `SelectNext`, `TreeSelect`,
+`TagAutocomplete`, `DropdownMenu`) highlight matches with the `background`
+variant automatically. Use `Highlight` explicitly inside an item when you need a
+different `variant` (such as `bold`) or a custom item layout — when `query` is
+omitted inside a searchable dropdown, `Highlight` reads the active search query
+from context. Pass `textValue` on the option so the collection keeps a
+plain-text label for filtering and accessibility.
 
 <Story of={Stories.InAutocomplete} />
 

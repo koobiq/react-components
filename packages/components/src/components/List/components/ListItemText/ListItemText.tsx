@@ -4,6 +4,8 @@ import { forwardRef, useContext, useLayoutEffect, useState } from 'react';
 
 import { clsx, isNotNil, useObjectRef } from '@koobiq/react-core';
 
+import { highlightChildren } from '../../../Highlight/highlightChildren';
+import { useHighlightQuery } from '../../../Highlight/HighlightQueryContext';
 import { Tooltip } from '../../../Tooltip';
 import { Typography } from '../../../Typography';
 
@@ -33,6 +35,7 @@ export const ListItemText = forwardRef<ListItemTextRef, ListItemTextProps>(
   ) => {
     const rootRef = useObjectRef(ref);
     const item = useContext(ListItemContext);
+    const highlightQuery = useHighlightQuery();
 
     const [overflowText, setOverflowText] = useState('');
 
@@ -52,7 +55,7 @@ export const ListItemText = forwardRef<ListItemTextRef, ListItemTextProps>(
         ref={rootRef}
       >
         <Typography as="span" align="start" ellipsis {...slotProps?.text}>
-          {children}
+          {highlightChildren(children, highlightQuery)}
         </Typography>
         {isNotNil(caption) && (
           <Typography

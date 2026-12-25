@@ -10,6 +10,7 @@ import { userEvent } from '@testing-library/user-event';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { Form } from '../Form';
+import { Highlight } from '../Highlight';
 import { Popover } from '../Popover';
 import { Provider } from '../Provider';
 import { Tree } from '../Tree';
@@ -1210,6 +1211,109 @@ describe('TreeSelect', () => {
 
       expect(screen.getByTestId('item-7')).toHaveTextContent('README.md-b');
       expect(screen.getByTestId('item-2')).toHaveTextContent('Http-b');
+    });
+  });
+
+  describe('search highlight', () => {
+    const getMarkTexts = (element: HTMLElement) =>
+      Array.from(element.querySelectorAll('mark')).map(
+        (mark) => mark.textContent
+      );
+
+    it('should highlight matches automatically and leave non-matching ancestors unmarked', async () => {
+      renderTreeSelect({ isSearchable: true, defaultOpen: true });
+
+      const searchInput = screen.getByRole('searchbox', { name: 'Search' });
+
+      expect(getMarkTexts(screen.getByTestId('item-7'))).toEqual([]);
+
+      await userEvent.type(searchInput, 'http');
+
+      // "app" is kept visible as ancestor of "Http" but does not match "http".
+      expect(getMarkTexts(screen.getByTestId('item-1'))).toEqual([]);
+      expect(getMarkTexts(screen.getByTestId('item-2'))).toEqual(['Http']);
+
+      await userEvent.clear(searchInput);
+
+      expect(getMarkTexts(screen.getByTestId('item-7'))).toEqual([]);
+    });
+
+    it('should highlight matches inside Tree.ItemContentText and render-prop fragments', async () => {
+      render(
+        <Provider>
+          <TreeSelect label="Files" isSearchable defaultOpen>
+            <Tree.Item id={1} textValue="app.js" data-testid="tree-text">
+              <Tree.ItemContent>
+                <Tree.ItemContentText>app.js</Tree.ItemContentText>
+              </Tree.ItemContent>
+            </Tree.Item>
+            <Tree.Item id={2} textValue="app.ts" data-testid="tree-fragment">
+              <Tree.ItemContent>
+                {() => (
+                  <>
+                    <span data-testid="icon" />
+                    {'app.ts'}
+                  </>
+                )}
+              </Tree.ItemContent>
+            </Tree.Item>
+          </TreeSelect>
+        </Provider>
+      );
+
+      await userEvent.type(
+        screen.getByRole('searchbox', { name: 'Search' }),
+        'app'
+      );
+
+      expect(getMarkTexts(screen.getByTestId('tree-text'))).toEqual(['app']);
+
+      expect(getMarkTexts(screen.getByTestId('tree-fragment'))).toEqual([
+        'app',
+      ]);
+    });
+
+    it('should not highlight when disableHighlight is true', async () => {
+      renderTreeSelect({
+        isSearchable: true,
+        defaultOpen: true,
+        disableHighlight: true,
+      });
+
+      await userEvent.type(
+        screen.getByRole('searchbox', { name: 'Search' }),
+        'http'
+      );
+
+      expect(getMarkTexts(screen.getByTestId('item-2'))).toEqual([]);
+    });
+
+    it('should preserve manual Highlight variant without double-wrapping', async () => {
+      render(
+        <Provider>
+          <TreeSelect label="Files" isSearchable defaultOpen>
+            <Tree.Item id={1} textValue="README.md" data-testid="tree-manual">
+              <Tree.ItemContent>
+                <Tree.ItemContentText>
+                  <Highlight variant="bold" text="README.md" />
+                </Tree.ItemContentText>
+              </Tree.ItemContent>
+            </Tree.Item>
+          </TreeSelect>
+        </Provider>
+      );
+
+      await userEvent.type(
+        screen.getByRole('searchbox', { name: 'Search' }),
+        'read'
+      );
+
+      const item = screen.getByTestId('tree-manual');
+
+      expect(item.querySelector('[data-variant="bold"]')).not.toBeNull();
+      expect(item.querySelector('[data-variant="background"]')).toBeNull();
+
+      expect(getMarkTexts(item)).toEqual(['READ']);
     });
   });
 });

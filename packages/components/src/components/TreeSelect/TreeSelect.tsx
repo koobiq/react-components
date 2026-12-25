@@ -50,6 +50,7 @@ import {
   type FormFieldProps,
   type FormFieldSelectProps,
 } from '../FormField';
+import { HighlightQueryContext } from '../Highlight/HighlightQueryContext';
 import type { PopoverInnerProps, PopoverProps } from '../Popover';
 import { PopoverInner } from '../Popover/PopoverInner';
 import { SearchInput, type SearchInputProps } from '../SearchInput';
@@ -90,6 +91,7 @@ export function TreeSelectInner<
     isClearable,
     clearPredicate,
     isSearchable,
+    disableHighlight,
     startAddon,
     endAddon,
     dropdownFooter,
@@ -140,6 +142,9 @@ export function TreeSelectInner<
   );
 
   const isFiltering = isSearchable && inputValue.trim().length > 0;
+
+  const highlightQuery =
+    isFiltering && !disableHighlight ? inputValue : undefined;
 
   const { visibleKeys, autoExpandedKeys } = useMemo(
     () =>
@@ -449,11 +454,13 @@ export function TreeSelectInner<
                 <Divider disablePaddings />
               </>
             )}
-            <TreeInner
-              props={innerTreeProps}
-              treeRef={treeRef}
-              state={filteredTreeState}
-            />
+            <HighlightQueryContext.Provider value={highlightQuery}>
+              <TreeInner
+                props={innerTreeProps}
+                treeRef={treeRef}
+                state={filteredTreeState}
+              />
+            </HighlightQueryContext.Provider>
             <DropdownFooter {...slotProps?.dropdownFooter}>
               {dropdownFooter}
             </DropdownFooter>

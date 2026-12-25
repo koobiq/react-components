@@ -1,6 +1,6 @@
 'use client';
 
-import { forwardRef, useCallback, useRef } from 'react';
+import { forwardRef, useCallback, useRef, useState } from 'react';
 import type { Ref } from 'react';
 
 import {
@@ -35,6 +35,7 @@ import type {
   FormFieldControlGroupProps,
 } from '../FormField';
 import { FormField, FormFieldClearButton } from '../FormField';
+import { HighlightQueryContext } from '../Highlight/HighlightQueryContext';
 import { IconButton } from '../IconButton';
 import { List, ListInner } from '../List';
 import type { ListInnerProps } from '../List';
@@ -57,6 +58,7 @@ export function AutocompleteRender<T extends object = object>(
   const {
     variant = 'filled',
     disableShowChevron = false,
+    disableHighlight = false,
     allowsEmptyCollection = true,
     label,
     style,
@@ -101,6 +103,32 @@ export function AutocompleteRender<T extends object = object>(
       defaultFilter: defaultFilterProp || contains,
     })
   );
+
+  // Opening a combobox with a committed value shows the full list while the
+  // input holds that selection's label; wait for an edit before highlighting.
+  const [hasTypedWhileOpen, setHasTypedWhileOpen] = useState(false);
+  const [prevOpen, setPrevOpen] = useState(state.isOpen);
+  const [prevInputValue, setPrevInputValue] = useState(state.inputValue);
+
+  if (state.isOpen !== prevOpen || state.inputValue !== prevInputValue) {
+    setPrevOpen(state.isOpen);
+    setPrevInputValue(state.inputValue);
+
+    if (!state.isOpen) {
+      if (hasTypedWhileOpen) setHasTypedWhileOpen(false);
+    } else if (prevOpen && state.inputValue !== prevInputValue) {
+      if (!hasTypedWhileOpen) setHasTypedWhileOpen(true);
+    }
+  }
+
+  const isSelectedText =
+    state.selectedItem != null &&
+    state.inputValue === state.selectedItem.textValue;
+
+  const highlightQuery =
+    disableHighlight || (isSelectedText && !hasTypedWhileOpen)
+      ? undefined
+      : state.inputValue;
 
   const { validationBehavior: formValidationBehavior } =
     useSlottedContext(FormContext) || {};
@@ -314,7 +342,9 @@ export function AutocompleteRender<T extends object = object>(
           <FormField.Caption {...captionProps} />
         </div>
         <PopoverInner {...popoverProps}>
-          <ListInner {...listProps} />
+          <HighlightQueryContext.Provider value={highlightQuery}>
+            <ListInner {...listProps} />
+          </HighlightQueryContext.Provider>
           <DropdownFooter {...slotProps?.dropdownFooter}>
             {dropdownFooter}
           </DropdownFooter>

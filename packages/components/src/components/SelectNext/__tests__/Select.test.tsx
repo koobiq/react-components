@@ -5,6 +5,7 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Form } from '../../Form';
+import { Highlight } from '../../Highlight';
 import { Modal } from '../../Modal';
 import type { SelectNextProps as SelectProps } from '../index';
 import { SelectNext as Select } from '../index';
@@ -1339,6 +1340,102 @@ describe('Select', () => {
       rerender(renderSectionWithDependencies('b'));
 
       expect(getOptions()[0]).toHaveTextContent('one-b');
+    });
+  });
+
+  describe('search highlight', () => {
+    const getMarkTexts = (element: HTMLElement) =>
+      Array.from(element.querySelectorAll('mark')).map(
+        (mark) => mark.textContent
+      );
+
+    it('should highlight matching text automatically as the user types', async () => {
+      const items = [
+        { id: '1', name: 'Bruteforce' },
+        { id: '2', name: 'Complex Attack' },
+        { id: '3', name: 'Network Attack' },
+      ];
+
+      render(
+        <Select label="label" items={items} defaultOpen isSearchable>
+          {(item) => <Select.Item id={item.id}>{item.name}</Select.Item>}
+        </Select>
+      );
+
+      const input = getSearchInput();
+
+      expect(getOptions().flatMap(getMarkTexts)).toEqual([]);
+
+      await userEvent.type(input, 'att');
+
+      const options = getOptions();
+      expect(options).toHaveLength(2);
+      expect(getMarkTexts(options[0]!)).toEqual(['Att']);
+      expect(getMarkTexts(options[1]!)).toEqual(['Att']);
+
+      await userEvent.clear(input);
+
+      expect(getOptions()).toHaveLength(3);
+      expect(getOptions().flatMap(getMarkTexts)).toEqual([]);
+    });
+
+    it('should highlight matches inside Select.ItemText', async () => {
+      render(
+        <Select {...baseProps} defaultOpen isSearchable>
+          <Select.Item id="1" textValue="Complex Attack">
+            <Select.ItemText caption="Attack description">
+              Complex Attack
+            </Select.ItemText>
+          </Select.Item>
+        </Select>
+      );
+
+      await userEvent.type(getSearchInput(), 'att');
+
+      expect(getMarkTexts(getOptions()[0]!)).toEqual(['Att']);
+    });
+
+    it('should not highlight when disableHighlight is true', async () => {
+      render(
+        <Select {...baseProps} defaultOpen isSearchable disableHighlight>
+          <Select.Item id="1">Complex Attack</Select.Item>
+          <Select.Item id="2">Network Attack</Select.Item>
+        </Select>
+      );
+
+      await userEvent.type(getSearchInput(), 'att');
+
+      expect(getOptions()).toHaveLength(2);
+      expect(getOptions().flatMap(getMarkTexts)).toEqual([]);
+    });
+
+    it('should respect manual Highlight and custom item markup without double-wrapping', async () => {
+      render(
+        <Select {...baseProps} defaultOpen isSearchable>
+          <Select.Item id="1" textValue="Complex Attack">
+            <Select.ItemText>
+              <Highlight variant="bold" text="Complex Attack" />
+            </Select.ItemText>
+          </Select.Item>
+          <Select.Item id="2" textValue="Network Attack">
+            <span data-testid="custom-item">Network Attack</span>
+          </Select.Item>
+        </Select>
+      );
+
+      await userEvent.type(getSearchInput(), 'att');
+
+      const options = getOptions();
+      expect(options).toHaveLength(2);
+
+      expect(options[0]!.querySelector('[data-variant="bold"]')).not.toBeNull();
+
+      expect(
+        options[0]!.querySelector('[data-variant="background"]')
+      ).toBeNull();
+
+      expect(getMarkTexts(options[0]!)).toEqual(['Att']);
+      expect(getMarkTexts(options[1]!)).toEqual([]);
     });
   });
 });

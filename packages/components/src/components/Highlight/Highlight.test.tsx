@@ -3,6 +3,7 @@ import { createRef } from 'react';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import { HighlightQueryContext } from './HighlightQueryContext';
 import { Highlight, highlightPropVariant } from './index';
 
 describe('Highlight', () => {
@@ -191,5 +192,65 @@ describe('Highlight', () => {
     expect(getRoot().textContent).toBe('<b>bold</b>');
     expect(getRoot().querySelector('b')).toBeNull();
     expect(getMarkTexts()).toEqual(['bold']);
+  });
+
+  it('should preserve the accessible name across matched fragments', () => {
+    render(
+      <div role="option" aria-selected="false">
+        <Highlight {...baseProps} text="Apple" query="ap" />
+      </div>
+    );
+
+    expect(screen.getByRole('option', { name: 'Apple' })).toBeInTheDocument();
+  });
+
+  describe('HighlightQueryContext', () => {
+    it('should read the query from context when the query prop is omitted', () => {
+      render(
+        <HighlightQueryContext.Provider value="wor">
+          <Highlight {...baseProps} text="Hello world" />
+        </HighlightQueryContext.Provider>
+      );
+
+      expect(getMarkTexts()).toEqual(['wor']);
+    });
+
+    it('should let an explicit query prop override the context query', () => {
+      render(
+        <HighlightQueryContext.Provider value="wor">
+          <Highlight {...baseProps} text="Hello world" query="hel" />
+        </HighlightQueryContext.Provider>
+      );
+
+      expect(getMarkTexts()).toEqual(['Hel']);
+    });
+
+    it('should not use context when query is explicitly empty or undefined', () => {
+      const { rerender } = render(
+        <HighlightQueryContext.Provider value="wor">
+          <Highlight {...baseProps} text="Hello world" query="" />
+        </HighlightQueryContext.Provider>
+      );
+
+      expect(getMarks()).toHaveLength(0);
+
+      rerender(
+        <HighlightQueryContext.Provider value="wor">
+          <Highlight {...baseProps} text="Hello world" query={undefined} />
+        </HighlightQueryContext.Provider>
+      );
+
+      expect(getMarks()).toHaveLength(0);
+    });
+
+    it('should ignore a whitespace-only context query', () => {
+      render(
+        <HighlightQueryContext.Provider value="   ">
+          <Highlight {...baseProps} text="Hello world" />
+        </HighlightQueryContext.Provider>
+      );
+
+      expect(getMarks()).toHaveLength(0);
+    });
   });
 });

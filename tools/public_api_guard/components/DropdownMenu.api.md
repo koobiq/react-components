@@ -48,7 +48,7 @@ export const DropdownMenu: DropdownMenuComponent & {
 };
 
 // @public
-export function DropdownMenuAutocomplete(props: DropdownMenuAutocompleteProps): JSX.Element;
+export function DropdownMenuAutocomplete(input: DropdownMenuAutocompleteProps): JSX.Element;
 
 // @public (undocumented)
 export namespace DropdownMenuAutocomplete {
@@ -57,7 +57,9 @@ export namespace DropdownMenuAutocomplete {
 }
 
 // @public (undocumented)
-export type DropdownMenuAutocompleteProps = AutocompleteProps;
+export type DropdownMenuAutocompleteProps = AutocompleteProps & {
+    disableHighlight?: boolean;
+};
 
 // @public (undocumented)
 export type DropdownMenuComponent = (props: DropdownMenuProps) => ReactElement | null;

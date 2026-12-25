@@ -9,6 +9,8 @@ import type { ListState } from '@koobiq/react-primitives';
 
 import { utilClasses } from '../../../../styles/utility';
 import type { ItemProps } from '../../../Collections';
+import { highlightChildren } from '../../../Highlight/highlightChildren';
+import { useHighlightQuery } from '../../../Highlight/HighlightQueryContext';
 import { ListItemContext } from '../ListItemText/ListItemContext';
 
 const textVariant = utilClasses.typography;
@@ -29,6 +31,7 @@ export function ListOption<T>({ item, state }: ListOptionProps<T>) {
   }: ItemProps<T> = item.props;
 
   const ref = useRef(null);
+  const highlightQuery = useHighlightQuery();
 
   const { optionProps, isSelected, isDisabled, isFocusVisible } = useOption(
     { key: item.key },
@@ -57,7 +60,7 @@ export function ListOption<T>({ item, state }: ListOptionProps<T>) {
       data-testid={dataTestId}
     >
       <ListItemContext.Provider value={{ ref, isHovered }}>
-        {item.rendered}
+        {highlightChildren(item.rendered, highlightQuery)}
       </ListItemContext.Provider>
     </Tag>
   );

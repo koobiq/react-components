@@ -11,6 +11,7 @@ import {
 
 import { utilClasses } from '../../styles/utility';
 import { useForm } from '../Form';
+import { HighlightQueryContext } from '../Highlight/HighlightQueryContext';
 import { ListInner } from '../List';
 import { PopoverInner } from '../Popover/PopoverInner';
 import { TagInputInner } from '../TagInput';
@@ -43,6 +44,7 @@ function TagAutocompleteRender<T extends object>(
     onLoadMore,
     loadingText,
     noItemsText,
+    disableHighlight,
     isDisabled: isDisabledProp,
     isReadOnly: isReadOnlyProp,
     ...restProps
@@ -136,6 +138,10 @@ function TagAutocompleteRender<T extends object>(
     listSlot
   );
 
+  const highlightQuery = disableHighlight
+    ? undefined
+    : autocompleteState.inputValue;
+
   return (
     <>
       <TagInputInner<T>
@@ -149,7 +155,9 @@ function TagAutocompleteRender<T extends object>(
         }}
       />
       <PopoverInner {...popoverProps}>
-        <ListInner<T> {...listProps} />
+        <HighlightQueryContext.Provider value={highlightQuery}>
+          <ListInner<T> {...listProps} />
+        </HighlightQueryContext.Provider>
       </PopoverInner>
     </>
   );

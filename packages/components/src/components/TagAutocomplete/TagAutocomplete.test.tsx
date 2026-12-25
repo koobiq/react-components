@@ -5,6 +5,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import { Highlight } from '../Highlight';
 import { Form, useListData } from '../index';
 import { Provider } from '../Provider';
 import type { TagInputAddContext } from '../TagInput';
@@ -25,6 +26,8 @@ type HarnessProps = {
   isReadOnly?: boolean;
   allowsEmptyCollection?: boolean;
   disableCloseOnSelect?: boolean;
+  disableHighlight?: boolean;
+  renderListItem?: TagAutocompleteProps<TagItem>['renderListItem'];
   isLoading?: boolean;
   loadingText?: ReactNode;
   noItemsText?: ReactNode;
@@ -56,6 +59,8 @@ function Harness(props: HarnessProps) {
     isReadOnly,
     allowsEmptyCollection,
     disableCloseOnSelect,
+    disableHighlight,
+    renderListItem,
     isLoading,
     loadingText,
     noItemsText,
@@ -119,6 +124,7 @@ function Harness(props: HarnessProps) {
       isReadOnly={isReadOnly}
       allowsEmptyCollection={allowsEmptyCollection}
       disableCloseOnSelect={disableCloseOnSelect}
+      disableHighlight={disableHighlight}
       isLoading={isLoading}
       loadingText={loadingText}
       noItemsText={noItemsText}
@@ -129,11 +135,14 @@ function Harness(props: HarnessProps) {
       clearPredicate={clearPredicate}
       defaultInputValue={defaultInputValue}
       onInputChange={onInputChange}
-      renderListItem={(item) => (
-        <TagAutocomplete.ListItem key={item.id} textValue={item.name}>
-          {item.name}
-        </TagAutocomplete.ListItem>
-      )}
+      renderListItem={
+        renderListItem ??
+        ((item) => (
+          <TagAutocomplete.ListItem key={item.id} textValue={item.name}>
+            {item.name}
+          </TagAutocomplete.ListItem>
+        ))
+      }
       defaultFilter={defaultFilter}
     >
       {(item) => (
@@ -981,6 +990,83 @@ describe('TagAutocomplete', () => {
       await user.keyboard('{ArrowDown}{Enter}');
 
       expect(queryListbox()).toBeInTheDocument();
+    });
+  });
+
+  describe('search highlight', () => {
+    const getMarkTexts = (element: HTMLElement) =>
+      Array.from(element.querySelectorAll('mark')).map(
+        (mark) => mark.textContent
+      );
+
+    const containsFilter = (textValue: string, inputValue: string) =>
+      textValue.toLocaleLowerCase().includes(inputValue.toLocaleLowerCase());
+
+    it('highlights matching suggestions automatically and clears on selection', async () => {
+      const user = userEvent.setup();
+
+      render(
+        <Harness
+          initialTags={[{ id: 'vitest', name: 'Vitest' }]}
+          defaultFilter={containsFilter}
+          disableCloseOnSelect
+        />
+      );
+
+      await user.click(getInput());
+      await user.type(getInput(), 'type');
+
+      const option = await screen.findByRole('option', { name: 'TypeScript' });
+      expect(getMarkTexts(option)).toEqual(['Type']);
+
+      // Selected tags in the field itself are never highlighted.
+      expect(screen.getByTestId('root').querySelectorAll('mark')).toHaveLength(
+        0
+      );
+
+      await user.click(option);
+
+      const remaining = await screen.findByRole('option', { name: 'React' });
+      expect(getMarkTexts(remaining)).toEqual([]);
+    });
+
+    it('does not highlight when disableHighlight is true', async () => {
+      const user = userEvent.setup();
+
+      render(<Harness defaultFilter={containsFilter} disableHighlight />);
+
+      await user.click(getInput());
+      await user.type(getInput(), 'type');
+
+      const option = await screen.findByRole('option', { name: 'TypeScript' });
+      expect(getMarkTexts(option)).toEqual([]);
+    });
+
+    it('preserves manual Highlight variant without double-wrapping', async () => {
+      const user = userEvent.setup();
+
+      render(
+        <Harness
+          defaultFilter={containsFilter}
+          renderListItem={(item) => (
+            <TagAutocomplete.ListItem key={item.id} textValue={item.name}>
+              <Highlight variant="bold" text={item.name} />
+            </TagAutocomplete.ListItem>
+          )}
+        />
+      );
+
+      await user.click(getInput());
+      await user.type(getInput(), 'type');
+
+      const option = await screen.findByRole('option', { name: 'TypeScript' });
+
+      expect(option.querySelector('[data-variant]')).toHaveAttribute(
+        'data-variant',
+        'bold'
+      );
+
+      expect(getMarkTexts(option)).toEqual(['Type']);
     });
   });
 });

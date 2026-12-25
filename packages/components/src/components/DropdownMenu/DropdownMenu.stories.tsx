@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 
 import { useBoolean } from '@koobiq/react-core';
 import {
@@ -647,54 +647,61 @@ export const SearchEmpty: Story = {
 };
 
 export const HighlightingMatches: Story = {
-  render: function Render(args) {
-    const [inputValue, setInputValue] = useState('');
-
-    const items = useMemo(
-      () => [
-        { id: 'amsterdam', name: 'Amsterdam' },
-        { id: 'belgrade', name: 'Belgrade' },
-        { id: 'berlin', name: 'Berlin' },
-        { id: 'bratislava', name: 'Bratislava' },
-        { id: 'brussels', name: 'Brussels' },
-        { id: 'bucharest', name: 'Bucharest' },
-        { id: 'budapest', name: 'Budapest' },
-        { id: 'copenhagen', name: 'Copenhagen' },
-      ],
-      []
-    );
+  render: (args) => {
+    const items = [
+      { id: 'amsterdam', name: 'Amsterdam' },
+      { id: 'belgrade', name: 'Belgrade' },
+      { id: 'berlin', name: 'Berlin' },
+      { id: 'bratislava', name: 'Bratislava' },
+      { id: 'brussels', name: 'Brussels' },
+      { id: 'bucharest', name: 'Bucharest' },
+      { id: 'budapest', name: 'Budapest' },
+      { id: 'copenhagen', name: 'Copenhagen' },
+    ];
 
     return (
-      <DropdownMenu
-        {...args}
-        onOpenChange={(isOpen) => {
-          if (!isOpen) setInputValue('');
-        }}
-      >
-        <Button>Cities</Button>
-        <DropdownMenu.Popover>
-          <DropdownMenu.Autocomplete
-            inputValue={inputValue}
-            onInputChange={setInputValue}
-          >
-            <SearchInput />
-            <Divider disablePaddings />
-            <DropdownMenu.Content
-              items={items}
-              dependencies={[inputValue]}
-              onAction={(key) => alert(key)}
-            >
-              {(item) => (
-                <DropdownMenu.Item id={item.id} textValue={item.name}>
-                  <DropdownMenu.ItemText>
-                    <Highlight text={item.name} query={inputValue} />
-                  </DropdownMenu.ItemText>
-                </DropdownMenu.Item>
-              )}
-            </DropdownMenu.Content>
-          </DropdownMenu.Autocomplete>
-        </DropdownMenu.Popover>
-      </DropdownMenu>
+      <FlexBox gap="m" wrap="wrap">
+        <DropdownMenu {...args}>
+          <Button>Custom highlight</Button>
+          <DropdownMenu.Popover>
+            <DropdownMenu.Autocomplete>
+              <SearchInput />
+              <Divider disablePaddings />
+              <DropdownMenu.Content
+                items={items}
+                onAction={(key) => alert(key)}
+              >
+                {(item) => (
+                  <DropdownMenu.Item id={item.id} textValue={item.name}>
+                    <DropdownMenu.ItemText>
+                      <Highlight variant="bold" text={item.name} />
+                    </DropdownMenu.ItemText>
+                  </DropdownMenu.Item>
+                )}
+              </DropdownMenu.Content>
+            </DropdownMenu.Autocomplete>
+          </DropdownMenu.Popover>
+        </DropdownMenu>
+        <DropdownMenu {...args}>
+          <Button>Highlight disabled</Button>
+          <DropdownMenu.Popover>
+            <DropdownMenu.Autocomplete disableHighlight>
+              <SearchInput />
+              <Divider disablePaddings />
+              <DropdownMenu.Content
+                items={items}
+                onAction={(key) => alert(key)}
+              >
+                {(item) => (
+                  <DropdownMenu.Item id={item.id}>
+                    {item.name}
+                  </DropdownMenu.Item>
+                )}
+              </DropdownMenu.Content>
+            </DropdownMenu.Autocomplete>
+          </DropdownMenu.Popover>
+        </DropdownMenu>
+      </FlexBox>
     );
   },
 };

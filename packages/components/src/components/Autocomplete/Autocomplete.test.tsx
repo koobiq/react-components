@@ -6,6 +6,7 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 
 import {
   Form,
+  Highlight,
   Provider,
   Autocomplete,
   type AutocompleteProps,
@@ -516,9 +517,15 @@ describe('Autocomplete', () => {
       await user.type(getInput(), 'ap');
 
       expect(screen.getByRole('listbox')).toBeInTheDocument();
-      expect(screen.getByText('Apple')).toBeInTheDocument();
-      expect(screen.getByText('Grapes')).toBeInTheDocument();
-      expect(screen.queryByText('Banana')).not.toBeInTheDocument();
+      expect(screen.getByRole('option', { name: 'Apple' })).toBeInTheDocument();
+
+      expect(
+        screen.getByRole('option', { name: 'Grapes' })
+      ).toBeInTheDocument();
+
+      expect(
+        screen.queryByRole('option', { name: 'Banana' })
+      ).not.toBeInTheDocument();
     });
 
     it('should return empty results if nothing matches', async () => {
@@ -563,9 +570,125 @@ describe('Autocomplete', () => {
       expect(defaultFilter).toHaveBeenCalled();
 
       // Результаты фильтрации
-      expect(screen.getByText('Apple')).toBeInTheDocument();
-      expect(screen.getByText('Apricot')).toBeInTheDocument();
-      expect(screen.queryByText('Banana')).not.toBeInTheDocument();
+      expect(screen.getByRole('option', { name: 'Apple' })).toBeInTheDocument();
+
+      expect(
+        screen.getByRole('option', { name: 'Apricot' })
+      ).toBeInTheDocument();
+
+      expect(
+        screen.queryByRole('option', { name: 'Banana' })
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  describe('search highlight', () => {
+    const getMarkTexts = (element: HTMLElement) =>
+      Array.from(element.querySelectorAll('mark')).map(
+        (mark) => mark.textContent
+      );
+
+    it('should highlight matches automatically as the user types', async () => {
+      render(
+        <Autocomplete {...baseProps} label="Protocol">
+          <Autocomplete.Item key="tls">TLS</Autocomplete.Item>
+          <Autocomplete.Item key="ssh" textValue="SSH">
+            <Autocomplete.ItemText>SSH</Autocomplete.ItemText>
+          </Autocomplete.Item>
+          <Autocomplete.Item key="ipsec">IPSec</Autocomplete.Item>
+        </Autocomplete>
+      );
+
+      const input = getInput();
+
+      await userEvent.type(input, 's');
+
+      expect(getMarkTexts(screen.getByRole('option', { name: 'TLS' }))).toEqual(
+        ['S']
+      );
+
+      expect(getMarkTexts(screen.getByRole('option', { name: 'SSH' }))).toEqual(
+        ['S', 'S']
+      );
+
+      expect(
+        getMarkTexts(screen.getByRole('option', { name: 'IPSec' }))
+      ).toEqual(['S']);
+
+      await userEvent.type(input, 'h');
+
+      expect(getMarkTexts(screen.getByRole('option', { name: 'SSH' }))).toEqual(
+        ['SH']
+      );
+    });
+
+    it('should not highlight the selected item on open until the user edits the input', async () => {
+      render(
+        <Autocomplete
+          {...baseProps}
+          label="Protocol"
+          menuTrigger="focus"
+          defaultSelectedKey="ssh"
+        >
+          <Autocomplete.Item key="tls">TLS</Autocomplete.Item>
+          <Autocomplete.Item key="ssh">SSH</Autocomplete.Item>
+        </Autocomplete>
+      );
+
+      const input = getInput();
+
+      await userEvent.click(input);
+
+      expect(getMarkTexts(screen.getByRole('option', { name: 'SSH' }))).toEqual(
+        []
+      );
+
+      await userEvent.keyboard('{Backspace}');
+
+      expect(getMarkTexts(screen.getByRole('option', { name: 'SSH' }))).toEqual(
+        ['SS']
+      );
+
+      await userEvent.type(input, 'H');
+
+      expect(getMarkTexts(screen.getByRole('option', { name: 'SSH' }))).toEqual(
+        ['SSH']
+      );
+    });
+
+    it('should not highlight when disableHighlight is true', async () => {
+      render(
+        <Autocomplete {...baseProps} label="Protocol" disableHighlight>
+          <Autocomplete.Item key="ssh">SSH</Autocomplete.Item>
+        </Autocomplete>
+      );
+
+      await userEvent.type(getInput(), 'ss');
+
+      expect(getMarkTexts(screen.getByRole('option', { name: 'SSH' }))).toEqual(
+        []
+      );
+    });
+
+    it('should preserve manual Highlight variant without double-wrapping', async () => {
+      render(
+        <Autocomplete {...baseProps} label="Protocol">
+          <Autocomplete.Item key="ssh" textValue="SSH">
+            <Autocomplete.ItemText>
+              <Highlight variant="bold" text="SSH" />
+            </Autocomplete.ItemText>
+          </Autocomplete.Item>
+        </Autocomplete>
+      );
+
+      await userEvent.type(getInput(), 'ss');
+
+      const option = screen.getByRole('option', { name: 'SSH' });
+
+      expect(option.querySelector('[data-variant="bold"]')).not.toBeNull();
+      expect(option.querySelector('[data-variant="background"]')).toBeNull();
+
+      expect(getMarkTexts(option)).toEqual(['SS']);
     });
   });
 
