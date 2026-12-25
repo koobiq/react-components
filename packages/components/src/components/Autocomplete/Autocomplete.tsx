@@ -1,6 +1,6 @@
 'use client';
 
-import { forwardRef, useCallback, useRef } from 'react';
+import { forwardRef, useCallback, useMemo, useRef, useState } from 'react';
 import type { Ref } from 'react';
 
 import {
@@ -35,6 +35,8 @@ import type {
   FormFieldControlGroupProps,
 } from '../FormField';
 import { FormField, FormFieldClearButton } from '../FormField';
+import { HighlightQueryContext } from '../Highlight/HighlightQueryContext';
+import type { HighlightContextValue } from '../Highlight/HighlightQueryContext';
 import { IconButton } from '../IconButton';
 import { List, ListInner } from '../List';
 import type { ListInnerProps } from '../List';
@@ -57,6 +59,7 @@ export function AutocompleteRender<T extends object = object>(
   const {
     variant = 'filled',
     disableShowChevron = false,
+    disableHighlight = false,
     allowsEmptyCollection = true,
     label,
     style,
@@ -80,6 +83,7 @@ export function AutocompleteRender<T extends object = object>(
     allowsCustomValue,
     dropdownFooter,
     'data-testid': testId,
+    onOpenChange: onOpenChangeProp,
     isDisabled: isDisabledProp,
     isReadOnly: isReadOnlyProp,
     defaultFilter: defaultFilterProp,
@@ -92,14 +96,58 @@ export function AutocompleteRender<T extends object = object>(
 
   const { contains } = useFilter({ sensitivity: 'base' });
 
+  // Opening a combobox via focus or the chevron shows all options while the
+  // input holds the committed selection's label; wait for an edit before
+  // highlighting, while allowing input-triggered opens to highlight immediately.
+  const [isUnfilteredOpen, setIsUnfilteredOpen] = useState(false);
+
+  const handleOpenChange = useCallback<
+    NonNullable<AutocompleteProps<T>['onOpenChange']>
+  >(
+    (isOpen, menuTrigger) => {
+      setIsUnfilteredOpen(
+        isOpen && (menuTrigger === 'focus' || menuTrigger === 'manual')
+      );
+
+      onOpenChangeProp?.(isOpen, menuTrigger);
+    },
+    [onOpenChangeProp]
+  );
+
   const state = useComboBoxState(
     removeDataAttributes({
       ...props,
       isDisabled,
       isReadOnly,
       allowsEmptyCollection,
+      onOpenChange: handleOpenChange,
       defaultFilter: defaultFilterProp || contains,
     })
+  );
+
+  const [prevInputValue, setPrevInputValue] = useState(state.inputValue);
+
+  if (state.inputValue !== prevInputValue) {
+    setPrevInputValue(state.inputValue);
+
+    if (isUnfilteredOpen) {
+      setIsUnfilteredOpen(false);
+    }
+  }
+
+  const isSelectedText =
+    state.selectedItem != null &&
+    state.inputValue === state.selectedItem.textValue;
+
+  const highlightQuery =
+    isUnfilteredOpen && isSelectedText ? undefined : state.inputValue;
+
+  const highlightContext = useMemo<HighlightContextValue>(
+    () => ({
+      query: highlightQuery,
+      autoHighlightDisabled: Boolean(disableHighlight),
+    }),
+    [highlightQuery, disableHighlight]
   );
 
   const { validationBehavior: formValidationBehavior } =
@@ -314,7 +362,9 @@ export function AutocompleteRender<T extends object = object>(
           <FormField.Caption {...captionProps} />
         </div>
         <PopoverInner {...popoverProps}>
-          <ListInner {...listProps} />
+          <HighlightQueryContext.Provider value={highlightContext}>
+            <ListInner {...listProps} />
+          </HighlightQueryContext.Provider>
           <DropdownFooter {...slotProps?.dropdownFooter}>
             {dropdownFooter}
           </DropdownFooter>

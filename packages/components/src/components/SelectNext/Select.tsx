@@ -83,6 +83,7 @@ function SelectInner<T extends object, M extends SelectionMode = 'single'>({
     defaultFilter,
     isLabelHidden,
     isSearchable,
+    disableHighlight,
     errorMessage,
     placeholder,
     loadingText,
@@ -214,6 +215,7 @@ function SelectInner<T extends object, M extends SelectionMode = 'single'>({
         selectListSlotProps
       ),
       isSearchable,
+      disableHighlight,
       defaultFilter,
       minOptionsThreshold,
       state: inState,

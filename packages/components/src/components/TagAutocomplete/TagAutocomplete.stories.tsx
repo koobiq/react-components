@@ -114,9 +114,11 @@ export const HighlightingMatches: Story = {
 
     const tagCounter = useRef(0);
 
-    const [inputValue, setInputValue] = useState('');
+    const customList = useListData<TagItem>({
+      initialItems: [{ id: 'react', name: 'React' }],
+    });
 
-    const list = useListData<TagItem>({
+    const disabledList = useListData<TagItem>({
       initialItems: [{ id: 'react', name: 'React' }],
     });
 
@@ -136,38 +138,71 @@ export const HighlightingMatches: Story = {
     };
 
     return (
-      <TagAutocomplete<TagItem>
-        label="Tags"
-        items={list.items}
-        defaultFilter={containsFilter}
-        listItems={suggestions}
-        onInputChange={setInputValue}
-        placeholder="Type or choose a tag"
-        style={{ inlineSize: m ? 360 : 240 }}
-        onAdd={(values, context) => {
-          if (context.source === 'suggestion') {
-            list.append(context.suggestion);
+      <FlexBox gap="l" direction="column">
+        <TagAutocomplete<TagItem>
+          label="Custom highlight"
+          items={customList.items}
+          defaultFilter={containsFilter}
+          listItems={suggestions}
+          placeholder="Type or choose a tag"
+          style={{ inlineSize: m ? 360 : 240 }}
+          onAdd={(values, context) => {
+            if (context.source === 'suggestion') {
+              customList.append(context.suggestion);
 
-            return;
-          }
+              return;
+            }
 
-          list.append(...values.map(createTag));
-        }}
-        onRemove={(keys) => list.remove(...keys)}
-        renderListItem={(item) => (
-          <TagAutocomplete.ListItem key={item.id} textValue={item.name}>
-            <Highlight text={item.name} query={inputValue} />
-          </TagAutocomplete.ListItem>
-        )}
-        fullWidth
-        disableCommitOnBlur
-      >
-        {(item) => (
-          <TagAutocomplete.Tag key={item.id} textValue={item.name}>
-            {item.name}
-          </TagAutocomplete.Tag>
-        )}
-      </TagAutocomplete>
+            customList.append(...values.map(createTag));
+          }}
+          onRemove={(keys) => customList.remove(...keys)}
+          renderListItem={(item) => (
+            <TagAutocomplete.ListItem key={item.id} textValue={item.name}>
+              <Highlight variant="bold" text={item.name} />
+            </TagAutocomplete.ListItem>
+          )}
+          fullWidth
+          disableCommitOnBlur
+        >
+          {(item) => (
+            <TagAutocomplete.Tag key={item.id} textValue={item.name}>
+              {item.name}
+            </TagAutocomplete.Tag>
+          )}
+        </TagAutocomplete>
+        <TagAutocomplete<TagItem>
+          label="Highlight disabled"
+          items={disabledList.items}
+          defaultFilter={containsFilter}
+          listItems={suggestions}
+          placeholder="Type or choose a tag"
+          style={{ inlineSize: m ? 360 : 240 }}
+          onAdd={(values, context) => {
+            if (context.source === 'suggestion') {
+              disabledList.append(context.suggestion);
+
+              return;
+            }
+
+            disabledList.append(...values.map(createTag));
+          }}
+          onRemove={(keys) => disabledList.remove(...keys)}
+          renderListItem={(item) => (
+            <TagAutocomplete.ListItem key={item.id} textValue={item.name}>
+              {item.name}
+            </TagAutocomplete.ListItem>
+          )}
+          fullWidth
+          disableCommitOnBlur
+          disableHighlight
+        >
+          {(item) => (
+            <TagAutocomplete.Tag key={item.id} textValue={item.name}>
+              {item.name}
+            </TagAutocomplete.Tag>
+          )}
+        </TagAutocomplete>
+      </FlexBox>
     );
   },
 };

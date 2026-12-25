@@ -92,6 +92,7 @@ export type AutocompleteProps<T extends object = object> = {
     variant?: AutocompleteInputPropVariant;
     fullWidth?: boolean;
     disableShowChevron?: boolean;
+    disableHighlight?: boolean;
     defaultFilter?: (textValue: string, inputValue: string) => boolean;
     ref?: Ref<HTMLInputElement>;
     slotProps?: {
@@ -136,16 +137,16 @@ export type AutocompleteSectionProps<T extends object = object> = SectionProps<T
 // packages/components/dist/components/Autocomplete/Autocomplete.d.ts:12:5 - (ae-forgotten-export) The symbol "Section" needs to be exported by the entry point index.d.ts
 // packages/components/dist/components/Autocomplete/Autocomplete.d.ts:13:5 - (ae-forgotten-export) The symbol "ListItemTextProps" needs to be exported by the entry point index.d.ts
 // packages/components/dist/components/Autocomplete/Autocomplete.d.ts:14:5 - (ae-forgotten-export) The symbol "ListItemAddonProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/Autocomplete/types.d.ts:59:9 - (ae-forgotten-export) The symbol "FormFieldProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/Autocomplete/types.d.ts:60:9 - (ae-forgotten-export) The symbol "PopoverProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/Autocomplete/types.d.ts:61:9 - (ae-forgotten-export) The symbol "FormFieldLabelProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/Autocomplete/types.d.ts:62:9 - (ae-forgotten-export) The symbol "FormFieldInputProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/Autocomplete/types.d.ts:63:9 - (ae-forgotten-export) The symbol "IconButtonProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/Autocomplete/types.d.ts:64:9 - (ae-forgotten-export) The symbol "FormFieldCaptionProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/Autocomplete/types.d.ts:65:9 - (ae-forgotten-export) The symbol "FormFieldControlGroupProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/Autocomplete/types.d.ts:66:9 - (ae-forgotten-export) The symbol "FormFieldErrorProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/Autocomplete/types.d.ts:67:9 - (ae-forgotten-export) The symbol "DropdownFooterProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/Autocomplete/types.d.ts:68:9 - (ae-forgotten-export) The symbol "ListInnerProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/Autocomplete/types.d.ts:61:9 - (ae-forgotten-export) The symbol "FormFieldProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/Autocomplete/types.d.ts:62:9 - (ae-forgotten-export) The symbol "PopoverProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/Autocomplete/types.d.ts:63:9 - (ae-forgotten-export) The symbol "FormFieldLabelProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/Autocomplete/types.d.ts:64:9 - (ae-forgotten-export) The symbol "FormFieldInputProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/Autocomplete/types.d.ts:65:9 - (ae-forgotten-export) The symbol "IconButtonProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/Autocomplete/types.d.ts:66:9 - (ae-forgotten-export) The symbol "FormFieldCaptionProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/Autocomplete/types.d.ts:67:9 - (ae-forgotten-export) The symbol "FormFieldControlGroupProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/Autocomplete/types.d.ts:68:9 - (ae-forgotten-export) The symbol "FormFieldErrorProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/Autocomplete/types.d.ts:69:9 - (ae-forgotten-export) The symbol "DropdownFooterProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/Autocomplete/types.d.ts:70:9 - (ae-forgotten-export) The symbol "ListInnerProps" needs to be exported by the entry point index.d.ts
 
 // (No @packageDocumentation comment for this package)
 

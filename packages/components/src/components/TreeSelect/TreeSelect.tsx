@@ -50,6 +50,8 @@ import {
   type FormFieldProps,
   type FormFieldSelectProps,
 } from '../FormField';
+import { HighlightQueryContext } from '../Highlight/HighlightQueryContext';
+import type { HighlightContextValue } from '../Highlight/HighlightQueryContext';
 import type { PopoverInnerProps, PopoverProps } from '../Popover';
 import { PopoverInner } from '../Popover/PopoverInner';
 import { SearchInput, type SearchInputProps } from '../SearchInput';
@@ -90,6 +92,7 @@ export function TreeSelectInner<
     isClearable,
     clearPredicate,
     isSearchable,
+    disableHighlight,
     startAddon,
     endAddon,
     dropdownFooter,
@@ -141,14 +144,23 @@ export function TreeSelectInner<
 
   const isFiltering = isSearchable && inputValue.trim().length > 0;
 
-  const { visibleKeys, autoExpandedKeys } = useMemo(
+  const { visibleKeys, matchedKeys, autoExpandedKeys } = useMemo(
     () =>
       isFiltering
         ? getFilteredKeys(collection, (textValue) =>
             filter(textValue, inputValue)
           )
-        : { visibleKeys: null, autoExpandedKeys: null },
+        : { visibleKeys: null, matchedKeys: null, autoExpandedKeys: null },
     [collection, inputValue, isFiltering, filter]
+  );
+
+  const highlightContext = useMemo<HighlightContextValue>(
+    () => ({
+      query: isFiltering ? inputValue : undefined,
+      autoHighlightDisabled: Boolean(disableHighlight),
+      matchedKeys,
+    }),
+    [isFiltering, inputValue, disableHighlight, matchedKeys]
   );
 
   const filteredCollection = useMemo(
@@ -449,11 +461,13 @@ export function TreeSelectInner<
                 <Divider disablePaddings />
               </>
             )}
-            <TreeInner
-              props={innerTreeProps}
-              treeRef={treeRef}
-              state={filteredTreeState}
-            />
+            <HighlightQueryContext.Provider value={highlightContext}>
+              <TreeInner
+                props={innerTreeProps}
+                treeRef={treeRef}
+                state={filteredTreeState}
+              />
+            </HighlightQueryContext.Provider>
             <DropdownFooter {...slotProps?.dropdownFooter}>
               {dropdownFooter}
             </DropdownFooter>

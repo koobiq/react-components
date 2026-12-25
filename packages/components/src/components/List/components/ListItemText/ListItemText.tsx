@@ -4,6 +4,7 @@ import { forwardRef, useContext, useLayoutEffect, useState } from 'react';
 
 import { clsx, isNotNil, useObjectRef } from '@koobiq/react-core';
 
+import { HighlightedChildren } from '../../../Highlight/highlightChildren';
 import { Tooltip } from '../../../Tooltip';
 import { Typography } from '../../../Typography';
 
@@ -52,7 +53,7 @@ export const ListItemText = forwardRef<ListItemTextRef, ListItemTextProps>(
         ref={rootRef}
       >
         <Typography as="span" align="start" ellipsis {...slotProps?.text}>
-          {children}
+          <HighlightedChildren>{children}</HighlightedChildren>
         </Typography>
         {isNotNil(caption) && (
           <Typography
