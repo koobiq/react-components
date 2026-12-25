@@ -158,6 +158,12 @@ describe('Tooltip', () => {
 
   const getRoot = () => screen.getByTestId('root');
 
+  const getLastOverlayPositionOptions = () => {
+    const calls = useOverlayPositionSpy.mock.calls;
+
+    return calls[calls.length - 1]?.[0];
+  };
+
   const user = userEvent.setup({ delay: 0 });
 
   it('should forward a ref', () => {
@@ -375,13 +381,47 @@ describe('Tooltip', () => {
     });
   });
 
+  describe('offset', () => {
+    it('should default offset to 4 when the arrow is hidden', () => {
+      render(<Tooltip {...baseProps} isOpen />);
+
+      expect(getLastOverlayPositionOptions().offset).toBe(4);
+    });
+
+    it('should preserve offset={0} when the arrow is hidden', () => {
+      render(<Tooltip {...baseProps} isOpen offset={0} />);
+
+      expect(getLastOverlayPositionOptions().offset).toBe(0);
+    });
+
+    it('should pass custom offset values when the arrow is hidden', () => {
+      const { rerender } = render(<Tooltip {...baseProps} isOpen offset={8} />);
+
+      expect(getLastOverlayPositionOptions().offset).toBe(8);
+
+      rerender(<Tooltip {...baseProps} isOpen offset={-4} />);
+
+      expect(getLastOverlayPositionOptions().offset).toBe(-4);
+    });
+
+    it('should forward offset as-is when the arrow is shown', () => {
+      const { rerender } = render(
+        <Tooltip {...baseProps} isOpen hideArrow={false} />
+      );
+
+      expect(getLastOverlayPositionOptions().offset).toBeUndefined();
+
+      rerender(<Tooltip {...baseProps} isOpen hideArrow={false} offset={0} />);
+
+      expect(getLastOverlayPositionOptions().offset).toBe(0);
+
+      rerender(<Tooltip {...baseProps} isOpen hideArrow={false} offset={12} />);
+
+      expect(getLastOverlayPositionOptions().offset).toBe(12);
+    });
+  });
+
   describe('small trigger arrow alignment', () => {
-    const getLastOverlayPositionOptions = () => {
-      const calls = useOverlayPositionSpy.mock.calls;
-
-      return calls[calls.length - 1]?.[0];
-    };
-
     const getLastArrowStyleOptions = () => {
       const calls = useOverlayArrowStyleSpy.mock.calls;
 
