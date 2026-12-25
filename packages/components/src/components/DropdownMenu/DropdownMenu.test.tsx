@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Button } from '../Button';
 import { Divider } from '../Divider';
 import { Highlight } from '../Highlight';
+import { List } from '../List';
 import { SearchInput } from '../SearchInput';
 
 import {
@@ -988,6 +989,123 @@ describe('DropdownMenu', () => {
         ).toBeNull();
 
         expect(getMarkTexts(getItems()[0]!)).toEqual(['Pas']);
+      });
+
+      it('should keep manual Highlight working from context when disableHighlight is true', async () => {
+        render(
+          <DropdownMenu defaultOpen>
+            <Button data-testid="control">Actions</Button>
+            <DropdownMenu.Popover>
+              <DropdownMenu.Autocomplete disableHighlight>
+                <SearchInput />
+                <DropdownMenu.Content>
+                  <DropdownMenu.Item id="paste" textValue="Paste">
+                    <DropdownMenu.ItemText>
+                      <Highlight variant="bold" text="Paste" />
+                    </DropdownMenu.ItemText>
+                  </DropdownMenu.Item>
+                  <DropdownMenu.Item id="paste-plain">
+                    Paste plain
+                  </DropdownMenu.Item>
+                </DropdownMenu.Content>
+              </DropdownMenu.Autocomplete>
+            </DropdownMenu.Popover>
+          </DropdownMenu>
+        );
+
+        await screen.findByRole('menu');
+        await userEvent.type(getSearch(), 'pas');
+
+        await waitFor(() => expect(getItems()).toHaveLength(2));
+        expect(getMarkTexts(getItems()[0]!)).toEqual(['Pas']);
+        expect(getMarkTexts(getItems()[1]!)).toEqual([]);
+      });
+
+      it('should highlight matches in an independently searchable submenu wrapped in DropdownMenu.Autocomplete', async () => {
+        render(
+          <DropdownMenu defaultOpen>
+            <Button data-testid="control">Actions</Button>
+            <DropdownMenu.Popover>
+              <DropdownMenu.Autocomplete>
+                <SearchInput aria-label="Search menu" />
+                <DropdownMenu.Content>
+                  <DropdownMenu.SubmenuTrigger>
+                    <DropdownMenu.Item id="share">Share</DropdownMenu.Item>
+                    <DropdownMenu.Autocomplete>
+                      <DropdownMenu.Popover>
+                        <SearchInput aria-label="Search submenu" />
+                        <DropdownMenu.Content>
+                          <DropdownMenu.Item id="email">
+                            Email
+                          </DropdownMenu.Item>
+                          <DropdownMenu.Item id="slack">
+                            Slack
+                          </DropdownMenu.Item>
+                        </DropdownMenu.Content>
+                      </DropdownMenu.Popover>
+                    </DropdownMenu.Autocomplete>
+                  </DropdownMenu.SubmenuTrigger>
+                </DropdownMenu.Content>
+              </DropdownMenu.Autocomplete>
+            </DropdownMenu.Popover>
+          </DropdownMenu>
+        );
+
+        const shareItem = await screen.findByRole('menuitem', {
+          name: 'Share',
+        });
+
+        await userEvent.hover(shareItem);
+
+        const submenuSearch = await screen.findByRole('searchbox', {
+          name: 'Search submenu',
+        });
+
+        await userEvent.type(submenuSearch, 'ema');
+
+        const emailItem = await screen.findByRole('menuitem', {
+          name: 'Email',
+        });
+
+        expect(getMarkTexts(emailItem)).toEqual(['Ema']);
+
+        expect(
+          screen.queryByRole('menuitem', { name: 'Slack' })
+        ).not.toBeInTheDocument();
+      });
+
+      it('should not highlight an unrelated List inside DropdownMenu.Footer', async () => {
+        render(
+          <DropdownMenu defaultOpen>
+            <Button data-testid="control">Actions</Button>
+            <DropdownMenu.Popover>
+              <DropdownMenu.Autocomplete>
+                <SearchInput />
+                <DropdownMenu.Content>
+                  <DropdownMenu.Item id="copy">Copy</DropdownMenu.Item>
+                  <DropdownMenu.Item id="paste">Paste</DropdownMenu.Item>
+                </DropdownMenu.Content>
+                <DropdownMenu.Footer>
+                  <List aria-label="History">
+                    <List.Item key="history">Paste history</List.Item>
+                  </List>
+                </DropdownMenu.Footer>
+              </DropdownMenu.Autocomplete>
+            </DropdownMenu.Popover>
+          </DropdownMenu>
+        );
+
+        await screen.findByRole('menu');
+        await userEvent.type(getSearch(), 'pas');
+
+        await waitFor(() => expect(getItems()).toHaveLength(1));
+        expect(getMarkTexts(getItems()[0]!)).toEqual(['Pas']);
+
+        const footerOption = screen.getByRole('option', {
+          name: 'Paste history',
+        });
+
+        expect(getMarkTexts(footerOption)).toEqual([]);
       });
     });
   });

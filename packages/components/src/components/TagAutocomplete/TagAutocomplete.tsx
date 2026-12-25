@@ -1,6 +1,6 @@
 'use client';
 
-import { forwardRef, useRef } from 'react';
+import { forwardRef, useMemo, useRef } from 'react';
 import type { Ref } from 'react';
 
 import { clsx, mergeProps, useElementSize } from '@koobiq/react-core';
@@ -12,6 +12,7 @@ import {
 import { utilClasses } from '../../styles/utility';
 import { useForm } from '../Form';
 import { HighlightQueryContext } from '../Highlight/HighlightQueryContext';
+import type { HighlightContextValue } from '../Highlight/HighlightQueryContext';
 import { ListInner } from '../List';
 import { PopoverInner } from '../Popover/PopoverInner';
 import { TagInputInner } from '../TagInput';
@@ -138,9 +139,13 @@ function TagAutocompleteRender<T extends object>(
     listSlot
   );
 
-  const highlightQuery = disableHighlight
-    ? undefined
-    : autocompleteState.inputValue;
+  const highlightContext = useMemo<HighlightContextValue>(
+    () => ({
+      query: autocompleteState.inputValue,
+      autoHighlightDisabled: Boolean(disableHighlight),
+    }),
+    [autocompleteState.inputValue, disableHighlight]
+  );
 
   return (
     <>
@@ -155,7 +160,7 @@ function TagAutocompleteRender<T extends object>(
         }}
       />
       <PopoverInner {...popoverProps}>
-        <HighlightQueryContext.Provider value={highlightQuery}>
+        <HighlightQueryContext.Provider value={highlightContext}>
           <ListInner<T> {...listProps} />
         </HighlightQueryContext.Provider>
       </PopoverInner>

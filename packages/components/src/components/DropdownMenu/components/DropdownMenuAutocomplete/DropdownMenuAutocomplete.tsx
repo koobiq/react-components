@@ -1,6 +1,6 @@
 'use client';
 
-import { useContext } from 'react';
+import { useContext, useMemo } from 'react';
 import type { ReactNode } from 'react';
 
 import { useFilter, useLocalizedStringFormatter } from '@koobiq/react-core';
@@ -10,9 +10,10 @@ import {
   Provider,
 } from '@koobiq/react-primitives';
 
-import { HighlightQueryContext } from '../../../Highlight/HighlightQueryContext';
+import type { HighlightContextValue } from '../../../Highlight/HighlightQueryContext';
 import type { SearchInputProps } from '../../../SearchInput';
 import { SearchInputContext } from '../../../SearchInput/SearchInputContext';
+import { DropdownMenuHighlightContext } from '../../DropdownMenuHighlightContext';
 import intlMessages from '../../intl';
 
 import s from './DropdownMenuAutocomplete.module.css';
@@ -26,12 +27,20 @@ function HighlightQueryBridge({
   children?: ReactNode;
 }) {
   const autocomplete = useContext(AutocompleteStateContext);
-  const query = disableHighlight ? undefined : autocomplete?.inputValue;
+  const query = autocomplete?.inputValue;
+
+  const value = useMemo<HighlightContextValue>(
+    () => ({
+      query,
+      autoHighlightDisabled: Boolean(disableHighlight),
+    }),
+    [query, disableHighlight]
+  );
 
   return (
-    <HighlightQueryContext.Provider value={query}>
+    <DropdownMenuHighlightContext.Provider value={value}>
       {children}
-    </HighlightQueryContext.Provider>
+    </DropdownMenuHighlightContext.Provider>
   );
 }
 

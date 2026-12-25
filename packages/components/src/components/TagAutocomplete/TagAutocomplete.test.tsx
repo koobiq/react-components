@@ -1068,5 +1068,27 @@ describe('TagAutocomplete', () => {
 
       expect(getMarkTexts(option)).toEqual(['Type']);
     });
+
+    it('keeps manual Highlight working from context when disableHighlight is true', async () => {
+      const user = userEvent.setup();
+
+      render(
+        <Harness
+          defaultFilter={containsFilter}
+          disableHighlight
+          renderListItem={(item) => (
+            <TagAutocomplete.ListItem key={item.id} textValue={item.name}>
+              <Highlight variant="bold" text={item.name} />
+            </TagAutocomplete.ListItem>
+          )}
+        />
+      );
+
+      await user.click(getInput());
+      await user.type(getInput(), 'type');
+
+      const option = await screen.findByRole('option', { name: 'TypeScript' });
+      expect(getMarkTexts(option)).toEqual(['Type']);
+    });
   });
 });

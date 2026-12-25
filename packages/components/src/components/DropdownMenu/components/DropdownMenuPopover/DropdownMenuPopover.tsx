@@ -11,7 +11,10 @@ import {
   OverlayTriggerStateContext,
 } from '@koobiq/react-primitives';
 
-import { HighlightQueryContext } from '../../../Highlight/HighlightQueryContext';
+import {
+  EMPTY_HIGHLIGHT_CONTEXT,
+  HighlightQueryContext,
+} from '../../../Highlight/HighlightQueryContext';
 import { MenuPopoverContext } from '../../../Menu/MenuPopoverContext';
 import type {
   PopoverProps,
@@ -110,10 +113,11 @@ export function DropdownMenuPopover(props: DropdownMenuPopoverProps) {
     '--dropdown-menu-popover-max-block-size': `${popoverProps.maxBlockSize ?? maxBlockSize}px`,
   };
 
-  // Items inside a submenu are not searched by the parent menu's Autocomplete,
-  // so clear any inherited highlight query for the submenu subtree.
+  // Clear only the parent menu's active highlight context at the submenu
+  // boundary; `DropdownMenuHighlightContext` stays intact so an independently
+  // searchable submenu wrapped in `DropdownMenu.Autocomplete` still highlights.
   const content = isSubmenu ? (
-    <HighlightQueryContext.Provider value={undefined}>
+    <HighlightQueryContext.Provider value={EMPTY_HIGHLIGHT_CONTEXT}>
       {children}
     </HighlightQueryContext.Provider>
   ) : (

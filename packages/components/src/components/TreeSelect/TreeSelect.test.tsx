@@ -1315,5 +1315,78 @@ describe('TreeSelect', () => {
 
       expect(getMarkTexts(item)).toEqual(['READ']);
     });
+
+    it('should keep manual Highlight working from context when disableHighlight is true', async () => {
+      render(
+        <Provider>
+          <TreeSelect label="Files" isSearchable defaultOpen disableHighlight>
+            <Tree.Item id={1} textValue="README.md" data-testid="tree-manual">
+              <Tree.ItemContent>
+                <Tree.ItemContentText>
+                  <Highlight variant="bold" text="README.md" />
+                </Tree.ItemContentText>
+              </Tree.ItemContent>
+            </Tree.Item>
+            <Tree.Item id={2} textValue="README.txt" data-testid="tree-plain">
+              <Tree.ItemContent>README.txt</Tree.ItemContent>
+            </Tree.Item>
+          </TreeSelect>
+        </Provider>
+      );
+
+      await userEvent.type(
+        screen.getByRole('searchbox', { name: 'Search' }),
+        'read'
+      );
+
+      expect(getMarkTexts(screen.getByTestId('tree-manual'))).toEqual(['READ']);
+      expect(getMarkTexts(screen.getByTestId('tree-plain'))).toEqual([]);
+    });
+
+    it('should not highlight an ancestor kept only for context when custom filter rejects it', async () => {
+      const prefixFilter = (textValue: string, inputValue: string) =>
+        textValue.toLowerCase().startsWith(inputValue.toLowerCase());
+
+      render(
+        <Provider>
+          <TreeSelect
+            label="Reports"
+            isSearchable
+            defaultOpen
+            defaultFilter={prefixFilter}
+          >
+            <Tree.Item
+              id={1}
+              textValue="Old Reports"
+              data-testid="ancestor-item"
+            >
+              <Tree.ItemContent>
+                <Tree.ItemContentText>Old Reports</Tree.ItemContentText>
+              </Tree.ItemContent>
+              <Tree.Item
+                id={2}
+                textValue="Reports 2026"
+                data-testid="child-item"
+              >
+                <Tree.ItemContent>
+                  <Tree.ItemContentText>Reports 2026</Tree.ItemContentText>
+                </Tree.ItemContent>
+              </Tree.Item>
+            </Tree.Item>
+          </TreeSelect>
+        </Provider>
+      );
+
+      await userEvent.type(
+        screen.getByRole('searchbox', { name: 'Search' }),
+        'reports'
+      );
+
+      expect(getMarkTexts(screen.getByTestId('ancestor-item'))).toEqual([]);
+
+      expect(getMarkTexts(screen.getByTestId('child-item'))).toEqual([
+        'Reports',
+      ]);
+    });
   });
 });

@@ -1,7 +1,7 @@
 'use client';
 
 import type { ComponentPropsWithRef, CSSProperties, ReactNode } from 'react';
-import { useRef } from 'react';
+import { useMemo, useRef } from 'react';
 
 import {
   clsx,
@@ -33,6 +33,7 @@ import {
   type DropdownFooterProps,
 } from '../../../DropdownFooter';
 import { HighlightQueryContext } from '../../../Highlight/HighlightQueryContext';
+import type { HighlightContextValue } from '../../../Highlight/HighlightQueryContext';
 import { ListEmptyState, ListLoadingState } from '../../../List/components';
 import { SearchInput, type SearchInputProps } from '../../../SearchInput';
 import intlMessages from '../../intl';
@@ -205,8 +206,13 @@ export function SelectList<
 
   const loadingText = loadingTextProp ?? t.format('loading');
 
-  const highlightQuery =
-    isSearchVisible && !disableHighlight ? filterText : undefined;
+  const highlightContext = useMemo<HighlightContextValue>(
+    () => ({
+      query: isSearchVisible ? filterText : undefined,
+      autoHighlightDisabled: Boolean(disableHighlight),
+    }),
+    [isSearchVisible, filterText, disableHighlight]
+  );
 
   const { collection } = state;
 
@@ -220,7 +226,7 @@ export function SelectList<
       )}
       <ul {...listProps}>
         <SelectContext.Provider value={state}>
-          <HighlightQueryContext.Provider value={highlightQuery}>
+          <HighlightQueryContext.Provider value={highlightContext}>
             <CollectionRoot collection={collection} />
           </HighlightQueryContext.Provider>
         </SelectContext.Provider>

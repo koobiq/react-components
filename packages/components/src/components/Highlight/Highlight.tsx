@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import type { ComponentPropsWithRef, ElementType } from 'react';
 
-import { clsx, polymorphicForwardRef } from '@koobiq/react-core';
+import { clsx, polymorphicForwardRef, useCollator } from '@koobiq/react-core';
 
 import s from './Highlight.module.css';
 import { useHighlightQuery } from './HighlightQueryContext';
@@ -23,15 +23,14 @@ export const Highlight = polymorphicForwardRef<'span', HighlightBaseProps>(
     } = props;
 
     const contextQuery = useHighlightQuery();
+    const query = 'query' in props ? queryProp : contextQuery;
 
-    const query =
-      'query' in props
-        ? queryProp
-        : contextQuery?.trim()
-          ? contextQuery
-          : undefined;
+    const collator = useCollator({ usage: 'search', sensitivity: 'base' });
 
-    const parts = useMemo(() => splitByQuery(text, query), [text, query]);
+    const parts = useMemo(
+      () => splitByQuery(text, query, collator),
+      [text, query, collator]
+    );
 
     return (
       <Tag

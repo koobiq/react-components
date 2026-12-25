@@ -1,4 +1,4 @@
-import { createRef } from 'react';
+import { createRef, useState } from 'react';
 
 import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { Form } from '../../Form';
 import { Highlight } from '../../Highlight';
 import { Modal } from '../../Modal';
+import { Provider } from '../../Provider';
 import type { SelectNextProps as SelectProps } from '../index';
 import { SelectNext as Select } from '../index';
 
@@ -1436,6 +1437,139 @@ describe('Select', () => {
 
       expect(getMarkTexts(options[0]!)).toEqual(['Att']);
       expect(getMarkTexts(options[1]!)).toEqual([]);
+    });
+
+    it('should keep manual Highlight working from context when disableHighlight is true', async () => {
+      render(
+        <Select {...baseProps} defaultOpen isSearchable disableHighlight>
+          <Select.Item id="1" textValue="Complex Attack">
+            <Select.ItemText>
+              <Highlight variant="bold" text="Complex Attack" />
+            </Select.ItemText>
+          </Select.Item>
+          <Select.Item id="2">Network Attack</Select.Item>
+        </Select>
+      );
+
+      await userEvent.type(getSearchInput(), 'att');
+
+      const options = getOptions();
+      expect(options).toHaveLength(2);
+      expect(options[0]!.querySelector('[data-variant="bold"]')).not.toBeNull();
+      expect(getMarkTexts(options[0]!)).toEqual(['Att']);
+      expect(getMarkTexts(options[1]!)).toEqual([]);
+    });
+
+    it('should preserve local state of an unkeyed custom child when search starts and clears', async () => {
+      function StatefulBadge() {
+        const [count, setCount] = useState(0);
+
+        return (
+          <button
+            type="button"
+            data-testid="stateful-badge"
+            onClick={(e) => {
+              e.stopPropagation();
+              setCount((c) => c + 1);
+            }}
+          >
+            {count}
+          </button>
+        );
+      }
+
+      render(
+        <Select {...baseProps} defaultOpen isSearchable>
+          <Select.Item id="1" textValue="Item 42">
+            Item {42}
+            <StatefulBadge />
+          </Select.Item>
+        </Select>
+      );
+
+      const badge = screen.getByTestId('stateful-badge');
+      await userEvent.click(badge);
+      expect(badge).toHaveTextContent('1');
+
+      const input = getSearchInput();
+      await userEvent.type(input, 'item');
+
+      expect(getMarkTexts(getOptions()[0]!)).toEqual(['Item']);
+      expect(screen.getByTestId('stateful-badge')).toBe(badge);
+      expect(screen.getByTestId('stateful-badge')).toHaveTextContent('1');
+
+      await userEvent.clear(input);
+
+      expect(getMarkTexts(getOptions()[0]!)).toEqual([]);
+      expect(screen.getByTestId('stateful-badge')).toBe(badge);
+      expect(screen.getByTestId('stateful-badge')).toHaveTextContent('1');
+    });
+
+    it('should match text spanning a Fragment boundary inside Select.ItemText', async () => {
+      render(
+        <Select {...baseProps} defaultOpen isSearchable>
+          <Select.Item id="1" textValue="Network">
+            <Select.ItemText>
+              {'Net'}
+              <>{'work'}</>
+            </Select.ItemText>
+          </Select.Item>
+        </Select>
+      );
+
+      await userEvent.type(getSearchInput(), 'network');
+
+      expect(getMarkTexts(getOptions()[0]!)).toEqual(['Network']);
+    });
+
+    it('should use active Provider locale collation (Turkish Işık / ı)', async () => {
+      render(
+        <Provider locale="tr-TR">
+          <Select {...baseProps} defaultOpen isSearchable>
+            <Select.Item id="1">Işık</Select.Item>
+            <Select.Item id="2">İstanbul</Select.Item>
+          </Select>
+        </Provider>
+      );
+
+      await userEvent.type(getSearchInput(), 'ı');
+
+      const options = getOptions();
+      expect(options).toHaveLength(1);
+      expect(options[0]).toHaveTextContent('Işık');
+      expect(getMarkTexts(options[0]!)).toEqual(['I', 'ı']);
+    });
+
+    it('should preserve non-normalized original string slices when highlighting', async () => {
+      const decomposed = 'Cafe\u0301.txt';
+
+      render(
+        <Select {...baseProps} defaultOpen isSearchable>
+          <Select.Item id="1">{decomposed}</Select.Item>
+        </Select>
+      );
+
+      await userEvent.type(getSearchInput(), 'txt');
+
+      const option = getOptions()[0]!;
+      expect(option.textContent).toBe(decomposed);
+      expect(getMarkTexts(option)).toEqual(['txt']);
+    });
+
+    it('should highlight a whitespace-only query when filtering matches it', async () => {
+      render(
+        <Select {...baseProps} defaultOpen isSearchable>
+          <Select.Item id="1">Alpha Beta</Select.Item>
+          <Select.Item id="2">Gamma</Select.Item>
+        </Select>
+      );
+
+      await userEvent.type(getSearchInput(), ' ');
+
+      const options = getOptions();
+      expect(options).toHaveLength(1);
+      expect(options[0]).toHaveTextContent('Alpha Beta');
+      expect(getMarkTexts(options[0]!)).toEqual([' ']);
     });
   });
 });

@@ -690,6 +690,50 @@ describe('Autocomplete', () => {
 
       expect(getMarkTexts(option)).toEqual(['SS']);
     });
+
+    it('should highlight when an edit opens the closed menu into a selected label', async () => {
+      render(
+        <Autocomplete
+          {...baseProps}
+          label="Protocol"
+          defaultSelectedKey="ssh"
+          defaultInputValue="SS"
+        >
+          <Autocomplete.Item key="tls">TLS</Autocomplete.Item>
+          <Autocomplete.Item key="ssh">SSH</Autocomplete.Item>
+        </Autocomplete>
+      );
+
+      const input = getInput();
+
+      await userEvent.type(input, 'H');
+
+      const option = screen.getByRole('option', { name: 'SSH' });
+      expect(getMarkTexts(option)).toEqual(['SSH']);
+    });
+
+    it('should keep manual Highlight working from context when disableHighlight is true', async () => {
+      render(
+        <Autocomplete {...baseProps} label="Protocol" disableHighlight>
+          <Autocomplete.Item key="ssh" textValue="SSH">
+            <Autocomplete.ItemText>
+              <Highlight variant="bold" text="SSH" />
+            </Autocomplete.ItemText>
+          </Autocomplete.Item>
+          <Autocomplete.Item key="ssl">SSL</Autocomplete.Item>
+        </Autocomplete>
+      );
+
+      await userEvent.type(getInput(), 'ss');
+
+      expect(getMarkTexts(screen.getByRole('option', { name: 'SSH' }))).toEqual(
+        ['SS']
+      );
+
+      expect(getMarkTexts(screen.getByRole('option', { name: 'SSL' }))).toEqual(
+        []
+      );
+    });
   });
 
   describe('form', () => {

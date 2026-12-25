@@ -4,52 +4,178 @@ export type HighlightPart = {
   isMatch: boolean;
 };
 
-const REGEXP_SPECIAL_CHAR = /[.*+?^${}()|[\]\\]/;
+/** A half-open UTF-16 code unit range `[start, end)` in the original string. */
+export type HighlightRange = readonly [start: number, end: number];
+
 const COMBINING_MARK = /\p{M}/u;
 
-/**
- * Builds a pattern that matches `query` against `text` regardless of diacritics
- * (e.g. query "e" matches "é"), so matching stays consistent with the
- * diacritic-insensitive `contains`/`startsWith` matchers `useFilter` provides
- * for filtering the same data.
- */
-const buildMatchPattern = (query: string): string =>
-  Array.from(query.normalize('NFD'))
-    .filter((char) => !COMBINING_MARK.test(char))
-    .map(
-      (char) => `${REGEXP_SPECIAL_CHAR.test(char) ? `\\${char}` : char}\\p{M}*`
-    )
-    .join('');
+let defaultCollator: Intl.Collator | undefined;
+
+const getDefaultCollator = () => {
+  if (!defaultCollator) {
+    defaultCollator = new Intl.Collator(undefined, {
+      usage: 'search',
+      sensitivity: 'base',
+    });
+  }
+
+  return defaultCollator;
+};
+
+const isClusterContinuation = (codePoint: number): boolean =>
+  COMBINING_MARK.test(String.fromCodePoint(codePoint)) ||
+  (codePoint >= 0x1160 && codePoint <= 0x11ff);
+
+const isLowSurrogate = (codeUnit: number): boolean =>
+  codeUnit >= 0xdc00 && codeUnit <= 0xdfff;
 
 /**
- * Splits `text` into alternating plain and matched chunks.
- * Matching is case- and diacritic-insensitive and covers every occurrence of `query`.
+ * Normalizes `text` to NFC cluster-by-cluster while tracking how each normalized
+ * UTF-16 boundary maps back to the original string, so matched ranges can be
+ * sliced from `text` without altering the original Unicode representation.
+ */
+const buildNormalizedIndex = (text: string) => {
+  let normalized = '';
+  const normStartToOrig: number[] = [];
+  const normEndToOrig: number[] = [0];
+
+  let i = 0;
+
+  while (i < text.length) {
+    const origStart = i;
+    const firstCp = text.codePointAt(i)!;
+
+    i += firstCp > 0xffff ? 2 : 1;
+
+    while (i < text.length) {
+      const nextCp = text.codePointAt(i)!;
+
+      if (!isClusterContinuation(nextCp)) break;
+
+      i += nextCp > 0xffff ? 2 : 1;
+    }
+
+    const origEnd = i;
+    const origSlice = text.slice(origStart, origEnd);
+    const normSlice = origSlice.normalize('NFC');
+    const normStart = normalized.length;
+
+    normalized += normSlice;
+
+    if (origSlice === normSlice) {
+      for (let k = 0; k < normSlice.length; k += 1) {
+        normStartToOrig[normStart + k] = origStart + k;
+        normEndToOrig[normStart + k + 1] = origStart + k + 1;
+      }
+    } else {
+      for (let k = 0; k < normSlice.length; k += 1) {
+        normStartToOrig[normStart + k] = origStart;
+        normEndToOrig[normStart + k + 1] = origEnd;
+      }
+    }
+  }
+
+  return { normalized, normStartToOrig, normEndToOrig };
+};
+
+/**
+ * Finds all non-overlapping match ranges of `query` in `text` using the same
+ * NFC normalization and `Intl.Collator` semantics as React Aria's `useFilter`,
+ * returning UTF-16 `[start, end)` ranges against the original `text`.
+ */
+export const findMatchRanges = (
+  text?: string,
+  query?: string,
+  collator?: Intl.Collator
+): HighlightRange[] => {
+  if (!text || !query) return [];
+
+  const activeCollator = collator ?? getDefaultCollator();
+  const normalizedQuery = query.normalize('NFC');
+
+  if (!normalizedQuery || activeCollator.compare(normalizedQuery, '') === 0) {
+    return [];
+  }
+
+  const { normalized, normStartToOrig, normEndToOrig } =
+    buildNormalizedIndex(text);
+
+  const sliceLen = normalizedQuery.length;
+  const ranges: HighlightRange[] = [];
+
+  let scan = 0;
+
+  while (scan + sliceLen <= normalized.length) {
+    if (isLowSurrogate(normalized.charCodeAt(scan))) {
+      scan += 1;
+      continue;
+    }
+
+    if (
+      activeCollator.compare(
+        normalizedQuery,
+        normalized.slice(scan, scan + sliceLen)
+      ) === 0
+    ) {
+      let normEnd = scan + sliceLen;
+
+      // Keep trailing combining marks attached to the matched base character.
+      while (normEnd < normalized.length) {
+        const nextCp = normalized.codePointAt(normEnd)!;
+
+        if (!COMBINING_MARK.test(String.fromCodePoint(nextCp))) break;
+
+        normEnd += nextCp > 0xffff ? 2 : 1;
+      }
+
+      const origStart = normStartToOrig[scan]!;
+      const origEnd = normEndToOrig[normEnd]!;
+
+      if (origEnd > origStart) {
+        ranges.push([origStart, origEnd]);
+      }
+
+      scan = normEnd;
+    } else {
+      scan += 1;
+    }
+  }
+
+  return ranges;
+};
+
+/**
+ * Splits `text` into alternating plain and matched chunks while preserving the
+ * original slices of `text` (never normalizing unmatched or matched text).
  */
 export const splitByQuery = (
   text?: string,
-  query?: string
+  query?: string,
+  collator?: Intl.Collator
 ): HighlightPart[] => {
   if (!text) return [];
 
   if (!query) return [{ text, isMatch: false }];
 
-  const pattern = buildMatchPattern(query);
+  const ranges = findMatchRanges(text, query, collator);
 
-  if (!pattern) return [{ text, isMatch: false }];
+  if (ranges.length === 0) return [{ text, isMatch: false }];
 
-  // The capture group makes `split` interleave plain and matched chunks,
-  // so odd indices are the matches; `text` is NFD-normalized first so the
-  // pattern's `\p{M}*` can absorb a matched letter's combining diacritics,
-  // then each chunk is normalized back to NFC so the rendered text is
-  // codepoint-identical to the original (composed) `text` prop.
-  return text
-    .normalize('NFD')
-    .split(new RegExp(`(${pattern})`, 'giu'))
-    .reduce<HighlightPart[]>((parts, chunk, index) => {
-      if (chunk !== '') {
-        parts.push({ text: chunk.normalize('NFC'), isMatch: index % 2 === 1 });
-      }
+  const parts: HighlightPart[] = [];
+  let cursor = 0;
 
-      return parts;
-    }, []);
+  for (const [start, end] of ranges) {
+    if (start > cursor) {
+      parts.push({ text: text.slice(cursor, start), isMatch: false });
+    }
+
+    parts.push({ text: text.slice(start, end), isMatch: true });
+    cursor = end;
+  }
+
+  if (cursor < text.length) {
+    parts.push({ text: text.slice(cursor), isMatch: false });
+  }
+
+  return parts;
 };
