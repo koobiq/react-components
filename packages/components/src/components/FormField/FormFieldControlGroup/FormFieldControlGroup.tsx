@@ -44,7 +44,7 @@ export const FormFieldControlGroup = forwardRef<
   } = useForm();
 
   const isPlaceholderHidden =
-    Boolean(isDisabled || formIsDisabled || isReadOnly || formIsReadOnly) &&
+    Boolean((isDisabled ?? formIsDisabled) || (isReadOnly ?? formIsReadOnly)) &&
     !(showPlaceholder ?? formShowPlaceholder ?? false);
 
   // Render-function children let the consumer place focusProps explicitly.

@@ -121,4 +121,22 @@ describe('FormFieldControlGroup', () => {
 
     expect(getRoot()).not.toHaveAttribute('data-placeholder-hidden');
   });
+
+  it('should let an explicit disabled or read-only false override the Form state', () => {
+    const { rerender } = render(
+      <Form isDisabled>
+        <FormFieldControlGroup data-testid="root" isDisabled={false} />
+      </Form>
+    );
+
+    expect(getRoot()).not.toHaveAttribute('data-placeholder-hidden');
+
+    rerender(
+      <Form isReadOnly>
+        <FormFieldControlGroup data-testid="root" isReadOnly={false} />
+      </Form>
+    );
+
+    expect(getRoot()).not.toHaveAttribute('data-placeholder-hidden');
+  });
 });
