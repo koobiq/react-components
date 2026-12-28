@@ -8,6 +8,7 @@ import {
 
 import type { SearchInputProps } from '../../../SearchInput';
 import { SearchInputContext } from '../../../SearchInput/SearchInputContext';
+import { DropdownMenuAutocompleteBridge } from '../../DropdownMenuContext';
 import intlMessages from '../../intl';
 
 import s from './DropdownMenuAutocomplete.module.css';
@@ -20,6 +21,8 @@ import type { DropdownMenuAutocompleteProps } from './types';
  * whole `DropdownMenu`.
  */
 export function DropdownMenuAutocomplete(props: DropdownMenuAutocompleteProps) {
+  const { children, ...otherProps } = props;
+
   const { contains } = useFilter({ sensitivity: 'base' });
   const t = useLocalizedStringFormatter(intlMessages);
 
@@ -35,7 +38,11 @@ export function DropdownMenuAutocomplete(props: DropdownMenuAutocompleteProps) {
 
   return (
     <Provider values={[[SearchInputContext, searchInputProps]]}>
-      <AriaAutocomplete filter={contains} {...props} />
+      <AriaAutocomplete filter={contains} {...otherProps}>
+        <DropdownMenuAutocompleteBridge>
+          {children}
+        </DropdownMenuAutocompleteBridge>
+      </AriaAutocomplete>
     </Provider>
   );
 }
