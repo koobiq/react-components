@@ -12,7 +12,6 @@ import { Button } from '../Button';
 import { Provider } from '../Provider';
 
 import { Popover, popoverPropSize } from './index';
-import s from './Popover.module.css';
 import { PopoverInner } from './PopoverInner';
 
 const { useOverlayArrowStyleSpy, usePopoverSpy } = vi.hoisted(() => ({
@@ -448,7 +447,6 @@ describe('Popover', () => {
         arrowBoundaryOffset: 17,
       });
 
-      expect(getRoot().className).toContain(s.smallTrigger);
       expect(getRoot()).not.toHaveAttribute('enablesmalltriggeroffset');
 
       expect(
@@ -628,7 +626,6 @@ describe('Popover', () => {
       });
 
       expect(getLastArrowStyleOptions().arrowBoundaryOffset).toBe(20);
-      expect(getRoot().className).not.toContain(s.smallTrigger);
       expect(observerSpy.getBorderBoxObservedNodes().size).toBe(0);
 
       rerender(
@@ -935,7 +932,6 @@ describe('Popover', () => {
         arrowBoundaryOffset: 20,
       });
 
-      expect(getRoot().className).not.toContain(s.smallTrigger);
       expect(observerSpy.getBorderBoxObservedNodes().size).toBe(0);
 
       observerSpy.restore();

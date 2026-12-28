@@ -172,7 +172,6 @@ export const Tooltip = forwardRef<TooltipRef, TooltipProps>((props, ref) => {
       className: clsx(
         s.base,
         s[variant],
-        isSmallTriggerActive && s.smallTrigger,
         utilClasses.typography['text-compact']
       ),
       ref: domRef,

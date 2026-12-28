@@ -28,22 +28,14 @@
   margin-block-start: 10px;
 }
 
+/* React Aria resolves logical start/end placements to physical left/right in
+   data-placement, so physical properties prevent double-flipping in RTL. */
 .base[data-placement='left'][data-arrow='true'] {
-  margin-inline-end: 10px;
-}
-
-.base[data-placement='right'][data-arrow='true'] {
-  margin-inline-start: 10px;
-}
-
-.base.smallTrigger[data-placement='left'][data-arrow='true'] {
-  margin-inline: 0;
   /* stylelint-disable-next-line plugin/use-logical-properties-and-values */
   margin-right: 10px;
 }
 
-.base.smallTrigger[data-placement='right'][data-arrow='true'] {
-  margin-inline: 0;
+.base[data-placement='right'][data-arrow='true'] {
   /* stylelint-disable-next-line plugin/use-logical-properties-and-values */
   margin-left: 10px;
 }
@@ -77,26 +69,18 @@
   transform: translate(-50%) rotate(45deg);
 }
 
+/* React Aria resolves logical start/end placements to physical left/right in
+   data-placement, so physical properties prevent double-flipping in RTL. */
 .arrow[data-placement='left'] {
-  inset-inline-end: -5px;
+  /* stylelint-disable-next-line plugin/use-logical-properties-and-values */
+  right: -5px;
   transform: translateY(-50%) rotate(45deg);
 }
 
 .arrow[data-placement='right'] {
-  inset-inline-start: -5px;
-  transform: translateY(-50%) rotate(45deg);
-}
-
-.base.smallTrigger .arrow[data-placement='left'] {
-  inset-inline: auto;
-  /* stylelint-disable-next-line plugin/use-logical-properties-and-values */
-  right: -5px;
-}
-
-.base.smallTrigger .arrow[data-placement='right'] {
-  inset-inline: auto;
   /* stylelint-disable-next-line plugin/use-logical-properties-and-values */
   left: -5px;
+  transform: translateY(-50%) rotate(45deg);
 }
 
 /* underlay */
