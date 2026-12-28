@@ -44,6 +44,12 @@ export type FormFieldControlGroupProps = ExtendableComponentPropsWithRef<
      * @selector [data-readonly]
      */
     isReadOnly?: boolean;
+    /**
+     * Whether the placeholder stays visible when the input is disabled or
+     * read-only. Overrides the Form value.
+     * @default false
+     */
+    showPlaceholder?: boolean;
     /** Additional CSS-classes. */
     className?: string;
     /** Whether the input value is invalid. */

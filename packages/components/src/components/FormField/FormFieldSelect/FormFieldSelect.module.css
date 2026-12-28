@@ -41,6 +41,10 @@
   --form-field-control-color: var(--form-field-control-placeholder-color);
 }
 
+[data-placeholder-hidden] .hasPlaceholder {
+  color: transparent;
+}
+
 .hiddenPlaceholder {
   block-size: 0;
   text-align: start;

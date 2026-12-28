@@ -28,6 +28,10 @@
   @mixin typography text-normal;
 }
 
+[data-placeholder-hidden] .base::placeholder {
+  opacity: 0;
+}
+
 .base:where(input) {
   block-size: var(--form-field-control-size-height);
 }

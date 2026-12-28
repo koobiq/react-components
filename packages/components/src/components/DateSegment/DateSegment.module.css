@@ -21,3 +21,8 @@
 .literal:not(.hasValue) {
   color: var(--form-field-control-placeholder-color);
 }
+
+[data-placeholder-hidden] .placeholder,
+[data-placeholder-hidden] .literal:not(.hasValue) {
+  opacity: 0;
+}

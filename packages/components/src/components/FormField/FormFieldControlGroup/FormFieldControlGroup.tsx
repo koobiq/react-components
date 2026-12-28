@@ -4,6 +4,7 @@ import { forwardRef, Children, isValidElement, cloneElement } from 'react';
 import { clsx, useFocusRing, mergeProps, isNotNil } from '@koobiq/react-core';
 import { Group } from '@koobiq/react-primitives';
 
+import { useForm } from '../../Form';
 import { FormFieldAddon } from '../FormFieldAddon';
 
 import s from './FormFieldControlGroup.module.css';
@@ -22,6 +23,7 @@ export const FormFieldControlGroup = forwardRef<
     isInvalid,
     isDisabled,
     isReadOnly,
+    showPlaceholder,
     children,
     className,
     startAddon,
@@ -34,6 +36,16 @@ export const FormFieldControlGroup = forwardRef<
   const hasStartAddon = isNotNil(startAddon);
   const hasEndAddon = isNotNil(endAddon);
   const { focusProps, isFocused } = useFocusRing({ within: true });
+
+  const {
+    isDisabled: formIsDisabled,
+    isReadOnly: formIsReadOnly,
+    showPlaceholder: formShowPlaceholder,
+  } = useForm();
+
+  const isPlaceholderHidden =
+    Boolean(isDisabled || formIsDisabled || isReadOnly || formIsReadOnly) &&
+    !(showPlaceholder ?? formShowPlaceholder ?? false);
 
   // Render-function children let the consumer place focusProps explicitly.
   const renderedChildren =
@@ -62,6 +74,7 @@ export const FormFieldControlGroup = forwardRef<
       isInvalid={isInvalid}
       isDisabled={isDisabled}
       data-readonly={isReadOnly || undefined}
+      data-placeholder-hidden={isPlaceholderHidden || undefined}
       data-slot="form-field-control-group"
       {...other}
       ref={ref}
