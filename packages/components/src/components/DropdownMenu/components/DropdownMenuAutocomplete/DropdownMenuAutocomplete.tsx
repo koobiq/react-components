@@ -13,6 +13,7 @@ import {
 import type { HighlightContextValue } from '../../../Highlight/HighlightQueryContext';
 import type { SearchInputProps } from '../../../SearchInput';
 import { SearchInputContext } from '../../../SearchInput/SearchInputContext';
+import { DropdownMenuAutocompleteBridge } from '../../DropdownMenuContext';
 import { DropdownMenuHighlightContext } from '../../DropdownMenuHighlightContext';
 import intlMessages from '../../intl';
 
@@ -71,9 +72,11 @@ export function DropdownMenuAutocomplete({
   return (
     <Provider values={[[SearchInputContext, searchInputProps]]}>
       <AriaAutocomplete filter={contains} {...props}>
-        <HighlightQueryBridge disableHighlight={disableHighlight}>
-          {children}
-        </HighlightQueryBridge>
+        <DropdownMenuAutocompleteBridge>
+          <HighlightQueryBridge disableHighlight={disableHighlight}>
+            {children}
+          </HighlightQueryBridge>
+        </DropdownMenuAutocompleteBridge>
       </AriaAutocomplete>
     </Provider>
   );

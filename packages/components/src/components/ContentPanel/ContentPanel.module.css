@@ -12,12 +12,26 @@
   transition-duration: var(--content-panel-transition-duration);
 
   /* dialog */
-  .dialog {
+  > .dialog {
     border-radius: var(--kbq-size-l);
     background-color: var(--kbq-background-card);
     border: 1px solid var(--kbq-line-contrast-less);
     overflow: unset;
     block-size: inherit;
+  }
+}
+
+.base[data-docked] {
+  margin-inline-start: 0;
+
+  > .dialog {
+    border: 0;
+    border-radius: 0;
+    box-shadow: var(--kbq-shadow-overflow-compact-left);
+  }
+
+  &:dir(rtl) > .dialog {
+    box-shadow: var(--kbq-shadow-overflow-compact-right);
   }
 }
 

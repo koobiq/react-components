@@ -33,6 +33,11 @@ export type ContentPanelProps = {
   /** The default width of the panel. */
   defaultWidth?: ContentPanelSize | null;
   /**
+   * If `true`, the panel has no outer spacing or rounded corners.
+   * @default false
+   */
+  isDocked?: boolean;
+  /**
    * If `true`, the panel can be resized by the user.
    * @default false
    */

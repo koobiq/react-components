@@ -22,6 +22,7 @@ import type {
   PopoverPropPlacement,
 } from '../../../Popover';
 import { PopoverInner } from '../../../Popover/PopoverInner';
+import { DropdownMenuSubmenuScope } from '../../DropdownMenuContext';
 
 import s from './DropdownMenuPopover.module.css';
 import type { DropdownMenuPopoverProps } from './types';
@@ -124,7 +125,7 @@ export function DropdownMenuPopover(props: DropdownMenuPopoverProps) {
     children
   );
 
-  return (
+  const popover = (
     <PopoverInner
       {...popoverProps}
       // Workaround for https://github.com/adobe/react-spectrum/issues/10176.
@@ -137,6 +138,16 @@ export function DropdownMenuPopover(props: DropdownMenuPopoverProps) {
       {content}
     </PopoverInner>
   );
+
+  if (isSubmenu) {
+    return (
+      <DropdownMenuSubmenuScope overlayState={state}>
+        {popover}
+      </DropdownMenuSubmenuScope>
+    );
+  }
+
+  return popover;
 }
 
 DropdownMenuPopover.displayName = 'DropdownMenu.Popover';

@@ -32,7 +32,7 @@ const meta = {
     'ContentPanel.Footer': ContentPanel.Footer,
   },
   argTypes: {},
-  tags: ['status:new', 'date:2026-01-30'],
+  tags: ['status:updated', 'date:2026-12-22'],
 } satisfies Meta<typeof ContentPanel>;
 
 export default meta;
@@ -267,7 +267,7 @@ export const Base: Story = {
             <ContentPanel
               width={width}
               onResize={setWidth}
-              className={spacing({ p: 's' })}
+              className={args.isDocked ? undefined : spacing({ p: 's' })}
               hideCloseButton
               isResizable
               {...args}
@@ -402,6 +402,38 @@ export const Open: Story = {
       </FlexBox>
     );
   },
+};
+
+export const Docked: Story = {
+  parameters: {
+    layout: 'fullscreen',
+  },
+  render: () => (
+    <ContentPanelContainer
+      defaultOpen
+      style={{ blockSize: 400 }}
+      slotProps={{ body: { style: { display: 'grid', placeItems: 'center' } } }}
+    >
+      {({ toggle }) => (
+        <>
+          <Button variant="fade-contrast-filled" onPress={toggle}>
+            Toggle
+          </Button>
+          <ContentPanel isDocked style={{ inlineSize: 'min(480px, 75%)' }}>
+            <ContentPanel.Header>Content panel</ContentPanel.Header>
+            <ContentPanel.Body>
+              A denial-of-service (DoS) attack makes a service unavailable to
+              its users. For example, an attacker can flood a web server with
+              requests until the server runs out of resources to handle
+              legitimate traffic. When requests come from many devices at once,
+              the attack is called a distributed denial-of-service (DDoS)
+              attack.
+            </ContentPanel.Body>
+          </ContentPanel>
+        </>
+      )}
+    </ContentPanelContainer>
+  ),
 };
 
 export const Resizable: Story = {

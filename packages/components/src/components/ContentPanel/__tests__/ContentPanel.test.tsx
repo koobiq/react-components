@@ -60,6 +60,18 @@ describe('ContentPanel', () => {
     expect(getPanel()).toHaveStyle({ padding: '20px' });
   });
 
+  it('should expose the docked state only when enabled', () => {
+    const { rerender } = render(<ContentPanel {...baseProps} defaultOpen />);
+
+    expect(getPanel()).not.toHaveAttribute('data-docked');
+
+    rerender(<ContentPanel {...baseProps} defaultOpen isDocked />);
+    expect(getPanel()).toHaveAttribute('data-docked', 'true');
+
+    rerender(<ContentPanel {...baseProps} defaultOpen isDocked={false} />);
+    expect(getPanel()).not.toHaveAttribute('data-docked');
+  });
+
   it('should render resizer when isResizable is true', () => {
     render(
       <ContentPanel
