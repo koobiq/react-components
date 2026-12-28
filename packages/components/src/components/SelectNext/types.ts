@@ -148,6 +148,8 @@ export type SelectNextProps<
     dropdownFooter?: ReactNode;
     /** Enables search input for filtering items in the list. */
     isSearchable?: boolean;
+    /** If `true`, disables automatic highlighting of search matches in items. */
+    disableHighlight?: boolean;
     /**
      * The minimum number of options required for the search input to be rendered.
      * Used together with `isSearchable`.

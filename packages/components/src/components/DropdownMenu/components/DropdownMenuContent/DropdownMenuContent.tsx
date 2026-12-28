@@ -10,6 +10,11 @@ import {
 } from '@koobiq/react-primitives';
 
 import { utilClasses } from '../../../../styles/utility';
+import {
+  EMPTY_HIGHLIGHT_CONTEXT,
+  HighlightQueryContext,
+} from '../../../Highlight/HighlightQueryContext';
+import { DropdownMenuHighlightContext } from '../../DropdownMenuHighlightContext';
 import intlMessages from '../../intl';
 
 import s from './DropdownMenuContent.module.css';
@@ -28,25 +33,32 @@ export function DropdownMenuContent<T extends object = object>({
 
   // Set once the menu is wrapped in a `DropdownMenu.Autocomplete`.
   const autocomplete = useContext(AutocompleteStateContext);
+  const menuHighlight = useContext(DropdownMenuHighlightContext);
 
   const query = autocomplete?.inputValue.trim();
 
   return (
-    <AriaMenu<T>
-      data-padded
-      renderEmptyState={
-        renderEmptyState ??
-        (() => (
-          <div className={clsx(s.empty, textVariant['text-normal'])}>
-            {t.format(query ? 'nothing found' : 'empty items')}
-          </div>
-        ))
-      }
-      className={composeRenderProps(className, (className) =>
-        clsx(s.base, list, className)
-      )}
-      {...props}
-    />
+    <DropdownMenuHighlightContext.Provider value={null}>
+      <HighlightQueryContext.Provider
+        value={menuHighlight ?? EMPTY_HIGHLIGHT_CONTEXT}
+      >
+        <AriaMenu<T>
+          data-padded
+          renderEmptyState={
+            renderEmptyState ??
+            (() => (
+              <div className={clsx(s.empty, textVariant['text-normal'])}>
+                {t.format(query ? 'nothing found' : 'empty items')}
+              </div>
+            ))
+          }
+          className={composeRenderProps(className, (className) =>
+            clsx(s.base, list, className)
+          )}
+          {...props}
+        />
+      </HighlightQueryContext.Provider>
+    </DropdownMenuHighlightContext.Provider>
   );
 }
 

@@ -64,6 +64,7 @@ export type TagAutocompleteProps<T extends object = object> = TagAutocompleteBas
     onLoadMore?: () => void;
     loadingText?: ReactNode;
     noItemsText?: ReactNode;
+    disableHighlight?: boolean;
     slotProps?: {
         tagInput?: Partial<Omit<TagInputProps<T>, 'ref'>>;
         popover?: PopoverProps;
@@ -85,8 +86,8 @@ export type TagAutocompleteTagProps<T extends object = object> = TagProps<T>;
 //
 // packages/components/dist/components/TagAutocomplete/TagAutocomplete.d.ts:5:5 - (ae-forgotten-export) The symbol "Item" needs to be exported by the entry point index.d.ts
 // packages/components/dist/components/TagAutocomplete/TagAutocomplete.d.ts:6:5 - (ae-forgotten-export) The symbol "Tag" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/TagAutocomplete/types.d.ts:26:9 - (ae-forgotten-export) The symbol "PopoverProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/TagAutocomplete/types.d.ts:28:9 - (ae-forgotten-export) The symbol "ListInnerProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/TagAutocomplete/types.d.ts:28:9 - (ae-forgotten-export) The symbol "PopoverProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/TagAutocomplete/types.d.ts:30:9 - (ae-forgotten-export) The symbol "ListInnerProps" needs to be exported by the entry point index.d.ts
 
 // (No @packageDocumentation comment for this package)
 

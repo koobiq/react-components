@@ -2,7 +2,6 @@ import { useState } from 'react';
 
 import type { Meta, StoryObj } from '@storybook/react';
 
-import { useFilter } from '../../index';
 import { Autocomplete } from '../Autocomplete';
 import { Button } from '../Button';
 import { FlexBox } from '../FlexBox';
@@ -111,7 +110,7 @@ export const Text: Story = {
 };
 
 export const InAutocomplete: Story = {
-  render: function Render(args) {
+  render: (args) => {
     const clubs = [
       'Manchester United',
       'Manchester 62 FC',
@@ -121,24 +120,16 @@ export const InAutocomplete: Story = {
       'Manchester United Academy',
     ].map((name) => ({ key: name, name }));
 
-    const { contains } = useFilter({ sensitivity: 'base' });
-
-    const [inputValue, setInputValue] = useState('');
-
-    const items = clubs.filter((club) => contains(club.name, inputValue));
-
     return (
       <Autocomplete
-        items={items}
+        defaultItems={clubs}
         label="Club"
         style={{ inlineSize: 320 }}
         placeholder="Choose a club"
-        inputValue={inputValue}
-        onInputChange={setInputValue}
       >
         {(item) => (
           <Autocomplete.Item key={item.key} textValue={item.name}>
-            <Highlight {...args} text={item.name} query={inputValue} />
+            <Highlight variant="bold" {...args} text={item.name} />
           </Autocomplete.Item>
         )}
       </Autocomplete>

@@ -6,6 +6,7 @@ import type { CSSProperties, KeyboardEvent, ReactNode, RefObject } from 'react';
 import {
   clsx,
   mergeProps,
+  useCollator,
   useElementSize,
   useHover,
   useIsomorphicEffect,
@@ -79,6 +80,7 @@ type TokenHighlightProps = {
 
 /** Highlights every search token independently, reusing `Highlight` per pass. */
 const TokenHighlight = ({ text, tokens }: TokenHighlightProps) => {
+  const collator = useCollator({ usage: 'search', sensitivity: 'base' });
   const [first, ...rest] = tokens;
 
   if (!first) return <>{text}</>;
@@ -87,7 +89,7 @@ const TokenHighlight = ({ text, tokens }: TokenHighlightProps) => {
 
   return (
     <>
-      {splitByQuery(text, first).map((part, index) =>
+      {splitByQuery(text, first, collator).map((part, index) =>
         part.isMatch ? (
           <Highlight key={index} text={part.text} query={first} />
         ) : (

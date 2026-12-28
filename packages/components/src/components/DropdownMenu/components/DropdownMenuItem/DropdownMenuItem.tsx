@@ -11,6 +11,7 @@ import {
 } from '@koobiq/react-primitives';
 
 import { utilClasses } from '../../../../styles/utility';
+import { HighlightedChildren } from '../../../Highlight/highlightChildren';
 import { ListItemAddon } from '../../../List/components';
 import { ListItemContext } from '../../../List/components/ListItemText/ListItemContext';
 
@@ -55,7 +56,7 @@ export function DropdownMenuItem<T extends object = object>({
     >
       {composeRenderProps(children, (children, { hasSubmenu, isHovered }) => (
         <ListItemContext.Provider value={{ ref, isHovered, hasSubmenu }}>
-          {children}
+          <HighlightedChildren>{children}</HighlightedChildren>
           {hasSubmenu && (
             <ListItemAddon className={s.chevron}>
               <IconChevronRightS16 />

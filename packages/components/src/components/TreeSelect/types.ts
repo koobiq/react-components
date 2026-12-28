@@ -125,6 +125,8 @@ export type TreeSelectProps<
   ref?: Ref<HTMLDivElement>;
   /** Enables search input for filtering items in the list. */
   isSearchable?: boolean;
+  /** If `true`, disables automatic highlighting of search matches in items. */
+  disableHighlight?: boolean;
   /** The search query (controlled). */
   inputValue?: string;
   /** The initial search query (uncontrolled). */

@@ -3,6 +3,10 @@ import { createRef } from 'react';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import { Provider } from '../Provider';
+
+import { HighlightedChildren } from './highlightChildren';
+import { HighlightQueryContext } from './HighlightQueryContext';
 import { Highlight, highlightPropVariant } from './index';
 
 describe('Highlight', () => {
@@ -191,5 +195,129 @@ describe('Highlight', () => {
     expect(getRoot().textContent).toBe('<b>bold</b>');
     expect(getRoot().querySelector('b')).toBeNull();
     expect(getMarkTexts()).toEqual(['bold']);
+  });
+
+  it('should preserve the accessible name across matched fragments', () => {
+    render(
+      <div role="option" aria-selected="false">
+        <Highlight {...baseProps} text="Apple" query="ap" />
+      </div>
+    );
+
+    expect(screen.getByRole('option', { name: 'Apple' })).toBeInTheDocument();
+  });
+
+  describe('HighlightQueryContext', () => {
+    it('should read the query from context when the query prop is omitted', () => {
+      render(
+        <HighlightQueryContext.Provider value={{ query: 'wor' }}>
+          <Highlight {...baseProps} text="Hello world" />
+        </HighlightQueryContext.Provider>
+      );
+
+      expect(getMarkTexts()).toEqual(['wor']);
+    });
+
+    it('should let an explicit query prop override the context query', () => {
+      render(
+        <HighlightQueryContext.Provider value={{ query: 'wor' }}>
+          <Highlight {...baseProps} text="Hello world" query="hel" />
+        </HighlightQueryContext.Provider>
+      );
+
+      expect(getMarkTexts()).toEqual(['Hel']);
+    });
+
+    it('should not use context when query is explicitly empty or undefined', () => {
+      const { rerender } = render(
+        <HighlightQueryContext.Provider value={{ query: 'wor' }}>
+          <Highlight {...baseProps} text="Hello world" query="" />
+        </HighlightQueryContext.Provider>
+      );
+
+      expect(getMarks()).toHaveLength(0);
+
+      rerender(
+        <HighlightQueryContext.Provider value={{ query: 'wor' }}>
+          <Highlight {...baseProps} text="Hello world" query={undefined} />
+        </HighlightQueryContext.Provider>
+      );
+
+      expect(getMarks()).toHaveLength(0);
+    });
+
+    it('should highlight a whitespace-only context query consistently with filtering', () => {
+      render(
+        <HighlightQueryContext.Provider value={{ query: ' ' }}>
+          <Highlight {...baseProps} text="Alpha Beta" />
+        </HighlightQueryContext.Provider>
+      );
+
+      expect(getMarkTexts()).toEqual([' ']);
+    });
+
+    it('should still highlight explicit Highlight when autoHighlightDisabled is true', () => {
+      render(
+        <HighlightQueryContext.Provider
+          value={{ query: 'wor', autoHighlightDisabled: true }}
+        >
+          <Highlight {...baseProps} text="Hello world" variant="bold" />
+        </HighlightQueryContext.Provider>
+      );
+
+      expect(getMarkTexts()).toEqual(['wor']);
+    });
+  });
+
+  describe('locale-aware collation and Unicode preservation', () => {
+    it('should match using the active Provider locale collation (Turkish Işık / ı)', () => {
+      const { rerender } = render(
+        <Provider locale="tr-TR">
+          <Highlight {...baseProps} text="Işık" query="ı" />
+        </Provider>
+      );
+
+      expect(getMarkTexts()).toEqual(['I', 'ı']);
+
+      rerender(
+        <Provider locale="tr-TR">
+          <Highlight {...baseProps} text="Işık" query="i" />
+        </Provider>
+      );
+
+      expect(getMarks()).toHaveLength(0);
+    });
+
+    it('should preserve the original non-normalized code units when slicing text', () => {
+      const decomposed = 'Cafe\u0301.txt';
+
+      const { rerender } = render(
+        <Highlight {...baseProps} text={decomposed} query="txt" />
+      );
+
+      expect(getRoot().textContent).toBe(decomposed);
+      expect(getMarkTexts()).toEqual(['txt']);
+
+      rerender(<Highlight {...baseProps} text={decomposed} query="e" />);
+
+      expect(getRoot().textContent).toBe(decomposed);
+      expect(getMarkTexts()).toEqual(['e\u0301']);
+    });
+
+    it('should match contiguous text spanning transparent Fragment boundaries', () => {
+      render(
+        <HighlightQueryContext.Provider value={{ query: 'network' }}>
+          <div data-testid="highlight">
+            <HighlightedChildren>
+              {'Net'}
+              <>{'work'}</>
+            </HighlightedChildren>
+          </div>
+        </HighlightQueryContext.Provider>
+      );
+
+      expect(getRoot().textContent).toBe('Network');
+      expect(getMarkTexts()).toEqual(['Network']);
+    });
   });
 });

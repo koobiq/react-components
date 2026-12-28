@@ -7,6 +7,7 @@ export type HighlightBaseProps = {
   text?: string;
   /**
    * The search query. Matching is case-insensitive and every occurrence is highlighted.
+   * When omitted inside a searchable dropdown, reads the active search query from context.
    * When empty, the text is rendered without highlighting.
    */
   query?: string;

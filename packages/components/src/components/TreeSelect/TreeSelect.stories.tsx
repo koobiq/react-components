@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 
 import { type Key, useBoolean } from '@koobiq/react-core';
 import { IconCrosshairs16, IconFolder16 } from '@koobiq/react-icons';
@@ -662,54 +662,66 @@ export const Searchable: Story = {
 };
 
 export const HighlightingMatches: Story = {
-  render: function Render() {
+  render: () => {
     type FileNode = { id: number; title: string; children: FileNode[] };
 
-    const [inputValue, setInputValue] = useState('');
-
-    const files = useMemo<FileNode[]>(
-      () => [
-        {
-          id: 1,
-          title: 'app',
-          children: [
-            { id: 2, title: 'index.html', children: [] },
-            { id: 3, title: 'app.js', children: [] },
-          ],
-        },
-        {
-          id: 4,
-          title: 'config',
-          children: [{ id: 5, title: 'database.js', children: [] }],
-        },
-        { id: 6, title: 'README.md', children: [] },
-      ],
-      []
-    );
+    const files: FileNode[] = [
+      {
+        id: 1,
+        title: 'app',
+        children: [
+          { id: 2, title: 'index.html', children: [] },
+          { id: 3, title: 'app.js', children: [] },
+        ],
+      },
+      {
+        id: 4,
+        title: 'config',
+        children: [{ id: 5, title: 'database.js', children: [] }],
+      },
+      { id: 6, title: 'README.md', children: [] },
+    ];
 
     return (
-      <TreeSelect
-        items={files}
-        label="Project files"
-        dependencies={[inputValue]}
-        style={{ inlineSize: 320 }}
-        onInputChange={setInputValue}
-        placeholder="Select a file"
-        isSearchable
-      >
-        {function renderItem(item: FileNode) {
-          return (
-            <Tree.Item key={item.id} textValue={item.title}>
-              <Tree.ItemContent>
-                <Tree.ItemContentText>
-                  <Highlight text={item.title} query={inputValue} />
-                </Tree.ItemContentText>
-              </Tree.ItemContent>
-              <Collection items={item.children}>{renderItem}</Collection>
-            </Tree.Item>
-          );
-        }}
-      </TreeSelect>
+      <FlexBox gap="m" wrap="wrap">
+        <TreeSelect
+          items={files}
+          label="Custom highlight"
+          style={{ inlineSize: 280 }}
+          placeholder="Select a file"
+          isSearchable
+        >
+          {function renderItem(item: FileNode) {
+            return (
+              <Tree.Item key={item.id} textValue={item.title}>
+                <Tree.ItemContent>
+                  <Tree.ItemContentText>
+                    <Highlight variant="bold" text={item.title} />
+                  </Tree.ItemContentText>
+                </Tree.ItemContent>
+                <Collection items={item.children}>{renderItem}</Collection>
+              </Tree.Item>
+            );
+          }}
+        </TreeSelect>
+        <TreeSelect
+          items={files}
+          label="Highlight disabled"
+          style={{ inlineSize: 280 }}
+          placeholder="Select a file"
+          isSearchable
+          disableHighlight
+        >
+          {function renderItem(item: FileNode) {
+            return (
+              <Tree.Item key={item.id} textValue={item.title}>
+                <Tree.ItemContent>{item.title}</Tree.ItemContent>
+                <Collection items={item.children}>{renderItem}</Collection>
+              </Tree.Item>
+            );
+          }}
+        </TreeSelect>
+      </FlexBox>
     );
   },
 };

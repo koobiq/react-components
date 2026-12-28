@@ -23,6 +23,7 @@ import {
 
 import { utilClasses } from '../../../../styles/utility';
 import { Checkbox } from '../../../Checkbox';
+import { HighlightedChildren } from '../../../Highlight/highlightChildren';
 import { ListItemContext } from '../../../List/components/ListItemText/ListItemContext';
 import { SelectContext } from '../../SelectContext';
 
@@ -109,7 +110,7 @@ export const SelectOption = createLeafComponent(ItemNode, function SelectItem<
         />
       )}
       <ListItemContext.Provider value={{ ref: domRef, isHovered }}>
-        {item.rendered}
+        <HighlightedChildren>{item.rendered}</HighlightedChildren>
       </ListItemContext.Provider>
     </Tag>
   );

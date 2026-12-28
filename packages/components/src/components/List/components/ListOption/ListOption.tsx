@@ -9,6 +9,7 @@ import type { ListState } from '@koobiq/react-primitives';
 
 import { utilClasses } from '../../../../styles/utility';
 import type { ItemProps } from '../../../Collections';
+import { HighlightedChildren } from '../../../Highlight/highlightChildren';
 import { ListItemContext } from '../ListItemText/ListItemContext';
 
 const textVariant = utilClasses.typography;
@@ -57,7 +58,7 @@ export function ListOption<T>({ item, state }: ListOptionProps<T>) {
       data-testid={dataTestId}
     >
       <ListItemContext.Provider value={{ ref, isHovered }}>
-        {item.rendered}
+        <HighlightedChildren>{item.rendered}</HighlightedChildren>
       </ListItemContext.Provider>
     </Tag>
   );

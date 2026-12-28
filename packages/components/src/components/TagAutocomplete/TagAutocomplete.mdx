@@ -81,12 +81,14 @@ Selecting a suggestion calls `onAdd(values, context)` with
 
 ### Highlighting matches
 
-Put [Highlight](/docs/components-highlight--docs) into `TagAutocomplete.ListItem` to mark the
-matched part of a suggestion, and set `textValue` on the item so it keeps a plain-text label for
-search and accessibility.
+Matches in suggestions are highlighted automatically with a background as the
+user types.
 
-The collection caches a rendered item by the identity of its data object, so the suggestions have
-to be new objects when the query changes — a constant array keeps the old highlight.
+Pass `disableHighlight` to turn off automatic highlighting. For custom item
+layouts or a different highlight style (such as `variant="bold"`), render
+[Highlight](/docs/components-highlight--docs) inside `TagAutocomplete.ListItem`
+— it reads the active search query from context automatically, or accepts an
+explicit `query` prop.
 
 <Story of={Stories.HighlightingMatches} />
 

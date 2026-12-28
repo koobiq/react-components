@@ -367,8 +367,13 @@ export function TreeInner<T extends object>({
 export function getFilteredKeys<T extends object>(
   collection: BaseCollection<T>,
   match: (textValue: string) => boolean
-): { visibleKeys: Set<Key>; autoExpandedKeys: Set<Key> } {
+): {
+  visibleKeys: Set<Key>;
+  matchedKeys: Set<Key>;
+  autoExpandedKeys: Set<Key>;
+} {
   const visibleKeys = new Set<Key>();
+  const matchedKeys = new Set<Key>();
   const autoExpandedKeys = new Set<Key>();
 
   for (const key of collection.getKeys()) {
@@ -376,6 +381,7 @@ export function getFilteredKeys<T extends object>(
 
     if (node?.type !== 'item' || !match(node.textValue)) continue;
 
+    matchedKeys.add(key);
     visibleKeys.add(key);
 
     let parentKey = node.parentKey ?? null;
@@ -390,7 +396,7 @@ export function getFilteredKeys<T extends object>(
     }
   }
 
-  return { visibleKeys, autoExpandedKeys };
+  return { visibleKeys, matchedKeys, autoExpandedKeys };
 }
 
 /**

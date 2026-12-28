@@ -31,6 +31,8 @@ export type TagAutocompleteProps<T extends object = object> =
       loadingText?: ReactNode;
       /** Content shown when there are no suggestions to display. */
       noItemsText?: ReactNode;
+      /** If `true`, disables automatic highlighting of search matches in items. */
+      disableHighlight?: boolean;
       /** The props used for each slot inside. */
       slotProps?: {
         /** Props for the inner tag input. */

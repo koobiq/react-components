@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import { isString, useDebounceCallback } from '@koobiq/react-core';
 import {
@@ -276,39 +276,41 @@ export const CustomFiltering: Story = {
 };
 
 export const HighlightingMatches: Story = {
-  render: function Render() {
-    const { contains } = useFilter({ sensitivity: 'base' });
-
-    const [inputValue, setInputValue] = useState('');
-
-    const items = useMemo(
-      () =>
-        [
-          { key: 'tls', name: 'TLS' },
-          { key: 'ssh', name: 'SSH' },
-          { key: 'pgp', name: 'PGP' },
-          { key: 'ipsec', name: 'IPSec' },
-          { key: 'kerberos', name: 'Kerberos' },
-        ].filter((item) => contains(item.name, inputValue)),
-      [contains, inputValue]
-    );
+  render: () => {
+    const items = [
+      { key: 'tls', name: 'TLS' },
+      { key: 'ssh', name: 'SSH' },
+      { key: 'pgp', name: 'PGP' },
+      { key: 'ipsec', name: 'IPSec' },
+      { key: 'kerberos', name: 'Kerberos' },
+    ];
 
     return (
-      <Autocomplete
-        items={items}
-        label="Protocol"
-        inputValue={inputValue}
-        onInputChange={setInputValue}
-        placeholder="Search a protocol"
-      >
-        {(item) => (
-          <Autocomplete.Item key={item.key} textValue={item.name}>
-            <Autocomplete.ItemText>
-              <Highlight text={item.name} query={inputValue} />
-            </Autocomplete.ItemText>
-          </Autocomplete.Item>
-        )}
-      </Autocomplete>
+      <FlexBox gap="m" wrap="wrap">
+        <Autocomplete
+          defaultItems={items}
+          label="Custom highlight"
+          placeholder="Search a protocol"
+        >
+          {(item) => (
+            <Autocomplete.Item key={item.key} textValue={item.name}>
+              <Autocomplete.ItemText>
+                <Highlight variant="bold" text={item.name} />
+              </Autocomplete.ItemText>
+            </Autocomplete.Item>
+          )}
+        </Autocomplete>
+        <Autocomplete
+          defaultItems={items}
+          label="Highlight disabled"
+          placeholder="Search a protocol"
+          disableHighlight
+        >
+          {(item) => (
+            <Autocomplete.Item key={item.key}>{item.name}</Autocomplete.Item>
+          )}
+        </Autocomplete>
+      </FlexBox>
     );
   },
 };
