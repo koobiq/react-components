@@ -9,6 +9,7 @@ import { Input } from '../Input';
 import { InputNumber } from '../InputNumber';
 import { Provider } from '../Provider';
 import { SearchInput } from '../SearchInput';
+import { TagInput } from '../TagInput';
 import { Textarea } from '../Textarea';
 
 type StateProps = {
@@ -41,6 +42,19 @@ const nativeFields: [string, (props: StateProps) => ReactElement][] = [
     'SearchInput',
     (props) => (
       <SearchInput label="Field" placeholder="Placeholder" {...props} />
+    ),
+  ],
+  [
+    'TagInput',
+    (props) => (
+      <TagInput<{ id: string; name: string }>
+        label="Field"
+        placeholder="Placeholder"
+        items={[]}
+        {...props}
+      >
+        {() => null}
+      </TagInput>
     ),
   ],
   [
