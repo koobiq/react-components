@@ -33,6 +33,7 @@ export const Textarea = forwardRef<TextareaRef, TextareaProps>((props, ref) => {
     isReadOnly: isReadOnlyProp,
     labelPlacement,
     labelAlign,
+    showPlaceholder,
     rows,
     cols,
     expand,
@@ -114,6 +115,7 @@ export const Textarea = forwardRef<TextareaRef, TextareaProps>((props, ref) => {
           caption={caption}
           slotProps={slotProps}
           isLabelHidden={isLabelHidden}
+          showPlaceholder={showPlaceholder}
           errorMessage={errorMessage}
           ref={ref}
         />

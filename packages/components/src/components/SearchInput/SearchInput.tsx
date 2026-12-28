@@ -69,6 +69,7 @@ export const SearchInput = forwardRef<SearchInputRef, SearchInputProps>(
       fullWidth,
       isLabelHidden,
       labelPlacement,
+      showPlaceholder,
       errorMessage,
       labelAlign,
       'data-testid': testId,
@@ -183,6 +184,7 @@ export const SearchInput = forwardRef<SearchInputRef, SearchInputProps>(
         isInvalid,
         isDisabled,
         isReadOnly,
+        showPlaceholder,
       },
       slotProps?.group
     );

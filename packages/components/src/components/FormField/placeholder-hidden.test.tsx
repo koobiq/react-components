@@ -1,0 +1,149 @@
+import type { ReactElement } from 'react';
+
+import { render } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+
+import { Autocomplete } from '../Autocomplete';
+import { Form } from '../Form';
+import { Input } from '../Input';
+import { InputNumber } from '../InputNumber';
+import { Provider } from '../Provider';
+import { SearchInput } from '../SearchInput';
+import { Textarea } from '../Textarea';
+
+type StateProps = {
+  isDisabled?: boolean;
+  isReadOnly?: boolean;
+  showPlaceholder?: boolean;
+};
+
+const getGroup = (container: HTMLElement) =>
+  container.querySelector('[data-slot="form-field-control-group"]');
+
+const inProvider = (node: ReactElement) => <Provider>{node}</Provider>;
+
+const nativeFields: [string, (props: StateProps) => ReactElement][] = [
+  [
+    'Input',
+    (props) => <Input label="Field" placeholder="Placeholder" {...props} />,
+  ],
+  [
+    'Textarea',
+    (props) => <Textarea label="Field" placeholder="Placeholder" {...props} />,
+  ],
+  [
+    'InputNumber',
+    (props) => (
+      <InputNumber label="Field" placeholder="Placeholder" {...props} />
+    ),
+  ],
+  [
+    'SearchInput',
+    (props) => (
+      <SearchInput label="Field" placeholder="Placeholder" {...props} />
+    ),
+  ],
+  [
+    'Autocomplete',
+    (props) => (
+      <Autocomplete label="Field" placeholder="Placeholder" {...props}>
+        {null}
+      </Autocomplete>
+    ),
+  ],
+];
+
+const fields = nativeFields;
+
+describe.each(fields)('%s placeholder visibility', (_name, renderField) => {
+  it('hides the placeholder when disabled or read-only by default', () => {
+    const { container, rerender } = render(
+      inProvider(renderField({ isDisabled: true }))
+    );
+
+    expect(getGroup(container)).toHaveAttribute(
+      'data-placeholder-hidden',
+      'true'
+    );
+
+    rerender(inProvider(renderField({ isReadOnly: true })));
+
+    expect(getGroup(container)).toHaveAttribute(
+      'data-placeholder-hidden',
+      'true'
+    );
+
+    rerender(inProvider(renderField({})));
+    expect(getGroup(container)).not.toHaveAttribute('data-placeholder-hidden');
+  });
+
+  it('keeps the placeholder when showPlaceholder is set', () => {
+    const { container } = render(
+      inProvider(renderField({ isDisabled: true, showPlaceholder: true }))
+    );
+
+    expect(getGroup(container)).not.toHaveAttribute('data-placeholder-hidden');
+  });
+
+  it('inherits Form showPlaceholder and lets the field override it', () => {
+    const { container, rerender } = render(
+      inProvider(
+        <Form isDisabled showPlaceholder>
+          {renderField({})}
+        </Form>
+      )
+    );
+
+    expect(getGroup(container)).not.toHaveAttribute('data-placeholder-hidden');
+
+    rerender(
+      inProvider(
+        <Form isDisabled showPlaceholder>
+          {renderField({ showPlaceholder: false })}
+        </Form>
+      )
+    );
+
+    expect(getGroup(container)).toHaveAttribute(
+      'data-placeholder-hidden',
+      'true'
+    );
+
+    rerender(
+      inProvider(
+        <Form isDisabled>{renderField({ showPlaceholder: true })}</Form>
+      )
+    );
+
+    expect(getGroup(container)).not.toHaveAttribute('data-placeholder-hidden');
+  });
+});
+
+it.each(nativeFields)(
+  'keeps the %s placeholder attribute in the DOM when hidden',
+  (_name, renderField) => {
+    const { container } = render(inProvider(renderField({ isDisabled: true })));
+
+    const control = container.querySelector(
+      'input[placeholder="Placeholder"], textarea[placeholder="Placeholder"]'
+    );
+
+    expect(control).not.toBeNull();
+  }
+);
+
+it('lets slotProps.group.showPlaceholder override the field prop', () => {
+  const { container } = render(
+    inProvider(
+      <Input
+        label="Field"
+        placeholder="Placeholder"
+        isDisabled
+        showPlaceholder={false}
+        slotProps={{ group: { showPlaceholder: true } }}
+      />
+    )
+  );
+
+  expect(getGroup(container)).not.toHaveAttribute('data-placeholder-hidden');
+});

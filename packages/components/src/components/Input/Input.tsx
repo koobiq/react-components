@@ -39,6 +39,7 @@ export const Input = forwardRef<InputRef, InputProps>((props, ref) => {
     isReadOnly: isReadOnlyProp,
     labelPlacement,
     labelAlign,
+    showPlaceholder,
     label,
     startAddon,
     endAddon,
@@ -153,6 +154,7 @@ export const Input = forwardRef<InputRef, InputProps>((props, ref) => {
             isInvalid,
             isDisabled,
             isReadOnly,
+            showPlaceholder,
             startAddon,
           },
           slotProps?.group

@@ -43,6 +43,7 @@ export const InputNumber = forwardRef<InputNumberRef, InputNumberProps>(
       label,
       labelAlign,
       labelPlacement,
+      showPlaceholder,
       startAddon,
       endAddon,
       errorMessage,
@@ -153,6 +154,7 @@ export const InputNumber = forwardRef<InputNumberRef, InputNumberProps>(
               startAddon,
               isDisabled,
               isReadOnly,
+              showPlaceholder,
             },
             slotProps?.group
           );
