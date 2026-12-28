@@ -15,6 +15,7 @@ import { SelectNext } from '../SelectNext';
 import { TagInput } from '../TagInput';
 import { Textarea } from '../Textarea';
 import { TimePicker } from '../TimePicker';
+import { TimeRange } from '../TimeRange';
 
 type StateProps = {
   isDisabled?: boolean;
@@ -88,7 +89,23 @@ const dateFields: [string, (props: StateProps) => ReactElement][] = [
   ['TimePicker', (props) => <TimePicker label="Field" {...props} />],
 ];
 
-const fields = [...nativeFields, ...selectField, ...dateFields];
+const timeRangeField: [string, (props: StateProps) => ReactElement][] = [
+  [
+    'TimeRange.Field',
+    (props) => (
+      <TimeRange defaultValue={null}>
+        <TimeRange.Field label="Field" placeholder="Placeholder" {...props} />
+      </TimeRange>
+    ),
+  ],
+];
+
+const fields = [
+  ...nativeFields,
+  ...selectField,
+  ...dateFields,
+  ...timeRangeField,
+];
 
 describe.each(fields)('%s placeholder visibility', (_name, renderField) => {
   it('hides the placeholder when disabled or read-only by default', () => {
@@ -173,6 +190,23 @@ it('keeps the SelectNext placeholder text in the DOM when hidden', () => {
       <SelectNext label="Field" placeholder="Placeholder" isDisabled>
         {null}
       </SelectNext>
+    )
+  );
+
+  expect(getGroup(container)).toHaveAttribute(
+    'data-placeholder-hidden',
+    'true'
+  );
+
+  expect(container).toHaveTextContent('Placeholder');
+});
+
+it('keeps the TimeRange placeholder text in the DOM when hidden', () => {
+  const { container } = render(
+    inProvider(
+      <TimeRange defaultValue={null}>
+        <TimeRange.Field label="Field" placeholder="Placeholder" isDisabled />
+      </TimeRange>
     )
   );
 
