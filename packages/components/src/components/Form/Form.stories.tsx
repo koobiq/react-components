@@ -434,6 +434,7 @@ export const FormFields: Story = {
   render: function Render() {
     const [isDisabled, setDisabled] = useState(false);
     const [isReadOnly, setReadOnly] = useState(false);
+    const [showPlaceholder, setShowPlaceholder] = useState(false);
 
     const tags = useListData<{ id: string; name: string }>({
       initialItems: [{ id: 'react', name: 'React' }],
@@ -466,6 +467,9 @@ export const FormFields: Story = {
           <Toggle isSelected={isReadOnly} onChange={setReadOnly}>
             isReadOnly
           </Toggle>
+          <Toggle isSelected={showPlaceholder} onChange={setShowPlaceholder}>
+            showPlaceholder
+          </Toggle>
         </FlexBox>
         <Form
           labelPlacement={{ xs: 'top', m: 'side' }}
@@ -473,11 +477,21 @@ export const FormFields: Story = {
           style={{ maxWidth: 400 }}
           isDisabled={isDisabled}
           isReadOnly={isReadOnly}
+          showPlaceholder={showPlaceholder}
         >
           <SelectNext
             label="Select"
             placeholder="Select an option"
             defaultValue="1"
+            isClearable
+          >
+            <SelectNext.Item id="1">Option 1</SelectNext.Item>
+            <SelectNext.Item id="2">Option 2</SelectNext.Item>
+            <SelectNext.Item id="3">Option 3</SelectNext.Item>
+          </SelectNext>
+          <SelectNext
+            label="Select (empty)"
+            placeholder="Select an option"
             isClearable
           >
             <SelectNext.Item id="1">Option 1</SelectNext.Item>
@@ -490,12 +504,24 @@ export const FormFields: Story = {
             defaultValue="Some text"
             isClearable
           />
+          <Input
+            label="Input (empty)"
+            placeholder="Type a word..."
+            isClearable
+          />
           <TagInput<{ id: string; name: string }>
             label="Tag input"
             placeholder="Type and press Enter"
             items={tags.items}
             onAdd={addTags}
             onRemove={(keys) => tags.remove(...keys)}
+          >
+            {(item) => <TagInput.Tag key={item.id}>{item.name}</TagInput.Tag>}
+          </TagInput>
+          <TagInput<{ id: string; name: string }>
+            label="Tag input (empty)"
+            placeholder="Type and press Enter"
+            items={[]}
           >
             {(item) => <TagInput.Tag key={item.id}>{item.name}</TagInput.Tag>}
           </TagInput>
@@ -515,10 +541,12 @@ export const FormFields: Story = {
             defaultValue="best js tricks"
           />
           <TimePicker label="TimePicker" defaultValue={new Time(11, 45)} />
+          <TimePicker label="TimePicker (empty)" />
           <DatePicker
             label="DatePicker"
             defaultValue={parseDate('2025-02-03')}
           />
+          <DatePicker label="DatePicker (empty)" />
           <RadioGroup label="RadioGroup" defaultValue="windows">
             <Radio value="windows">Windows</Radio>
             <Radio value="macos">macOS</Radio>
