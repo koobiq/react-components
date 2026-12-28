@@ -614,6 +614,38 @@ describe('Flat select and multiselect pipes', () => {
     expect(panel).toHaveAttribute('data-multiline', 'true');
   });
 
+  it('should highlight Turkish I and dotless ı with the Provider collator', async () => {
+    const user = userEvent.setup();
+
+    renderBar(
+      <FilterBar
+        defaultFilter={createFilter([createPipe({ search: true })])}
+        pipeTemplates={[
+          createTemplate({
+            values: [
+              { id: '1', name: 'I ı i', caption: 'note', value: 'dots' },
+              { id: '2', name: 'Gamma', caption: 'other', value: 'gamma' },
+            ],
+          }),
+        ]}
+      />,
+      'tr-TR'
+    );
+
+    await user.click(screen.getByRole('button', { name: /Status/ }));
+    await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'i ı');
+
+    const options = getOptions();
+
+    expect(options).toHaveLength(1);
+
+    expect(
+      Array.from(options[0]!.querySelectorAll('mark')).map(
+        (mark) => mark.textContent
+      )
+    ).toEqual(['I', 'ı', 'i']);
+  });
+
   it('shows a title-only option tooltip on hover and keyboard focus when only the caption clips, and never in multiline', async () => {
     const user = userEvent.setup();
     const title = 'gw-01';

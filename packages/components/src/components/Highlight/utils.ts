@@ -22,17 +22,37 @@ const getDefaultCollator = () => {
   return defaultCollator;
 };
 
-const isClusterContinuation = (codePoint: number): boolean =>
-  COMBINING_MARK.test(String.fromCodePoint(codePoint)) ||
-  (codePoint >= 0x1160 && codePoint <= 0x11ff);
-
 const isLowSurrogate = (codeUnit: number): boolean =>
   codeUnit >= 0xdc00 && codeUnit <= 0xdfff;
+
+const nextCodePointIndex = (value: string, index: number): number => {
+  const codePoint = value.codePointAt(index)!;
+
+  return index + (codePoint > 0xffff ? 2 : 1);
+};
+
+const primaryCount = (value: string): number => {
+  let count = 0;
+
+  for (let index = 0; index < value.length;) {
+    const codePoint = value.codePointAt(index)!;
+
+    if (!COMBINING_MARK.test(String.fromCodePoint(codePoint))) count += 1;
+
+    index = nextCodePointIndex(value, index);
+  }
+
+  return count;
+};
 
 /**
  * Normalizes `text` to NFC cluster-by-cluster while tracking how each normalized
  * UTF-16 boundary maps back to the original string, so matched ranges can be
  * sliced from `text` without altering the original Unicode representation.
+ *
+ * A cluster grows only while the next code point actually composes under NFC.
+ * Extra Hangul jamo that stay separate after NFC keep their own source ranges,
+ * so several matches cannot collapse onto the same original span.
  */
 const buildNormalizedIndex = (text: string) => {
   let normalized = '';
@@ -43,21 +63,23 @@ const buildNormalizedIndex = (text: string) => {
 
   while (i < text.length) {
     const origStart = i;
-    const firstCp = text.codePointAt(i)!;
+    let origEnd = nextCodePointIndex(text, i);
+    let normSlice = text.slice(origStart, origEnd).normalize('NFC');
 
-    i += firstCp > 0xffff ? 2 : 1;
+    while (origEnd < text.length) {
+      const nextEnd = nextCodePointIndex(text, origEnd);
+      const extendedNorm = text.slice(origStart, nextEnd).normalize('NFC');
 
-    while (i < text.length) {
-      const nextCp = text.codePointAt(i)!;
+      const appended =
+        normSlice + text.slice(origEnd, nextEnd).normalize('NFC');
 
-      if (!isClusterContinuation(nextCp)) break;
+      if (extendedNorm === appended) break;
 
-      i += nextCp > 0xffff ? 2 : 1;
+      origEnd = nextEnd;
+      normSlice = extendedNorm;
     }
 
-    const origEnd = i;
     const origSlice = text.slice(origStart, origEnd);
-    const normSlice = origSlice.normalize('NFC');
     const normStart = normalized.length;
 
     normalized += normSlice;
@@ -73,15 +95,21 @@ const buildNormalizedIndex = (text: string) => {
         normEndToOrig[normStart + k + 1] = origEnd;
       }
     }
+
+    i = origEnd;
   }
 
   return { normalized, normStartToOrig, normEndToOrig };
 };
 
 /**
- * Finds all non-overlapping match ranges of `query` in `text` using the same
- * NFC normalization and `Intl.Collator` semantics as React Aria's `useFilter`,
- * returning UTF-16 `[start, end)` ranges against the original `text`.
+ * Finds all non-overlapping match ranges of `query` in `text` using NFC
+ * normalization and `Intl.Collator` semantics, returning UTF-16 `[start, end)`
+ * ranges against the original `text`.
+ *
+ * A candidate may be longer than `query` when it contains combining marks that
+ * NFC does not compose and that the collator ignores. Emitted ranges stay
+ * ordered and non-overlapping.
  */
 export const findMatchRanges = (
   text?: string,
@@ -100,45 +128,51 @@ export const findMatchRanges = (
   const { normalized, normStartToOrig, normEndToOrig } =
     buildNormalizedIndex(text);
 
-  const sliceLen = normalizedQuery.length;
+  const queryPrimaries = primaryCount(normalizedQuery);
   const ranges: HighlightRange[] = [];
 
   let scan = 0;
 
-  while (scan + sliceLen <= normalized.length) {
+  while (scan < normalized.length) {
     if (isLowSurrogate(normalized.charCodeAt(scan))) {
       scan += 1;
       continue;
     }
 
-    if (
-      activeCollator.compare(
-        normalizedQuery,
-        normalized.slice(scan, scan + sliceLen)
-      ) === 0
-    ) {
-      let normEnd = scan + sliceLen;
+    let end = scan;
+    let matchedEnd = -1;
 
-      // Keep trailing combining marks attached to the matched base character.
-      while (normEnd < normalized.length) {
-        const nextCp = normalized.codePointAt(normEnd)!;
+    while (end < normalized.length) {
+      const nextEnd = nextCodePointIndex(normalized, end);
+      const candidate = normalized.slice(scan, nextEnd);
 
-        if (!COMBINING_MARK.test(String.fromCodePoint(nextCp))) break;
-
-        normEnd += nextCp > 0xffff ? 2 : 1;
+      if (activeCollator.compare(normalizedQuery, candidate) === 0) {
+        matchedEnd = nextEnd;
+        end = nextEnd;
+        continue;
       }
 
-      const origStart = normStartToOrig[scan]!;
-      const origEnd = normEndToOrig[normEnd]!;
+      end = nextEnd;
 
-      if (origEnd > origStart) {
-        ranges.push([origStart, origEnd]);
-      }
-
-      scan = normEnd;
-    } else {
-      scan += 1;
+      if (matchedEnd !== -1 || primaryCount(candidate) > queryPrimaries) break;
     }
+
+    if (matchedEnd === -1) {
+      scan = nextCodePointIndex(normalized, scan);
+      continue;
+    }
+
+    let origStart = normStartToOrig[scan]!;
+    const origEnd = normEndToOrig[matchedEnd]!;
+    const previousEnd = ranges.at(-1)?.[1] ?? 0;
+
+    if (origStart < previousEnd) origStart = previousEnd;
+
+    if (origEnd > origStart) {
+      ranges.push([origStart, origEnd]);
+    }
+
+    scan = matchedEnd;
   }
 
   return ranges;

@@ -1679,6 +1679,93 @@ describe('DropdownMenu', () => {
 
         expect(getMarkTexts(footerOption)).toEqual([]);
       });
+
+      it('should not highlight an independent DropdownMenu inside the footer', async () => {
+        render(
+          <DropdownMenu defaultOpen>
+            <Button data-testid="control">Actions</Button>
+            <DropdownMenu.Popover>
+              <DropdownMenu.Autocomplete>
+                <SearchInput aria-label="Search menu" />
+                <DropdownMenu.Content>
+                  <DropdownMenu.Item id="copy">Copy</DropdownMenu.Item>
+                  <DropdownMenu.Item id="paste">Paste</DropdownMenu.Item>
+                </DropdownMenu.Content>
+                <DropdownMenu.Footer>
+                  <DropdownMenu.Content aria-label="History">
+                    <DropdownMenu.Item id="history">
+                      Paste history
+                    </DropdownMenu.Item>
+                  </DropdownMenu.Content>
+                </DropdownMenu.Footer>
+              </DropdownMenu.Autocomplete>
+            </DropdownMenu.Popover>
+          </DropdownMenu>
+        );
+
+        await userEvent.type(
+          screen.getByRole('searchbox', { name: 'Search menu' }),
+          'pas'
+        );
+
+        const historyItem = await screen.findByRole('menuitem', {
+          name: 'Paste history',
+        });
+
+        expect(getMarkTexts(historyItem)).toEqual([]);
+
+        expect(
+          getMarkTexts(
+            screen.getByRole('menuitem', {
+              name: 'Paste',
+            })
+          )
+        ).toEqual(['Pas']);
+      });
+
+      it('should highlight a footer menu that has its own autocomplete', async () => {
+        render(
+          <DropdownMenu defaultOpen>
+            <Button data-testid="control">Actions</Button>
+            <DropdownMenu.Popover>
+              <DropdownMenu.Autocomplete>
+                <SearchInput aria-label="Search menu" />
+                <DropdownMenu.Content>
+                  <DropdownMenu.Item id="copy">Copy</DropdownMenu.Item>
+                </DropdownMenu.Content>
+                <DropdownMenu.Footer>
+                  <DropdownMenu.Autocomplete>
+                    <SearchInput aria-label="Search history" />
+                    <DropdownMenu.Content aria-label="History">
+                      <DropdownMenu.Item id="history">
+                        Paste history
+                      </DropdownMenu.Item>
+                      <DropdownMenu.Item id="copies">
+                        Copy history
+                      </DropdownMenu.Item>
+                    </DropdownMenu.Content>
+                  </DropdownMenu.Autocomplete>
+                </DropdownMenu.Footer>
+              </DropdownMenu.Autocomplete>
+            </DropdownMenu.Popover>
+          </DropdownMenu>
+        );
+
+        await userEvent.type(
+          await screen.findByRole('searchbox', { name: 'Search history' }),
+          'pas'
+        );
+
+        const historyItem = await screen.findByRole('menuitem', {
+          name: 'Paste history',
+        });
+
+        expect(getMarkTexts(historyItem)).toEqual(['Pas']);
+
+        expect(
+          screen.queryByRole('menuitem', { name: 'Copy history' })
+        ).not.toBeInTheDocument();
+      });
     });
   });
 
