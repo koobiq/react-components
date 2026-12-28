@@ -87,6 +87,7 @@ export function TreeSelectInner<
     defaultInputValue = '',
     labelAlign,
     placeholder,
+    showPlaceholder,
     labelPlacement,
     onClear,
     isClearable,
@@ -359,6 +360,7 @@ export function TreeSelectInner<
       isInvalid: isInvalidAria,
       isDisabled,
       isReadOnly,
+      showPlaceholder,
       ref: triggerRef,
     },
     slotProps?.group

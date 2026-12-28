@@ -9,6 +9,7 @@ import { Input } from '../Input';
 import { InputNumber } from '../InputNumber';
 import { Provider } from '../Provider';
 import { SearchInput } from '../SearchInput';
+import { SelectNext } from '../SelectNext';
 import { TagInput } from '../TagInput';
 import { Textarea } from '../Textarea';
 
@@ -67,7 +68,18 @@ const nativeFields: [string, (props: StateProps) => ReactElement][] = [
   ],
 ];
 
-const fields = nativeFields;
+const selectField: [string, (props: StateProps) => ReactElement][] = [
+  [
+    'SelectNext',
+    (props) => (
+      <SelectNext label="Field" placeholder="Placeholder" {...props}>
+        {null}
+      </SelectNext>
+    ),
+  ],
+];
+
+const fields = [...nativeFields, ...selectField];
 
 describe.each(fields)('%s placeholder visibility', (_name, renderField) => {
   it('hides the placeholder when disabled or read-only by default', () => {
@@ -145,6 +157,23 @@ it.each(nativeFields)(
     expect(control).not.toBeNull();
   }
 );
+
+it('keeps the SelectNext placeholder text in the DOM when hidden', () => {
+  const { container } = render(
+    inProvider(
+      <SelectNext label="Field" placeholder="Placeholder" isDisabled>
+        {null}
+      </SelectNext>
+    )
+  );
+
+  expect(getGroup(container)).toHaveAttribute(
+    'data-placeholder-hidden',
+    'true'
+  );
+
+  expect(container).toHaveTextContent('Placeholder');
+});
 
 it('lets slotProps.group.showPlaceholder override the field prop', () => {
   const { container } = render(

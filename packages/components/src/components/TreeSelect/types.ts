@@ -113,6 +113,12 @@ export type TreeSelectProps<
    * @default 'start'
    */
   labelAlign?: TreeSelectPropLabelAlign;
+  /**
+   * Whether the placeholder stays visible when the field is disabled or
+   * read-only. Overrides the Form value.
+   * @default false
+   */
+  showPlaceholder?: boolean;
   /** If true, the input will take up the full width of its container. */
   fullWidth?: boolean;
   /** Additional CSS class. */
