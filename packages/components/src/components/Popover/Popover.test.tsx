@@ -937,4 +937,269 @@ describe('Popover', () => {
       observerSpy.restore();
     });
   });
+
+  describe('virtual anchor', () => {
+    const getLastPopoverOptions = () => {
+      const calls = usePopoverSpy.mock.calls;
+
+      return calls[calls.length - 1]?.[0];
+    };
+
+    const mockViewport = (width: number, height: number) => {
+      vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(width);
+
+      vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(
+        height
+      );
+
+      // jsdom reports `null` offsetParent and empty `transform` computed
+      // styles, so React Aria's containing-block search stops at the portal
+      // wrapper (zero height). Anchor it to the body so positioning resolves
+      // against the mocked viewport like in a browser.
+      vi.spyOn(HTMLElement.prototype, 'offsetParent', 'get').mockReturnValue(
+        document.body
+      );
+    };
+
+    const mockRootSize = (width: number, height: number) => {
+      vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(
+        function (this: HTMLElement) {
+          return this.dataset.testid === 'root' ? width : 0;
+        }
+      );
+
+      vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(
+        function (this: HTMLElement) {
+          return this.dataset.testid === 'root' ? height : 0;
+        }
+      );
+    };
+
+    it('should position against getTargetRect without anchorRef or control', () => {
+      mockViewport(1024, 768);
+      mockRootSize(200, 64);
+      const rect = new DOMRect(100, 200, 0, 0);
+
+      render(
+        <Popover
+          {...baseProps}
+          isOpen
+          placement="bottom"
+          getTargetRect={() => rect}
+        >
+          Popover
+        </Popover>
+      );
+
+      const target = getLastPopoverOptions().triggerRef.current as Element;
+
+      expect(target).toBeInstanceOf(HTMLElement);
+      expect(target).toHaveAttribute('aria-hidden', 'true');
+      expect(target).toHaveAttribute('data-slot', 'virtual-anchor');
+      expect(target.getBoundingClientRect()).toBe(rect);
+      expect(getRoot()).not.toHaveAttribute('gettargetrect');
+      expect(getRoot()).toHaveAttribute('data-placement', 'bottom');
+      // Centered under the point (x=0), then pushed to the 12px containerPadding.
+      expect(getRoot()).toHaveStyle({ left: '12px', top: '200px' });
+    });
+
+    it('should apply placement, offset and crossOffset to the virtual rect', () => {
+      mockViewport(1024, 768);
+      mockRootSize(200, 64);
+
+      render(
+        <Popover
+          {...baseProps}
+          isOpen
+          placement="bottom"
+          offset={8}
+          crossOffset={16}
+          getTargetRect={() => new DOMRect(100, 200, 0, 0)}
+        >
+          Popover
+        </Popover>
+      );
+
+      expect(getRoot()).toHaveStyle({ left: '16px', top: '208px' });
+    });
+
+    it('should flip away from the viewport edge using the virtual rect', () => {
+      mockViewport(1024, 768);
+      mockRootSize(200, 64);
+
+      render(
+        <Popover
+          {...baseProps}
+          isOpen
+          placement="bottom"
+          getTargetRect={() => new DOMRect(560, 750, 0, 0)}
+        >
+          Popover
+        </Popover>
+      );
+
+      expect(getRoot()).toHaveAttribute('data-placement', 'top');
+      // Flipped above the point: bottom edge at 768 - 18 = 750 (the point),
+      // so the overlay top sits at 686.
+      expect(getRoot()).toHaveStyle({ left: '460px', bottom: '18px' });
+    });
+
+    it.each([null, undefined])(
+      'should fall back to anchorRef when getTargetRect returns %s',
+      (value) => {
+        const anchorRef = createRef<HTMLSpanElement>();
+        const anchorRect = new DOMRect(40, 60, 80, 24);
+
+        vi.spyOn(
+          HTMLElement.prototype,
+          'getBoundingClientRect'
+        ).mockImplementation(function (this: HTMLElement) {
+          if (this.dataset.testid === 'anchor') {
+            return anchorRect;
+          }
+
+          return createDOMRect(200, 64);
+        });
+
+        render(
+          <>
+            <span data-testid="anchor" ref={anchorRef} />
+            <Popover
+              {...baseProps}
+              isOpen
+              anchorRef={anchorRef}
+              getTargetRect={() => value}
+            >
+              Popover
+            </Popover>
+          </>
+        );
+
+        const target = getLastPopoverOptions().triggerRef.current as Element;
+
+        expect(target).not.toBe(anchorRef.current);
+        expect(target.getBoundingClientRect()).toBe(anchorRect);
+      }
+    );
+
+    it('should use a zero rectangle when getTargetRect returns null and no anchor exists', () => {
+      render(
+        <Popover {...baseProps} isOpen getTargetRect={() => null}>
+          Popover
+        </Popover>
+      );
+
+      const target = getLastPopoverOptions().triggerRef.current as Element;
+      const rect = target.getBoundingClientRect();
+
+      expect([rect.x, rect.y, rect.width, rect.height]).toEqual([0, 0, 0, 0]);
+    });
+
+    it('should position from getTargetRect while control still opens the popover', async () => {
+      const onOpenChange = vi.fn((value) => value);
+      const rect = new DOMRect(100, 200, 0, 0);
+
+      render(
+        <Popover
+          {...baseProps}
+          onOpenChange={onOpenChange}
+          control={(props) => (
+            <Button data-testid="control" {...props}>
+              Open
+            </Button>
+          )}
+          getTargetRect={() => rect}
+        >
+          Popover
+        </Popover>
+      );
+
+      const control = screen.getByTestId('control');
+
+      await userEvent.click(control);
+
+      expect(onOpenChange).toHaveBeenCalledTimes(1);
+      expect(getLastPopoverOptions().triggerRef.current).not.toBe(control);
+
+      expect(
+        getLastPopoverOptions().triggerRef.current.getBoundingClientRect()
+      ).toBe(rect);
+    });
+
+    it('should read the latest getTargetRect callback on every measurement', () => {
+      const first = new DOMRect(10, 20, 0, 0);
+      const second = new DOMRect(30, 40, 0, 0);
+
+      const { rerender } = render(
+        <Popover {...baseProps} isOpen getTargetRect={() => first}>
+          Popover
+        </Popover>
+      );
+
+      const target = getLastPopoverOptions().triggerRef.current as Element;
+
+      expect(target.getBoundingClientRect()).toBe(first);
+
+      rerender(
+        <Popover {...baseProps} isOpen getTargetRect={() => second}>
+          Popover
+        </Popover>
+      );
+
+      expect(target.getBoundingClientRect()).toBe(second);
+    });
+
+    it('should treat a zero-size virtual rect as a small trigger', () => {
+      render(
+        <Popover
+          {...baseProps}
+          isOpen
+          placement="top start"
+          getTargetRect={() => new DOMRect(100, 200, 0, 0)}
+        >
+          Popover
+        </Popover>
+      );
+
+      expect(getLastPopoverOptions()).toMatchObject({
+        crossOffset: -17,
+        arrowBoundaryOffset: 17,
+      });
+    });
+
+    it('should not apply small-trigger alignment to a regular virtual rect', () => {
+      render(
+        <Popover
+          {...baseProps}
+          isOpen
+          placement="top start"
+          getTargetRect={() => new DOMRect(100, 200, 100, 32)}
+        >
+          Popover
+        </Popover>
+      );
+
+      expect(getLastPopoverOptions()).toMatchObject({
+        crossOffset: 0,
+        arrowBoundaryOffset: 20,
+      });
+    });
+
+    it('should keep the anchor element as the positioning target when getTargetRect is omitted', () => {
+      const anchorRef = createRef<HTMLSpanElement>();
+
+      render(
+        <>
+          <span data-testid="anchor" ref={anchorRef} />
+          <Popover {...baseProps} isOpen anchorRef={anchorRef}>
+            Popover
+          </Popover>
+        </>
+      );
+
+      expect(getLastPopoverOptions().triggerRef.current).toBe(
+        anchorRef.current
+      );
+    });
+  });
 });

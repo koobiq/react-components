@@ -26,6 +26,7 @@ import { Dialog } from '../Dialog';
 import s from './Popover.module.css';
 import { PopoverGroupContext } from './PopoverGroupContext';
 import type { PopoverInnerProps } from './types';
+import { useVirtualAnchor } from './useVirtualAnchor';
 import { normalizeInlineSize } from './utils';
 
 type PopoverInnerComponentProps = PopoverInnerProps & {
@@ -51,6 +52,7 @@ export const PopoverInner: FC<PopoverInnerComponentProps> = (props) => {
     control,
     children,
     anchorRef,
+    getTargetRect,
     slotProps,
     className,
     isNonModal,
@@ -68,7 +70,13 @@ export const PopoverInner: FC<PopoverInnerComponentProps> = (props) => {
   const domRef = useDOMRef<ComponentRef<'div'>>(popoverRef);
 
   const controlRef = useRef<HTMLButtonElement | null>(null);
-  const targetRef = anchorRef || controlRef;
+  const fallbackTargetRef = anchorRef || controlRef;
+
+  const { isVirtual, virtualAnchorRef, targetRef } = useVirtualAnchor(
+    getTargetRect,
+    fallbackTargetRef
+  );
+
   const { direction } = useLocale();
 
   // A submenu joins the group of its menu instead of standing on its own.
@@ -192,38 +200,48 @@ export const PopoverInner: FC<PopoverInnerComponentProps> = (props) => {
       : children;
 
   const renderPopover = (transition: string) => (
-    <div
-      ref={domRef}
-      data-size={size}
-      data-placement={placement}
-      data-transition={transition}
-      data-arrow={showArrow || undefined}
-      className={clsx(s.base, s[size], className)}
-      {...mergeProps(popoverProps, other)}
-      style={
-        {
-          ...props.style,
-          ...popoverProps.style,
-          // React Aria hardcodes `z-index: 100000` here. Strip it so the layer
-          // comes from CSS and every overlay shares one stacking plane, where
-          // the DOM order of the portals decides. A `style` prop still wins.
-          zIndex: props.style?.zIndex,
-          '--popover-inline-size': normalizeInlineSize(size),
-        } as CSSProperties
-      }
-    >
-      {showArrow && <div {...arrowProps} data-placement={placement} />}
+    <>
+      {isVirtual && (
+        <div
+          ref={virtualAnchorRef}
+          className={s.virtualAnchor}
+          data-slot="virtual-anchor"
+          aria-hidden="true"
+        />
+      )}
       <div
-        {...slotProps?.container}
-        className={clsx(s.container, slotProps?.container?.className)}
+        ref={domRef}
+        data-size={size}
+        data-placement={placement}
+        data-transition={transition}
+        data-arrow={showArrow || undefined}
+        className={clsx(s.base, s[size], className)}
+        {...mergeProps(popoverProps, other)}
+        style={
+          {
+            ...props.style,
+            ...popoverProps.style,
+            // React Aria hardcodes `z-index: 100000` here. Strip it so the layer
+            // comes from CSS and every overlay shares one stacking plane, where
+            // the DOM order of the portals decides. A `style` prop still wins.
+            zIndex: props.style?.zIndex,
+            '--popover-inline-size': normalizeInlineSize(size),
+          } as CSSProperties
+        }
       >
-        {type === 'dialog' ? (
-          <Dialog {...dialogProps}>{resolvedChildren}</Dialog>
-        ) : (
-          resolvedChildren
-        )}
+        {showArrow && <div {...arrowProps} data-placement={placement} />}
+        <div
+          {...slotProps?.container}
+          className={clsx(s.container, slotProps?.container?.className)}
+        >
+          {type === 'dialog' ? (
+            <Dialog {...dialogProps}>{resolvedChildren}</Dialog>
+          ) : (
+            resolvedChildren
+          )}
+        </div>
       </div>
-    </div>
+    </>
   );
 
   return (
