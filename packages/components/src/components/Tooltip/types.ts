@@ -87,7 +87,7 @@ export type TooltipProps = ExtendableProps<
     /**
      * The additional offset applied along the main axis between the element and its
      * anchor element.
-     * @default 0
+     * @default 4 (`0` when `hideArrow={false}`)
      */
     offset?: number;
     /**
