@@ -43,11 +43,13 @@ describe('Menu', () => {
     expect(control).toHaveAttribute('aria-expanded', 'false');
 
     await userEvent.click(control);
+
     await waitFor(() =>
       expect(control).toHaveAttribute('aria-expanded', 'true')
     );
 
     await userEvent.keyboard('{Escape}');
+
     await waitFor(() =>
       expect(control).toHaveAttribute('aria-expanded', 'false')
     );

@@ -372,6 +372,7 @@ describe('Popover', () => {
       expect(control).toHaveAttribute('aria-expanded', 'false');
 
       await userEvent.click(control);
+
       await waitFor(() =>
         expect(control).toHaveAttribute('aria-expanded', 'true')
       );

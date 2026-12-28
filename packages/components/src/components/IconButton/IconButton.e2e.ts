@@ -10,6 +10,7 @@ test.describe('IconButton', () => {
 
   test('expanded state uses the active color', async ({ page }) => {
     await e2eGotoStory(page, 'e2e-iconbutton--expanded-states');
+
     const color = (testId: string) =>
       page.getByTestId(testId).evaluate((el) => getComputedStyle(el).color);
 

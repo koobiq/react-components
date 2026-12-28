@@ -45,6 +45,7 @@ test.describe('Button', () => {
 
   test('expanded state uses the active palette', async ({ page }) => {
     await e2eGotoStory(page, 'e2e-button--expanded-states');
+
     const background = (testId: string) =>
       page
         .getByTestId(testId)
@@ -53,9 +54,11 @@ test.describe('Button', () => {
     const pressed = await background('pressed');
     expect(await background('expanded')).toBe(pressed);
     expect(await background('expanded-hover')).toBe(pressed);
+
     expect(await background('expanded-disabled')).toBe(
       await background('disabled')
     );
+
     expect(await background('expanded-loading')).toBe(
       await background('normal-loading')
     );

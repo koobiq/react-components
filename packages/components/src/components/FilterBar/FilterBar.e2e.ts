@@ -179,6 +179,7 @@ test.describe('FilterBar', () => {
       probe.style.backgroundColor = getComputedStyle(el).getPropertyValue(
         '--button-bg-color-active'
       );
+
       document.body.appendChild(probe);
       const color = getComputedStyle(probe).backgroundColor;
       probe.remove();

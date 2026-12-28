@@ -68,7 +68,11 @@ export const ExpandedStates: Story = {
       >
         <IconPlus16 />
       </IconButton>
-      <IconButton data-testid="expanded" aria-label="expanded" aria-expanded="true">
+      <IconButton
+        data-testid="expanded"
+        aria-label="expanded"
+        aria-expanded="true"
+      >
         <IconPlus16 />
       </IconButton>
       <IconButton data-testid="disabled" aria-label="disabled" isDisabled>

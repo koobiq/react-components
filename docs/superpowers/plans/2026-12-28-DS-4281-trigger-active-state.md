@@ -48,6 +48,7 @@
 - [ ] **Step 1: Add the e2e story, grid state and failing computed-style test**
 
 In `Button.e2e.stories.tsx`:
+
 - add `{ title: 'expanded', 'aria-expanded': true }` to `states` right after `{ title: 'active', className: s.pressed }`;
 - add a story:
 
@@ -56,13 +57,31 @@ export const ExpandedStates: Story = {
   render: () => (
     <div style={{ display: 'flex', gap: 8 }}>
       <Button data-testid="normal">normal</Button>
-      <Button data-testid="pressed" className={s.pressed}>pressed</Button>
-      <Button data-testid="expanded" aria-expanded="true">expanded</Button>
-      <Button data-testid="expanded-hover" aria-expanded="true" className={s.hovered}>expanded hover</Button>
-      <Button data-testid="disabled" isDisabled>disabled</Button>
-      <Button data-testid="expanded-disabled" aria-expanded="true" isDisabled>expanded disabled</Button>
-      <Button data-testid="normal-loading" isLoading>normal loading</Button>
-      <Button data-testid="expanded-loading" aria-expanded="true" isLoading>expanded loading</Button>
+      <Button data-testid="pressed" className={s.pressed}>
+        pressed
+      </Button>
+      <Button data-testid="expanded" aria-expanded="true">
+        expanded
+      </Button>
+      <Button
+        data-testid="expanded-hover"
+        aria-expanded="true"
+        className={s.hovered}
+      >
+        expanded hover
+      </Button>
+      <Button data-testid="disabled" isDisabled>
+        disabled
+      </Button>
+      <Button data-testid="expanded-disabled" aria-expanded="true" isDisabled>
+        expanded disabled
+      </Button>
+      <Button data-testid="normal-loading" isLoading>
+        normal loading
+      </Button>
+      <Button data-testid="expanded-loading" aria-expanded="true" isLoading>
+        expanded loading
+      </Button>
     </div>
   ),
 };
@@ -81,8 +100,12 @@ test('expanded state uses the active palette', async ({ page }) => {
   const pressed = await background('pressed');
   expect(await background('expanded')).toBe(pressed);
   expect(await background('expanded-hover')).toBe(pressed);
-  expect(await background('expanded-disabled')).toBe(await background('disabled'));
-  expect(await background('expanded-loading')).toBe(await background('normal-loading'));
+  expect(await background('expanded-disabled')).toBe(
+    await background('disabled')
+  );
+  expect(await background('expanded-loading')).toBe(
+    await background('normal-loading')
+  );
 });
 ```
 
@@ -133,6 +156,7 @@ git commit -m "fix(Button): use active palette when aria-expanded (DS-4281)"
 - [ ] **Step 1: Add the e2e story, grid state and failing computed-style test**
 
 In `IconButton.e2e.stories.tsx`:
+
 - add `{ title: 'expanded', 'aria-expanded': true }` to `states` right after `{ title: 'active', className: s.pressed }`;
 - add a story (import `IconPlus16` already present):
 
@@ -140,11 +164,34 @@ In `IconButton.e2e.stories.tsx`:
 export const ExpandedStates: Story = {
   render: () => (
     <div style={{ display: 'flex', gap: 8 }}>
-      <IconButton data-testid="normal" aria-label="normal"><IconPlus16 /></IconButton>
-      <IconButton data-testid="pressed" aria-label="pressed" className={s.pressed}><IconPlus16 /></IconButton>
-      <IconButton data-testid="expanded" aria-label="expanded" aria-expanded="true"><IconPlus16 /></IconButton>
-      <IconButton data-testid="disabled" aria-label="disabled" isDisabled><IconPlus16 /></IconButton>
-      <IconButton data-testid="expanded-disabled" aria-label="expanded disabled" aria-expanded="true" isDisabled><IconPlus16 /></IconButton>
+      <IconButton data-testid="normal" aria-label="normal">
+        <IconPlus16 />
+      </IconButton>
+      <IconButton
+        data-testid="pressed"
+        aria-label="pressed"
+        className={s.pressed}
+      >
+        <IconPlus16 />
+      </IconButton>
+      <IconButton
+        data-testid="expanded"
+        aria-label="expanded"
+        aria-expanded="true"
+      >
+        <IconPlus16 />
+      </IconButton>
+      <IconButton data-testid="disabled" aria-label="disabled" isDisabled>
+        <IconPlus16 />
+      </IconButton>
+      <IconButton
+        data-testid="expanded-disabled"
+        aria-label="expanded disabled"
+        aria-expanded="true"
+        isDisabled
+      >
+        <IconPlus16 />
+      </IconButton>
     </div>
   ),
 };
@@ -218,7 +265,14 @@ git commit -m "fix(IconButton): use active color when aria-expanded (DS-4281)"
 it('marks the control with aria-expanded while open', async () => {
   const user = userEvent.setup();
   render(
-    <Menu {...baseProps} control={(props) => <Button data-testid="control" {...props}>Actions</Button>}>
+    <Menu
+      {...baseProps}
+      control={(props) => (
+        <Button data-testid="control" {...props}>
+          Actions
+        </Button>
+      )}
+    >
       <Menu.Item key="a">A</Menu.Item>
     </Menu>
   );
@@ -227,7 +281,9 @@ it('marks the control with aria-expanded while open', async () => {
   await user.click(control);
   await waitFor(() => expect(control).toHaveAttribute('aria-expanded', 'true'));
   await user.keyboard('{Escape}');
-  await waitFor(() => expect(control).toHaveAttribute('aria-expanded', 'false'));
+  await waitFor(() =>
+    expect(control).toHaveAttribute('aria-expanded', 'false')
+  );
 });
 ```
 
@@ -236,7 +292,10 @@ it('marks the control with aria-expanded while open', async () => {
 ```tsx
 it('marks the control with aria-expanded while open', async () => {
   render(
-    <Popover {...baseProps} control={(props) => <Button data-testid="control" {...props} />}>
+    <Popover
+      {...baseProps}
+      control={(props) => <Button data-testid="control" {...props} />}
+    >
       content
     </Popover>
   );
@@ -283,7 +342,9 @@ Expected: PASS (contract tests; if any fails, the overlay does not expose `aria-
 In `ActionsPanel.e2e.stories.tsx` add an overflow story `More` with enough actions (e.g. 16 `ActionsPanel.Action` items) to force the More button at the 1200px viewport; in `ActionsPanel.e2e.ts` add:
 
 ```ts
-test('keeps the More trigger active while its menu is open', async ({ page }) => {
+test('keeps the More trigger active while its menu is open', async ({
+  page,
+}) => {
   await e2eGotoStory(page, 'e2e-actionspanel--more');
   const trigger = page.locator('[data-slot="more-action"]');
   await trigger.click();
@@ -300,7 +361,9 @@ Run: `node tools/e2e/run.mjs -g "keeps the More trigger active"` → PASS. (Impo
 In `FilterBar.e2e.ts` add:
 
 ```ts
-test('keeps a pipe trigger active while its popover is open', async ({ page }) => {
+test('keeps a pipe trigger active while its popover is open', async ({
+  page,
+}) => {
   await goto(page, STORY.interaction);
   const trigger = page.getByRole('button', { name: /^Text/ });
   await trigger.click();
@@ -309,7 +372,9 @@ test('keeps a pipe trigger active while its popover is open', async ({ page }) =
 
   const activeBackground = await trigger.evaluate((el) => {
     const probe = document.createElement('div');
-    probe.style.backgroundColor = getComputedStyle(el).getPropertyValue('--button-bg-color-active');
+    probe.style.backgroundColor = getComputedStyle(el).getPropertyValue(
+      '--button-bg-color-active'
+    );
     document.body.appendChild(probe);
     const color = getComputedStyle(probe).backgroundColor;
     probe.remove();
@@ -342,10 +407,11 @@ Run:
 - [ ] **Step 2: Review every changed PNG**
 
 Run `git status --short` and inspect the changed baselines (`git diff --stat` plus the images in the diff). Expected changes only:
+
 - new `expanded` column in the `Button` / `IconButton` state grids;
 - active-coloured triggers in the `Open` stories of `Menu`, `Popover`, `DropdownMenu`, `AppSwitcher`, `NotificationCenter`;
 - no change in `SplitButton` (same tokens).
-If a component outside that list changed, inspect why before continuing.
+  If a component outside that list changed, inspect why before continuing.
 
 - [ ] **Step 3: Re-run the affected e2e without `--update-snapshots`**
 
@@ -355,6 +421,7 @@ Expected: all PASS.
 - [ ] **Step 4: Run unit tests, type-check, lint and format gates**
 
 Run:
+
 - `pnpm vitest run packages/components/src/components/Button packages/components/src/components/IconButton packages/components/src/components/Menu packages/components/src/components/Popover packages/components/src/components/DropdownMenu packages/components/src/components/ActionsPanel packages/components/src/components/FilterBar`
 - `pnpm type-check`
 - `pnpm lint:js --max-warnings=0` and `pnpm lint:css --max-warnings=0` (use `npx stylelint ...` if the script quoting breaks on Windows)

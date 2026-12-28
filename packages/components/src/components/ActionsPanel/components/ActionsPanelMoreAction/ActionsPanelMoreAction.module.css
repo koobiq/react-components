@@ -3,17 +3,11 @@
   flex-shrink: 0;
   background-color: var(--kbq-background-transparent);
 
-  &[data-hovered='true']:not(
-      [data-loading='true'],
-      [aria-expanded='true']
-    ) {
+  &[data-hovered='true']:not([data-loading='true'], [aria-expanded='true']) {
     background-color: var(--kbq-states-background-contrast-hover);
   }
 
-  &[data-pressed='true']:not(
-      [data-loading='true'],
-      [aria-expanded='true']
-    ) {
+  &[data-pressed='true']:not([data-loading='true'], [aria-expanded='true']) {
     background-color: var(--kbq-states-background-contrast-active);
   }
 
