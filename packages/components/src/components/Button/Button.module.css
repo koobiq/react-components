@@ -77,6 +77,12 @@
   background-color: var(--button-bg-color-active);
 }
 
+.base[aria-expanded='true']:not(.loading):not(.disabled) {
+  --button-border-color: var(--button-border-color-active);
+
+  background-color: var(--button-bg-color-active);
+}
+
 .loading,
 .disabled {
   cursor: default;

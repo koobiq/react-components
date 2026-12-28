@@ -26,6 +26,7 @@ const states: State[] = [
   { title: 'normal' },
   { title: 'hover', className: s.hovered },
   { title: 'active', className: s.pressed },
+  { title: 'expanded', 'aria-expanded': true },
   { title: 'focus', className: s.focusVisible },
   { title: 'progress', isLoading: true },
 ];
@@ -71,5 +72,38 @@ export const StateAndStyleWithIcons: Story = {
       startIcon={<IconPlay16 />}
       endIcon={<IconChevronDownS16 />}
     />
+  ),
+};
+
+export const ExpandedStates: Story = {
+  render: () => (
+    <div style={{ display: 'flex', gap: 8 }}>
+      <Button data-testid="normal">normal</Button>
+      <Button data-testid="pressed" className={s.pressed}>
+        pressed
+      </Button>
+      <Button data-testid="expanded" aria-expanded="true">
+        expanded
+      </Button>
+      <Button
+        data-testid="expanded-hover"
+        aria-expanded="true"
+        className={s.hovered}
+      >
+        expanded hover
+      </Button>
+      <Button data-testid="disabled" isDisabled>
+        disabled
+      </Button>
+      <Button data-testid="expanded-disabled" aria-expanded="true" isDisabled>
+        expanded disabled
+      </Button>
+      <Button data-testid="normal-loading" isLoading>
+        normal loading
+      </Button>
+      <Button data-testid="expanded-loading" aria-expanded="true" isLoading>
+        expanded loading
+      </Button>
+    </div>
   ),
 };
