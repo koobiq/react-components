@@ -163,6 +163,32 @@ test.describe('FilterBar', () => {
     });
   });
 
+  test('keeps a pipe trigger active while its popover is open', async ({
+    page,
+  }) => {
+    await goto(page, STORY.interaction);
+    const trigger = page.getByRole('button', { name: /^Text/ }).first();
+
+    await trigger.click();
+    await expect(page.getByRole('textbox', { name: 'Text' })).toBeVisible();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+
+    const activeBackground = await trigger.evaluate((el) => {
+      const probe = document.createElement('div');
+
+      probe.style.backgroundColor = getComputedStyle(el).getPropertyValue(
+        '--button-bg-color-active'
+      );
+      document.body.appendChild(probe);
+      const color = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+
+      return color;
+    });
+
+    await expect(trigger).toHaveCSS('background-color', activeBackground);
+  });
+
   test.describe('PipeTruncation', () => {
     test('truncates the pipe name and value independently', async ({
       page,

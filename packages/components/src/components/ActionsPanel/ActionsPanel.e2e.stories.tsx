@@ -36,3 +36,17 @@ export const Open: Story = {
     </ActionsPanel>
   ),
 };
+
+const moreActions = Array.from({ length: 16 }, (_, index) => (
+  <ActionsPanel.Action key={`action-${index}`} icon={<IconPencil16 />}>
+    Action {index + 1}
+  </ActionsPanel.Action>
+));
+
+export const More: Story = {
+  render: () => (
+    <ActionsPanel selectedItemCount={moreActions.length}>
+      {moreActions}
+    </ActionsPanel>
+  ),
+};

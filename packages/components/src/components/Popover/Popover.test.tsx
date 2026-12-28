@@ -356,6 +356,26 @@ describe('Popover', () => {
 
       expect(onOpenChange.mock.results[0]?.value).toStrictEqual(true);
     });
+
+    it('marks the control with aria-expanded while open', async () => {
+      render(
+        <Popover
+          {...baseProps}
+          control={(props) => <Button data-testid="control" {...props} />}
+        >
+          content
+        </Popover>
+      );
+
+      const control = screen.getByTestId('control');
+
+      expect(control).toHaveAttribute('aria-expanded', 'false');
+
+      await userEvent.click(control);
+      await waitFor(() =>
+        expect(control).toHaveAttribute('aria-expanded', 'true')
+      );
+    });
   });
 
   describe('content', () => {

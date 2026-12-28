@@ -120,15 +120,6 @@
   z-index: 1;
 }
 
-.pipe > [data-slot='button'][aria-expanded='true']:not([data-disabled]),
-.addButton[data-slot='button'][aria-expanded='true']:not([data-disabled]),
-.filtersTrigger[data-slot='button'][aria-expanded='true']:not([data-disabled]),
-.action[data-slot='button'][aria-expanded='true']:not([data-disabled]) {
-  --button-border-color: var(--button-border-color-active);
-
-  background-color: var(--button-bg-color-active);
-}
-
 .divider {
   position: absolute;
   inset-inline-start: 0;

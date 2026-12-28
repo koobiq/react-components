@@ -76,6 +76,16 @@ describe('DropdownMenu', () => {
       expect(queryMenu()).not.toBeInTheDocument();
     });
 
+    it('marks the trigger with aria-expanded while open', async () => {
+      render(<Fixture />);
+
+      expect(getControl()).toHaveAttribute('aria-expanded', 'false');
+
+      await open();
+
+      expect(getControl()).toHaveAttribute('aria-expanded', 'true');
+    });
+
     it('should open on trigger press and render a menu', async () => {
       render(<Fixture />);
       await open();
