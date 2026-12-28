@@ -46,7 +46,9 @@ getTargetRect?: () => DOMRectReadOnly | null | undefined;
 
 ### Internal mechanism
 
-When `getTargetRect` is provided, `PopoverInner` renders a hidden `aria-hidden` zero-size `position: fixed` element with `pointer-events: none` inside the overlay portal and uses its ref as `triggerRef` (`targetRef`) for `usePopover` and the Koobiq overlay hooks. On attach, the element's `getBoundingClientRect` is replaced with a delegate that returns the callback result, falling back to `anchorRef` / `controlRef` bounds and finally a zero rectangle. The element exists only to satisfy React Aria's `Element` APIs; it is never painted and never receives pointer events.
+When `getTargetRect` is provided, `PopoverInner` renders a hidden `aria-hidden` zero-size `position: absolute` element with `pointer-events: none` inside the overlay portal and uses its ref as `triggerRef` (`targetRef`) for `usePopover` and the Koobiq overlay hooks. On attach, the element's `getBoundingClientRect` is replaced with a delegate that returns the callback result, falling back to `anchorRef` / `controlRef` bounds and finally a zero rectangle. The element exists only to satisfy React Aria's `Element` APIs; it is never painted and never receives pointer events.
+
+The anchor must not be `position: fixed`: when `portalContainer` is a positioned (or transformed/filtered) container, React Aria's `calculatePosition` converts the target rect into container coordinates through the offset-parent chain, and its `fixed` fast path would skip that conversion and displace the overlay by the container's viewport offset. `absolute` keeps the default body portal path unchanged (`isViewportContainer` ignores the node's own position).
 
 When `getTargetRect` is absent, no extra element is rendered and `targetRef` remains `anchorRef || controlRef`, so existing positioning is byte-for-byte on the old path.
 

@@ -646,6 +646,58 @@ test.describe('Popover', () => {
       ).toBeLessThanOrEqual(1);
     });
 
+    test('aligns to the virtual rect inside a positioned portal container', async ({
+      page,
+    }) => {
+      const params = {
+        placement: 'bottom',
+        x: 560,
+        y: 340,
+        width: 0,
+        height: 0,
+      };
+
+      // Baseline with the default body portal.
+      await gotoVirtualCase(page, params);
+      const base = (await readVirtualGeometry(page)).metrics;
+
+      // The portal container is `position: fixed` at (80, 60), so the
+      // overlay's containing block is not the documentElement. Without
+      // converting the virtual rect into container coordinates, the overlay
+      // would be displaced by the container's viewport offset.
+      await gotoVirtualCase(page, {
+        ...params,
+        portalLeft: 80,
+        portalTop: 60,
+      });
+
+      const { metrics, arrowTipX } = await readVirtualGeometry(page);
+
+      const isPortaled = await page.evaluate(() =>
+        Boolean(
+          document
+            .querySelector('[data-testid="overlay"]')
+            ?.closest('[data-testid="portal-container"]')
+        )
+      );
+
+      expect(isPortaled).toBe(true);
+      expect(metrics.overlayPlacement).toBe('bottom');
+      expect(metrics.triggerRect.width).toBe(0);
+
+      expect(
+        Math.abs(metrics.overlayRect.top - base.overlayRect.top)
+      ).toBeLessThanOrEqual(1);
+
+      expect(
+        Math.abs(metrics.overlayRect.left - base.overlayRect.left)
+      ).toBeLessThanOrEqual(1);
+
+      expect(
+        Math.abs(arrowTipX - metrics.triggerRect.left)
+      ).toBeLessThanOrEqual(1);
+    });
+
     test('renders the virtual anchor hidden from pointer and assistive tech', async ({
       page,
     }) => {

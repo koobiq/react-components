@@ -231,7 +231,17 @@ const VirtualAnchorGeometryFixture = () => {
   const crossOffset = parseNumberParam(params.get('crossOffset'));
   const dir = params.get('dir') === 'rtl' ? 'rtl' : 'ltr';
 
+  // When either is set, the popover portals into a `fixed` container offset
+  // from the viewport origin, so the overlay's containing block is not the
+  // documentElement.
+  const portalLeft = parseNumberParam(params.get('portalLeft'));
+  const portalTop = parseNumberParam(params.get('portalTop'));
+
   const [ready, setReady] = useState(false);
+
+  const [portalContainer, setPortalContainer] = useState<HTMLDivElement | null>(
+    null
+  );
 
   useLayoutEffect(() => {
     const previousDir = document.documentElement.dir;
@@ -244,6 +254,9 @@ const VirtualAnchorGeometryFixture = () => {
   }, [dir]);
 
   const rect = new DOMRect(x, y, width, height);
+
+  const withPositionedPortal =
+    portalLeft !== undefined || portalTop !== undefined;
 
   return (
     <Provider locale={dir === 'rtl' ? 'ar-AE' : 'en-US'}>
@@ -258,7 +271,22 @@ const VirtualAnchorGeometryFixture = () => {
           pointerEvents: 'none',
         }}
       />
-      {ready && (
+      {ready && withPositionedPortal && (
+        <div
+          ref={setPortalContainer}
+          data-testid="portal-container"
+          style={{
+            position: 'fixed',
+            left: portalLeft ?? 0,
+            top: portalTop ?? 0,
+            // Large enough not to constrain the overlay's max-height math;
+            // only the offset from the viewport origin matters here.
+            inlineSize: 800,
+            blockSize: 600,
+          }}
+        />
+      )}
+      {ready && (!withPositionedPortal || portalContainer) && (
         <Popover
           isOpen
           size="auto"
@@ -267,6 +295,7 @@ const VirtualAnchorGeometryFixture = () => {
           offset={offset}
           crossOffset={crossOffset}
           getTargetRect={() => rect}
+          portalContainer={portalContainer ?? undefined}
           data-testid="overlay"
         >
           <Popover.Body>

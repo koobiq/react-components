@@ -1,5 +1,5 @@
 import type { RefCallback, RefObject } from 'react';
-import { useCallback, useRef } from 'react';
+import { useCallback, useInsertionEffect, useRef } from 'react';
 
 export type VirtualAnchorTarget = {
   isVirtual: boolean;
@@ -20,7 +20,12 @@ export const useVirtualAnchor = (
 ): VirtualAnchorTarget => {
   const getTargetRectRef = useRef(getTargetRect);
 
-  getTargetRectRef.current = getTargetRect;
+  // Keep the latest callback without writing during render, so an aborted
+  // concurrent render cannot leave the ref pointing at an uncommitted value.
+  // An insertion effect runs before layout effects that measure the anchor.
+  useInsertionEffect(() => {
+    getTargetRectRef.current = getTargetRect;
+  });
 
   const virtualAnchorNodeRef = useRef<HTMLDivElement | null>(null);
 

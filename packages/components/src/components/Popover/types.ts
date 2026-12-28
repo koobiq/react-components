@@ -130,6 +130,10 @@ export type PopoverProps = {
    * Return a viewport-coordinate rectangle, or a zero-size rectangle for a point
    * such as the mouse cursor. When it returns `null` or `undefined`, positioning
    * falls back to the `anchorRef` or `control` element.
+   *
+   * The rectangle is re-read on open, on placement/offset changes and on
+   * window/overlay resize; it is not tracked continuously while the popover
+   * stays open.
    */
   getTargetRect?: () => DOMRectReadOnly | null | undefined;
   /**
