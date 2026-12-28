@@ -164,6 +164,12 @@ export const useSmallTriggerOverlayOffset = ({
     const previousNode = observedNodeRef.current;
 
     if (nextNode === previousNode) {
+      if (nextNode) {
+        // Virtual anchors report new bounds through getBoundingClientRect
+        // without changing CSS size, so ResizeObserver may stay silent.
+        updateMeasuredSize(measureBorderBox(nextNode));
+      }
+
       return;
     }
 

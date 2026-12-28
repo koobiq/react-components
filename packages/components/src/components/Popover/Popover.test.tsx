@@ -1077,7 +1077,7 @@ describe('Popover', () => {
 
         const target = getLastPopoverOptions().triggerRef.current as Element;
 
-        expect(target).not.toBe(anchorRef.current);
+        expect(target).toBe(anchorRef.current);
         expect(target.getBoundingClientRect()).toBe(anchorRect);
       }
     );
@@ -1093,6 +1093,37 @@ describe('Popover', () => {
       const rect = target.getBoundingClientRect();
 
       expect([rect.x, rect.y, rect.width, rect.height]).toEqual([0, 0, 0, 0]);
+    });
+
+    it('should close a non-modal popover on fallback anchor container scroll when getTargetRect returns null', () => {
+      const onOpenChange = vi.fn((value) => value);
+      const anchorRef = createRef<HTMLDivElement>();
+
+      render(
+        <>
+          <div data-testid="scroll-container">
+            <div ref={anchorRef} />
+          </div>
+          <Popover
+            {...baseProps}
+            onOpenChange={onOpenChange}
+            isNonModal
+            isOpen
+            anchorRef={anchorRef}
+            getTargetRect={() => null}
+          >
+            Popover
+          </Popover>
+        </>
+      );
+
+      act(() => {
+        screen
+          .getByTestId('scroll-container')
+          .dispatchEvent(new Event('scroll'));
+      });
+
+      expect(onOpenChange).toHaveBeenCalledWith(false);
     });
 
     it('should position from getTargetRect while control still opens the popover', async () => {
@@ -1169,6 +1200,57 @@ describe('Popover', () => {
 
     it('should not apply small-trigger alignment to a regular virtual rect', () => {
       render(
+        <Popover
+          {...baseProps}
+          isOpen
+          placement="top start"
+          getTargetRect={() => new DOMRect(100, 200, 100, 32)}
+        >
+          Popover
+        </Popover>
+      );
+
+      expect(getLastPopoverOptions()).toMatchObject({
+        crossOffset: 0,
+        arrowBoundaryOffset: 20,
+      });
+    });
+
+    it('should refresh small-trigger alignment when virtual bounds change between a rect and a point', () => {
+      const { rerender } = render(
+        <Popover
+          {...baseProps}
+          isOpen
+          placement="top start"
+          getTargetRect={() => new DOMRect(100, 200, 100, 32)}
+        >
+          Popover
+        </Popover>
+      );
+
+      expect(getLastPopoverOptions()).toMatchObject({
+        crossOffset: 0,
+        arrowBoundaryOffset: 20,
+      });
+
+      rerender(
+        <Popover
+          {...baseProps}
+          isOpen
+          placement="top start"
+          offset={8}
+          getTargetRect={() => new DOMRect(100, 200, 0, 0)}
+        >
+          Popover
+        </Popover>
+      );
+
+      expect(getLastPopoverOptions()).toMatchObject({
+        crossOffset: -17,
+        arrowBoundaryOffset: 17,
+      });
+
+      rerender(
         <Popover
           {...baseProps}
           isOpen

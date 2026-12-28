@@ -74,7 +74,8 @@ export const PopoverInner: FC<PopoverInnerComponentProps> = (props) => {
 
   const { isVirtual, virtualAnchorRef, targetRef } = useVirtualAnchor(
     getTargetRect,
-    fallbackTargetRef
+    fallbackTargetRef,
+    state.isOpen
   );
 
   const { direction } = useLocale();

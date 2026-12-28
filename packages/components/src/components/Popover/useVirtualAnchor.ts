@@ -1,5 +1,15 @@
 import type { RefCallback, RefObject } from 'react';
-import { useCallback, useInsertionEffect, useRef } from 'react';
+import {
+  useCallback,
+  useInsertionEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+
+import { useIsomorphicEffect } from '@koobiq/react-core';
+
+type TargetKind = 'virtual' | 'fallback';
 
 export type VirtualAnchorTarget = {
   isVirtual: boolean;
@@ -13,10 +23,14 @@ export type VirtualAnchorTarget = {
  * Aria requires a real target element, so the rectangle travels as the
  * element's bounds; a falsy result falls back to the `anchorRef`/`control`
  * element, then to a zero rectangle.
+ *
+ * When a fallback element exists, a falsy result makes that real element the
+ * target again so React Aria keeps its scroll-dismissal ancestry.
  */
 export const useVirtualAnchor = (
   getTargetRect: (() => DOMRectReadOnly | null | undefined) | undefined,
-  fallbackRef: RefObject<Element | null>
+  fallbackRef: RefObject<Element | null>,
+  isOpen: boolean
 ): VirtualAnchorTarget => {
   const getTargetRectRef = useRef(getTargetRect);
 
@@ -26,6 +40,9 @@ export const useVirtualAnchor = (
   useInsertionEffect(() => {
     getTargetRectRef.current = getTargetRect;
   });
+
+  const [targetKind, setTargetKind] = useState<TargetKind>('virtual');
+  const targetKindRef = useRef<TargetKind>('virtual');
 
   const virtualAnchorNodeRef = useRef<HTMLDivElement | null>(null);
 
@@ -55,9 +72,37 @@ export const useVirtualAnchor = (
 
   const isVirtual = getTargetRect !== undefined;
 
+  useIsomorphicEffect(() => {
+    if (!isVirtual || !isOpen) {
+      return;
+    }
+
+    const nextKind: TargetKind =
+      getTargetRectRef.current?.() || !fallbackRef.current
+        ? 'virtual'
+        : 'fallback';
+
+    if (targetKindRef.current !== nextKind) {
+      targetKindRef.current = nextKind;
+      setTargetKind(nextKind);
+    }
+  });
+
+  const targetRef = useMemo<RefObject<Element | null>>(() => {
+    if (!isVirtual) {
+      return fallbackRef;
+    }
+
+    if (targetKind === 'fallback' && fallbackRef.current) {
+      return fallbackRef;
+    }
+
+    return virtualAnchorNodeRef;
+  }, [isVirtual, targetKind, fallbackRef]);
+
   return {
     isVirtual,
     virtualAnchorRef,
-    targetRef: isVirtual ? virtualAnchorNodeRef : fallbackRef,
+    targetRef,
   };
 };
