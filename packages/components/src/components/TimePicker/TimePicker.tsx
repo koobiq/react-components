@@ -46,6 +46,7 @@ export function TimePickerRender<T extends TimeValue>(
     labelPlacement,
     errorMessage,
     labelAlign,
+    showPlaceholder,
     caption,
     label,
     slotProps,
@@ -127,6 +128,7 @@ export function TimePickerRender<T extends TimeValue>(
       isInvalid,
       isDisabled,
       isReadOnly,
+      showPlaceholder,
       endAddon,
     },
     slotProps?.group

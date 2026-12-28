@@ -4,6 +4,8 @@ import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { Autocomplete } from '../Autocomplete';
+import { DateInput } from '../DateInput';
+import { DatePicker } from '../DatePicker';
 import { Form } from '../Form';
 import { Input } from '../Input';
 import { InputNumber } from '../InputNumber';
@@ -12,6 +14,7 @@ import { SearchInput } from '../SearchInput';
 import { SelectNext } from '../SelectNext';
 import { TagInput } from '../TagInput';
 import { Textarea } from '../Textarea';
+import { TimePicker } from '../TimePicker';
 
 type StateProps = {
   isDisabled?: boolean;
@@ -79,7 +82,13 @@ const selectField: [string, (props: StateProps) => ReactElement][] = [
   ],
 ];
 
-const fields = [...nativeFields, ...selectField];
+const dateFields: [string, (props: StateProps) => ReactElement][] = [
+  ['DateInput', (props) => <DateInput label="Field" {...props} />],
+  ['DatePicker', (props) => <DatePicker label="Field" {...props} />],
+  ['TimePicker', (props) => <TimePicker label="Field" {...props} />],
+];
+
+const fields = [...nativeFields, ...selectField, ...dateFields];
 
 describe.each(fields)('%s placeholder visibility', (_name, renderField) => {
   it('hides the placeholder when disabled or read-only by default', () => {

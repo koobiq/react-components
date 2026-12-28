@@ -70,6 +70,12 @@ export type TimePickerProps<T extends TimeValue> = {
    * @default 'start'
    */
   labelAlign?: TimePickerPropLabelAlign;
+  /**
+   * Whether the placeholder stays visible when the field is disabled or
+   * read-only. Overrides the Form value.
+   * @default false
+   */
+  showPlaceholder?: boolean;
   /** Addon placed before the children. */
   startAddon?: ReactNode;
   /** Addon placed after the children. */
