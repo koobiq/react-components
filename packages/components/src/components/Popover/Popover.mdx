@@ -99,6 +99,15 @@ if there isn't enough space.
 
 <Story of={Stories.Placement} />
 
+## Virtual anchor
+
+Use `getTargetRect` when the popover should anchor to an arbitrary rectangle in viewport coordinates,
+such as the mouse cursor or a text selection. A zero-size rectangle is treated as a point.
+With `getTargetRect`, `anchorRef` and `control` are not required — open the popover with `isOpen`
+and `onOpenChange`. Returning `null` or `undefined` falls back to `anchorRef` or `control`.
+
+<Story of={Stories.VirtualAnchor} />
+
 ## Offsets
 
 The popover's offset with respect to its anchor element can be
