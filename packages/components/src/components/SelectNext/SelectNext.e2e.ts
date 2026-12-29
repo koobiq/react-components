@@ -74,6 +74,25 @@ test.describe('SelectNext', () => {
     }
   });
 
+  test('placeholder hidden state in forced colors', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await e2eGotoStory(page, 'e2e-selectnext--state-and-style');
+
+    const row = (label: string) =>
+      page.getByLabel(label, { exact: true }).first();
+
+    for (const label of ['disabled', 'readonly']) {
+      await expect(row(label)).toHaveCSS('opacity', '0');
+    }
+
+    for (const label of [
+      'disabled showPlaceholder',
+      'readonly showPlaceholder',
+    ]) {
+      await expect(row(label)).toHaveCSS('opacity', '1');
+    }
+  });
+
   test('nested field placeholders follow their own group', async ({ page }) => {
     await e2eGotoStory(page, 'e2e-selectnext--nested-placeholders');
 

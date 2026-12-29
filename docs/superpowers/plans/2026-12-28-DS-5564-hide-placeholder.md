@@ -112,9 +112,10 @@ Expected: FAIL — `data-placeholder-hidden` is missing in the disabled/read-onl
 - `Form/FormContext.tsx`: add `showPlaceholder?: boolean;` to `FormContextProps`.
 - `Form/Form.tsx`: destructure `showPlaceholder` from `props` (so it does not leak into `...other`) and include it in the `FormContext.Provider` value.
 - `FormField/FormFieldControlGroup/types.ts` (`FormFieldControlGroupProps`): add `showPlaceholder?: boolean;` with JSDoc including `Overrides the Form value.` and `@default false`.
-- `FormField/FormFieldControlGroup/FormFieldControlGroup.tsx`: import `useForm` from `../../Form`, destructure `showPlaceholder`, and compute:
-  `const { showPlaceholder: formShowPlaceholder } = useForm();`
-  `const isPlaceholderHidden = Boolean(isDisabled || isReadOnly) && !(showPlaceholder ?? formShowPlaceholder ?? false);`
+- `FormField/FormFieldControlGroup/FormFieldControlGroup.tsx`: import `useForm` from `../../Form`, destructure `showPlaceholder`, `isDisabled` and `isReadOnly`, and compute:
+  `const { isDisabled: formIsDisabled, isReadOnly: formIsReadOnly, showPlaceholder: formShowPlaceholder } = useForm();`
+  `const isPlaceholderHidden = Boolean((isNativeDisabled ?? isDisabled ?? formIsDisabled) || (isNativeReadOnly ?? isReadOnly ?? formIsReadOnly)) && !(showPlaceholder ?? formShowPlaceholder ?? false);`
+  (`isNativeDisabled`/`isNativeReadOnly` carry native-slot overrides and only affect placeholder visibility.)
   Add `data-placeholder-hidden={isPlaceholderHidden || undefined}` to `Group` next to `data-readonly`.
 
 - [ ] **Step 4: Add the CSS hiding rules**

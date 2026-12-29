@@ -205,14 +205,19 @@ convention) when `(isDisabled || isReadOnly)` and the resolved
   Applies to `Input`, `Textarea`, `InputNumber`, `SearchInput`, `TagInput` /
   `TagAutocomplete`, `Autocomplete`.
 - `FormFieldSelect.module.css`: `.hasPlaceholder` takes its colour from
-  `var(--form-field-placeholder-color, var(--form-field-control-placeholder-color))`.
+  `var(--form-field-placeholder-color, var(--form-field-control-placeholder-color))`
+  and fades with `opacity: var(--form-field-placeholder-opacity, 1)`.
+  Forced-colors modes force-adjust `color` but not `opacity`, so the opacity
+  keeps the hidden placeholder invisible there too.
   Applies to `SelectNext`, `TreeSelect`, `TimeRange.Field` (and deprecated
   `Select`). The placeholder text and the size-bearing `.hiddenPlaceholder`
   span stay in place.
 - `DateSegment.module.css`: hide placeholder segments and literal separators
   that are drawn with the placeholder colour via
   `opacity: var(--form-field-placeholder-opacity, 1)` on `.placeholder` and
-  `.literal:not(.hasValue)`. `opacity` also wins over `.base:focus`'s
+  `.literal:not(.hasValue)`. A literal separator counts as a value once any
+  editable segment is filled, so a partially entered read-only or disabled
+  date keeps its separators visible. `opacity` also wins over `.base:focus`'s
   `HighlightText`, so a focused read-only segment does not reveal the
   placeholder; the control group's own focus ring is unaffected. Applies to
   `DateInput`, `DatePicker` and `TimePicker`.

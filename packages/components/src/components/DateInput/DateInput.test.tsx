@@ -2,6 +2,7 @@ import { createRef } from 'react';
 
 import { type CalendarDate, parseDate } from '@internationalized/date';
 import { screen, render } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
 import { describe, it, expect } from 'vitest';
 
 import { Form } from '../Form';
@@ -238,6 +239,26 @@ describe('DateInput', () => {
       );
 
       expect(getRoot()).not.toHaveAttribute('data-readonly', 'true');
+    });
+  });
+
+  it('keeps literal separators visible for a partially entered read-only date', async () => {
+    const user = userEvent.setup();
+    const { container, rerender } = render(<DateInput {...baseProps} />);
+    const [year] = screen.getAllByRole('spinbutton');
+
+    await user.click(year);
+    await user.keyboard('{ArrowUp}');
+    rerender(<DateInput {...baseProps} isReadOnly />);
+
+    const separators = container.querySelectorAll(
+      '[data-slot="form-field-control-group"] [aria-hidden="true"]'
+    );
+
+    expect(separators.length).toBeGreaterThan(0);
+
+    separators.forEach((separator) => {
+      expect(separator.className).toMatch(/hasValue/);
     });
   });
 });

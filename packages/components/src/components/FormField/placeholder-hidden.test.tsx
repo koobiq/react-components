@@ -26,6 +26,18 @@ type StateProps = {
 const getGroup = (container: HTMLElement) =>
   container.querySelector('[data-slot="form-field-control-group"]');
 
+// `textContent` would include the aria-hidden sizing span of FormFieldSelect,
+// so strip it to assert on the text assistive tech actually reads.
+const getAccessibleText = (root: Element | null) => {
+  if (!root) return '';
+
+  const clone = root.cloneNode(true) as Element;
+
+  clone.querySelectorAll('[aria-hidden]').forEach((node) => node.remove());
+
+  return clone.textContent ?? '';
+};
+
 const inProvider = (node: ReactElement) => <Provider>{node}</Provider>;
 
 const nativeFields: [string, (props: StateProps) => ReactElement][] = [
@@ -323,7 +335,9 @@ it('keeps the SelectNext placeholder text in the DOM when hidden', () => {
     'true'
   );
 
-  expect(container).toHaveTextContent('Placeholder');
+  expect(
+    getAccessibleText(container.querySelector('[data-slot="select-value"]'))
+  ).toContain('Placeholder');
 });
 
 it('keeps the TimeRange placeholder text in the DOM when hidden', () => {
@@ -340,7 +354,9 @@ it('keeps the TimeRange placeholder text in the DOM when hidden', () => {
     'true'
   );
 
-  expect(container).toHaveTextContent('Placeholder');
+  expect(
+    getAccessibleText(container.querySelector('[data-slot="select-value"]'))
+  ).toContain('Placeholder');
 });
 
 it('lets slotProps.group.showPlaceholder override the field prop', () => {

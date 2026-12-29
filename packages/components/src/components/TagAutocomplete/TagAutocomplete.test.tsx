@@ -23,7 +23,10 @@ type HarnessProps = {
   fieldRef?: Ref<HTMLInputElement>;
   startAddon?: ReactNode;
   endAddon?: ReactNode;
+  isDisabled?: boolean;
   isReadOnly?: boolean;
+  showPlaceholder?: boolean;
+  placeholder?: string;
   allowsEmptyCollection?: boolean;
   disableCloseOnSelect?: boolean;
   disableHighlight?: boolean;
@@ -56,7 +59,10 @@ function Harness(props: HarnessProps) {
     fieldRef,
     startAddon,
     endAddon,
+    isDisabled,
     isReadOnly,
+    showPlaceholder,
+    placeholder,
     allowsEmptyCollection,
     disableCloseOnSelect,
     disableHighlight,
@@ -121,7 +127,10 @@ function Harness(props: HarnessProps) {
       }}
       onRemove={(keys) => tags.remove(...keys)}
       listItems={suggestions}
+      isDisabled={isDisabled}
       isReadOnly={isReadOnly}
+      showPlaceholder={showPlaceholder}
+      placeholder={placeholder}
       allowsEmptyCollection={allowsEmptyCollection}
       disableCloseOnSelect={disableCloseOnSelect}
       disableHighlight={disableHighlight}
@@ -1089,6 +1098,53 @@ describe('TagAutocomplete', () => {
 
       const option = await screen.findByRole('option', { name: 'TypeScript' });
       expect(getMarkTexts(option)).toEqual(['Type']);
+    });
+  });
+
+  describe('placeholder visibility', () => {
+    const getGroup = (container: HTMLElement) =>
+      container.querySelector('[data-slot="form-field-control-group"]');
+
+    it('hides the placeholder when disabled and shows it with showPlaceholder', () => {
+      const { container, rerender } = render(
+        <Harness isDisabled placeholder="Placeholder" />
+      );
+
+      expect(getGroup(container)).toHaveAttribute(
+        'data-placeholder-hidden',
+        'true'
+      );
+
+      rerender(
+        <Harness isDisabled showPlaceholder placeholder="Placeholder" />
+      );
+
+      expect(getGroup(container)).not.toHaveAttribute(
+        'data-placeholder-hidden'
+      );
+    });
+
+    it('follows Form showPlaceholder for a read-only field', () => {
+      const { container, rerender } = render(
+        <Form isReadOnly showPlaceholder>
+          <Harness isReadOnly placeholder="Placeholder" />
+        </Form>
+      );
+
+      expect(getGroup(container)).not.toHaveAttribute(
+        'data-placeholder-hidden'
+      );
+
+      rerender(
+        <Form isReadOnly>
+          <Harness isReadOnly placeholder="Placeholder" />
+        </Form>
+      );
+
+      expect(getGroup(container)).toHaveAttribute(
+        'data-placeholder-hidden',
+        'true'
+      );
     });
   });
 });
