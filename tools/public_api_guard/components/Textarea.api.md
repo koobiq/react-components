@@ -24,7 +24,7 @@ error?: boolean;
 required?: boolean;
 hiddenLabel?: boolean;
 readonly?: boolean;
-} & Omit<TextFieldProps<HTMLTextAreaElement>, "children" | "className" | "description" | "inputElementType" | "isClearable" | "style" | "validationState">, "caption" | "className" | "cols" | "data-testid" | "expand" | "fullWidth" | "isLabelHidden" | "labelAlign" | "labelPlacement" | "rows" | "slotProps" | "style" | "variant"> & {
+} & Omit<TextFieldProps<HTMLTextAreaElement>, "children" | "className" | "description" | "inputElementType" | "isClearable" | "style" | "validationState">, "caption" | "className" | "cols" | "data-testid" | "expand" | "fullWidth" | "isLabelHidden" | "labelAlign" | "labelPlacement" | "rows" | "showPlaceholder" | "slotProps" | "style" | "variant"> & {
 className?: string;
 style?: CSSProperties;
 variant?: TextareaPropVariant;
@@ -32,6 +32,7 @@ fullWidth?: boolean;
 isLabelHidden?: boolean;
 labelPlacement?: TextareaPropLabelPlacement;
 labelAlign?: TextareaPropLabelAlign;
+showPlaceholder?: boolean;
 caption?: ReactNode;
 rows?: number;
 cols?: number;
@@ -78,6 +79,7 @@ export type TextareaProps = ExtendableProps<{
     isLabelHidden?: boolean;
     labelPlacement?: TextareaPropLabelPlacement;
     labelAlign?: TextareaPropLabelAlign;
+    showPlaceholder?: boolean;
     caption?: ReactNode;
     rows?: number;
     cols?: number;
@@ -104,10 +106,10 @@ export type TextareaRef = ComponentRef<'textarea'>;
 
 // Warnings were encountered during analysis:
 //
-// packages/components/dist/components/Textarea/Textarea.d.ts:25:9 - (ae-forgotten-export) The symbol "FormFieldLabelProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/Textarea/Textarea.d.ts:26:9 - (ae-forgotten-export) The symbol "FormFieldCaptionProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/Textarea/Textarea.d.ts:27:9 - (ae-forgotten-export) The symbol "FormFieldInputProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/Textarea/Textarea.d.ts:28:9 - (ae-forgotten-export) The symbol "FormFieldErrorProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/Textarea/Textarea.d.ts:26:9 - (ae-forgotten-export) The symbol "FormFieldLabelProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/Textarea/Textarea.d.ts:27:9 - (ae-forgotten-export) The symbol "FormFieldCaptionProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/Textarea/Textarea.d.ts:28:9 - (ae-forgotten-export) The symbol "FormFieldInputProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/Textarea/Textarea.d.ts:29:9 - (ae-forgotten-export) The symbol "FormFieldErrorProps" needs to be exported by the entry point index.d.ts
 
 // (No @packageDocumentation comment for this package)
 

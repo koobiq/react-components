@@ -20,6 +20,7 @@ isReadOnly?: boolean;
 labelPlacement?: FormFieldPropLabelPlacement | ResponsiveValue<FormFieldPropLabelPlacement>;
 labelAlign?: FormFieldPropLabelAlign | ResponsiveValue<FormFieldPropLabelAlign>;
 labelInlineSize?: FormPropLabelInlineSize | ResponsiveValue<FormPropLabelInlineSize>;
+showPlaceholder?: boolean;
 } & FormProps_2 & RefAttributes<HTMLFormElement>> & {
     Group: PolyForwardComponent<"div", FormGroupBaseProps, ElementType>;
     Caption: PolyForwardComponent<"div", FormCaptionBaseProps, ElementType>;
@@ -45,6 +46,7 @@ export type FormContextProps = {
     labelAlign?: FormFieldPropLabelAlign;
     isDisabled?: boolean;
     isReadOnly?: boolean;
+    showPlaceholder?: boolean;
 };
 
 // Warning: (ae-forgotten-export) The symbol "FormGroup" needs to be exported by the entry point index.d.ts
@@ -65,6 +67,7 @@ export type FormProps = {
     labelPlacement?: FormFieldPropLabelPlacement | ResponsiveValue<FormFieldPropLabelPlacement>;
     labelAlign?: FormFieldPropLabelAlign | ResponsiveValue<FormFieldPropLabelAlign>;
     labelInlineSize?: FormPropLabelInlineSize | ResponsiveValue<FormPropLabelInlineSize>;
+    showPlaceholder?: boolean;
 } & FormProps_2;
 
 // @public (undocumented)
@@ -78,9 +81,9 @@ export const useForm: () => FormContextProps;
 // packages/components/dist/components/Form/Form.d.ts:8:5 - (ae-forgotten-export) The symbol "FormFieldPropLabelPlacement" needs to be exported by the entry point index.d.ts
 // packages/components/dist/components/Form/Form.d.ts:8:5 - (ae-forgotten-export) The symbol "ResponsiveValue" needs to be exported by the entry point index.d.ts
 // packages/components/dist/components/Form/Form.d.ts:9:5 - (ae-forgotten-export) The symbol "FormFieldPropLabelAlign" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/Form/Form.d.ts:12:5 - (ae-forgotten-export) The symbol "FormGroupBaseProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/Form/Form.d.ts:13:5 - (ae-forgotten-export) The symbol "FormCaptionBaseProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/Form/Form.d.ts:14:5 - (ae-forgotten-export) The symbol "FormActionsBaseProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/Form/Form.d.ts:13:5 - (ae-forgotten-export) The symbol "FormGroupBaseProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/Form/Form.d.ts:14:5 - (ae-forgotten-export) The symbol "FormCaptionBaseProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/Form/Form.d.ts:15:5 - (ae-forgotten-export) The symbol "FormActionsBaseProps" needs to be exported by the entry point index.d.ts
 
 // (No @packageDocumentation comment for this package)
 

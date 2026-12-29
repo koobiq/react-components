@@ -69,6 +69,7 @@ export type TimePickerProps<T extends TimeValue> = {
     isLabelHidden?: boolean;
     labelPlacement?: TimePickerPropLabelPlacement;
     labelAlign?: TimePickerPropLabelAlign;
+    showPlaceholder?: boolean;
     startAddon?: ReactNode;
     endAddon?: ReactNode;
 } & AriaTimeFieldProps<T>;

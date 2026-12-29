@@ -27,7 +27,7 @@ import { TextProps } from '@koobiq/react-primitives';
 import { ValidationResult } from '@koobiq/react-core';
 
 // @public
-export const InputNumber: ForwardRefExoticComponent<Omit<Omit<NumberFieldProps, "children" | "description" | "inputElementType" | "validationState">, "caption" | "className" | "data-testid" | "endAddon" | "fullWidth" | "isLabelHidden" | "labelAlign" | "labelPlacement" | "slotProps" | "startAddon" | "style" | "variant" | keyof {
+export const InputNumber: ForwardRefExoticComponent<Omit<Omit<NumberFieldProps, "children" | "description" | "inputElementType" | "validationState">, "caption" | "className" | "data-testid" | "endAddon" | "fullWidth" | "isLabelHidden" | "labelAlign" | "labelPlacement" | "showPlaceholder" | "slotProps" | "startAddon" | "style" | "variant" | keyof {
 disabled?: boolean;
 error?: boolean;
 required?: boolean;
@@ -42,6 +42,7 @@ fullWidth?: boolean;
 isLabelHidden?: boolean;
 labelPlacement?: InputNumberPropLabelPlacement;
 labelAlign?: InputNumberPropLabelAlign;
+showPlaceholder?: boolean;
 caption?: ReactNode;
 style?: CSSProperties;
 'data-testid'?: string | number;
@@ -89,6 +90,7 @@ export type InputNumberProps = ExtendableProps<{
     isLabelHidden?: boolean;
     labelPlacement?: InputNumberPropLabelPlacement;
     labelAlign?: InputNumberPropLabelAlign;
+    showPlaceholder?: boolean;
     caption?: ReactNode;
     style?: CSSProperties;
     'data-testid'?: string | number;
@@ -115,12 +117,12 @@ export type InputNumberRef = ComponentRef<'input'>;
 
 // Warnings were encountered during analysis:
 //
-// packages/components/dist/components/InputNumber/InputNumber.d.ts:26:9 - (ae-forgotten-export) The symbol "FormFieldProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/InputNumber/InputNumber.d.ts:27:9 - (ae-forgotten-export) The symbol "FormFieldLabelProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/InputNumber/InputNumber.d.ts:28:9 - (ae-forgotten-export) The symbol "FormFieldInputProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/InputNumber/InputNumber.d.ts:29:9 - (ae-forgotten-export) The symbol "FormFieldCaptionProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/InputNumber/InputNumber.d.ts:30:9 - (ae-forgotten-export) The symbol "FormFieldControlGroupProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/InputNumber/InputNumber.d.ts:31:9 - (ae-forgotten-export) The symbol "FormFieldErrorProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/InputNumber/InputNumber.d.ts:27:9 - (ae-forgotten-export) The symbol "FormFieldProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/InputNumber/InputNumber.d.ts:28:9 - (ae-forgotten-export) The symbol "FormFieldLabelProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/InputNumber/InputNumber.d.ts:29:9 - (ae-forgotten-export) The symbol "FormFieldInputProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/InputNumber/InputNumber.d.ts:30:9 - (ae-forgotten-export) The symbol "FormFieldCaptionProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/InputNumber/InputNumber.d.ts:31:9 - (ae-forgotten-export) The symbol "FormFieldControlGroupProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/InputNumber/InputNumber.d.ts:32:9 - (ae-forgotten-export) The symbol "FormFieldErrorProps" needs to be exported by the entry point index.d.ts
 
 // (No @packageDocumentation comment for this package)
 

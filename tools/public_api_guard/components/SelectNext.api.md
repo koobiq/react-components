@@ -112,6 +112,7 @@ export type SelectNextProps<T extends object, M extends SelectionMode_2 = 'singl
     isClearable?: boolean;
     clearPredicate?: ClearPredicate<T>;
     isReadOnly?: boolean;
+    showPlaceholder?: boolean;
     startAddon?: ReactNode;
     endAddon?: ReactNode;
     style?: CSSProperties;
@@ -180,16 +181,16 @@ export type SelectNextTagProps = TagProps;
 // packages/components/dist/components/SelectNext/Select.d.ts:25:5 - (ae-forgotten-export) The symbol "ListItemTextProps" needs to be exported by the entry point index.d.ts
 // packages/components/dist/components/SelectNext/Select.d.ts:26:5 - (ae-forgotten-export) The symbol "ListItemAddonProps" needs to be exported by the entry point index.d.ts
 // packages/components/dist/components/SelectNext/Select.d.ts:27:5 - (ae-forgotten-export) The symbol "TagProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/SelectNext/types.d.ts:128:9 - (ae-forgotten-export) The symbol "PopoverProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/SelectNext/types.d.ts:129:9 - (ae-forgotten-export) The symbol "FormFieldLabelProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/SelectNext/types.d.ts:130:9 - (ae-forgotten-export) The symbol "IconButtonProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/SelectNext/types.d.ts:131:9 - (ae-forgotten-export) The symbol "FormFieldSelectProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/SelectNext/types.d.ts:132:9 - (ae-forgotten-export) The symbol "FormFieldCaptionProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/SelectNext/types.d.ts:133:9 - (ae-forgotten-export) The symbol "FormFieldControlGroupProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/SelectNext/types.d.ts:134:9 - (ae-forgotten-export) The symbol "DropdownFooterProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/SelectNext/types.d.ts:135:9 - (ae-forgotten-export) The symbol "FormFieldErrorProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/SelectNext/types.d.ts:136:9 - (ae-forgotten-export) The symbol "SelectListProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/SelectNext/types.d.ts:137:9 - (ae-forgotten-export) The symbol "SearchInputProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/SelectNext/types.d.ts:134:9 - (ae-forgotten-export) The symbol "PopoverProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/SelectNext/types.d.ts:135:9 - (ae-forgotten-export) The symbol "FormFieldLabelProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/SelectNext/types.d.ts:136:9 - (ae-forgotten-export) The symbol "IconButtonProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/SelectNext/types.d.ts:137:9 - (ae-forgotten-export) The symbol "FormFieldSelectProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/SelectNext/types.d.ts:138:9 - (ae-forgotten-export) The symbol "FormFieldCaptionProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/SelectNext/types.d.ts:139:9 - (ae-forgotten-export) The symbol "FormFieldControlGroupProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/SelectNext/types.d.ts:140:9 - (ae-forgotten-export) The symbol "DropdownFooterProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/SelectNext/types.d.ts:141:9 - (ae-forgotten-export) The symbol "FormFieldErrorProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/SelectNext/types.d.ts:142:9 - (ae-forgotten-export) The symbol "SelectListProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/SelectNext/types.d.ts:143:9 - (ae-forgotten-export) The symbol "SearchInputProps" needs to be exported by the entry point index.d.ts
 
 // (No @packageDocumentation comment for this package)
 
