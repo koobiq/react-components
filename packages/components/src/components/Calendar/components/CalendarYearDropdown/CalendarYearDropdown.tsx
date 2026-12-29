@@ -11,8 +11,6 @@ import type { ItemProps } from '../../../Collections';
 import { Menu } from '../../../Menu';
 import type { PopoverProps } from '../../../Popover';
 
-import s from './CalendarYearDropdown.module.css';
-
 export type CalendarYearDropdownProps = {
   state: CalendarState;
   /** The props used for each slot inside. */
@@ -90,7 +88,6 @@ export function CalendarYearDropdown({
       control={(props) => (
         <Button
           {...props}
-          className={s.trigger}
           variant="contrast-transparent"
           endIcon={<IconChevronDown16 />}
           isDisabled={state.isDisabled}

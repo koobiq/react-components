@@ -24,6 +24,7 @@ const states: State[] = [
   { title: 'normal' },
   { title: 'hover', className: s.hovered },
   { title: 'active', className: s.pressed },
+  { title: 'expanded', 'aria-expanded': true },
   { title: 'focus', className: s.focusVisible },
   { title: 'disabled', isDisabled: true },
 ];
@@ -51,5 +52,40 @@ export const StateAndStyle: Story = {
         ))
       )}
     </E2eGrid>
+  ),
+};
+
+export const ExpandedStates: Story = {
+  render: () => (
+    <div style={{ display: 'flex', gap: 8 }}>
+      <IconButton data-testid="normal" aria-label="normal">
+        <IconPlus16 />
+      </IconButton>
+      <IconButton
+        data-testid="pressed"
+        aria-label="pressed"
+        className={s.pressed}
+      >
+        <IconPlus16 />
+      </IconButton>
+      <IconButton
+        data-testid="expanded"
+        aria-label="expanded"
+        aria-expanded="true"
+      >
+        <IconPlus16 />
+      </IconButton>
+      <IconButton data-testid="disabled" aria-label="disabled" isDisabled>
+        <IconPlus16 />
+      </IconButton>
+      <IconButton
+        data-testid="expanded-disabled"
+        aria-label="expanded disabled"
+        aria-expanded="true"
+        isDisabled
+      >
+        <IconPlus16 />
+      </IconButton>
+    </div>
   ),
 };

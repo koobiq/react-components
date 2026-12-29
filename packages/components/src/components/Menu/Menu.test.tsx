@@ -1,6 +1,6 @@
 import { createRef } from 'react';
 
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 
@@ -23,6 +23,37 @@ describe('Menu', () => {
 
   const getRoot = () => screen.getByTestId('root');
   const getHeader = () => screen.getByTestId('header');
+
+  it('marks the control with aria-expanded while open', async () => {
+    render(
+      <Menu
+        {...baseProps}
+        control={(props) => (
+          <Button data-testid="control" {...props}>
+            Actions
+          </Button>
+        )}
+      >
+        <Menu.Item>item</Menu.Item>
+      </Menu>
+    );
+
+    const control = screen.getByTestId('control');
+
+    expect(control).toHaveAttribute('aria-expanded', 'false');
+
+    await userEvent.click(control);
+
+    await waitFor(() =>
+      expect(control).toHaveAttribute('aria-expanded', 'true')
+    );
+
+    await userEvent.keyboard('{Escape}');
+
+    await waitFor(() =>
+      expect(control).toHaveAttribute('aria-expanded', 'false')
+    );
+  });
 
   it('should forward a ref', () => {
     const ref = createRef<HTMLDivElement>();

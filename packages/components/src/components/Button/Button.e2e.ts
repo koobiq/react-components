@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
 import {
   e2eExpectSurface,
@@ -41,5 +41,26 @@ test.describe('Button', () => {
   test('with title, start and end icons', async ({ page }) => {
     await e2eGotoStory(page, 'e2e-button--state-and-style-with-icons');
     await e2eScreenshotThemes(page, '03');
+  });
+
+  test('expanded state uses the active palette', async ({ page }) => {
+    await e2eGotoStory(page, 'e2e-button--expanded-states');
+
+    const background = (testId: string) =>
+      page
+        .getByTestId(testId)
+        .evaluate((el) => getComputedStyle(el).backgroundColor);
+
+    const pressed = await background('pressed');
+    expect(await background('expanded')).toBe(pressed);
+    expect(await background('expanded-hover')).toBe(pressed);
+
+    expect(await background('expanded-disabled')).toBe(
+      await background('disabled')
+    );
+
+    expect(await background('expanded-loading')).toBe(
+      await background('normal-loading')
+    );
   });
 });

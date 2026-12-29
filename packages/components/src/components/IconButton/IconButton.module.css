@@ -63,6 +63,10 @@
   color: var(--icon-button-color-active);
 }
 
+.base[aria-expanded='true']:not(.disabled) {
+  color: var(--icon-button-color-active);
+}
+
 .focusVisible {
   --icon-button-outline-color: var(--kbq-states-line-focus-theme);
 }

@@ -3,7 +3,11 @@ import { createRequire } from 'node:module';
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 
-import { e2eGotoStory, e2eScreenshotThemes } from '../../../e2e/utils';
+import {
+  e2eExpectTokenColor,
+  e2eGotoStory,
+  e2eScreenshotThemes,
+} from '../../../e2e/utils';
 
 const STORY = {
   states: 'e2e-filterbar--states',
@@ -161,6 +165,23 @@ test.describe('FilterBar', () => {
       await expect(target).toBeVisible();
       await e2eScreenshotThemes(page, '01');
     });
+  });
+
+  test('keeps a pipe trigger active while its popover is open', async ({
+    page,
+  }) => {
+    await goto(page, STORY.interaction);
+    const trigger = page.getByRole('button', { name: /^Text/ }).first();
+
+    await trigger.click();
+    await expect(page.getByRole('textbox', { name: 'Text' })).toBeVisible();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+
+    await e2eExpectTokenColor(
+      trigger,
+      'background-color',
+      '--kbq-states-background-contrast-fade-active'
+    );
   });
 
   test.describe('PipeTruncation', () => {

@@ -336,6 +336,10 @@ describe('ActionsPanel', () => {
 
       await user.click(moreButton);
 
+      await waitFor(() =>
+        expect(moreButton).toHaveAttribute('aria-expanded', 'true')
+      );
+
       const menuItem = await waitFor(() => {
         const el = document.querySelector<HTMLElement>(
           '[role="menuitem"][data-key="delete"]'
