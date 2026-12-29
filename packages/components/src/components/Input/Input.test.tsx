@@ -106,6 +106,24 @@ describe('Input', () => {
       expect(getClearButton()).toBeDisabled();
     });
 
+    it('should stay disabled when the native input overrides readOnly to false', () => {
+      render(
+        <Input
+          {...baseProps}
+          slotProps={{
+            ...baseProps.slotProps,
+            input: { 'data-testid': 'input', readOnly: false },
+          }}
+          defaultValue="value"
+          isReadOnly
+          isClearable
+        />
+      );
+
+      expect(getClearButton()).not.toHaveAttribute('aria-hidden', 'true');
+      expect(getClearButton()).toBeDisabled();
+    });
+
     it('should clear the input and call handlers when clicked', async () => {
       const onClear = vi.fn();
       const onChange = vi.fn();

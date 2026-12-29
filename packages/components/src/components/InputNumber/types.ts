@@ -93,6 +93,12 @@ export type InputNumberProps = ExtendableProps<
      * @default 'start'
      */
     labelAlign?: InputNumberPropLabelAlign;
+    /**
+     * Whether the placeholder stays visible when the field is disabled or
+     * read-only. Overrides the Form value.
+     * @default false
+     */
+    showPlaceholder?: boolean;
     /** The helper text content. */
     caption?: ReactNode;
     /** Inline styles. */

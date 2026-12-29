@@ -96,6 +96,12 @@ export type SelectNextProps<
     clearPredicate?: ClearPredicate<T>;
     /** Whether the selection can be focused but not changed by the user. */
     isReadOnly?: boolean;
+    /**
+     * Whether the placeholder stays visible when the field is disabled or
+     * read-only. Overrides the Form value.
+     * @default false
+     */
+    showPlaceholder?: boolean;
     /** Addon placed before the children. */
     startAddon?: ReactNode;
     /** Addon placed after the children. */

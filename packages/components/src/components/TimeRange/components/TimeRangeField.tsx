@@ -54,6 +54,7 @@ export const TimeRangeField = forwardRef<
     labelPlacement,
     labelAlign,
     placeholder,
+    showPlaceholder,
     className,
     style,
     slotProps,
@@ -127,6 +128,7 @@ export const TimeRangeField = forwardRef<
       isDisabled,
       isReadOnly,
       isInvalid,
+      showPlaceholder,
       endAddon: <IconChevronDownS16 className={s.addon} />,
       onMouseDown: (event) => {
         const target = event.target as Element;

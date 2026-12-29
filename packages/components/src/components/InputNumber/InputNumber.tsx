@@ -43,6 +43,7 @@ export const InputNumber = forwardRef<InputNumberRef, InputNumberProps>(
       label,
       labelAlign,
       labelPlacement,
+      showPlaceholder,
       startAddon,
       endAddon,
       errorMessage,
@@ -113,7 +114,7 @@ export const InputNumber = forwardRef<InputNumberRef, InputNumberProps>(
 
     return (
       <FormField as={NumberField} {...rootProps}>
-        {({ isInvalid, isRequired, isDisabled }) => {
+        {({ isInvalid, isRequired, isDisabled, isReadonly: isReadOnly }) => {
           const labelProps = mergeProps<(FormFieldLabelProps | undefined)[]>(
             { isHidden: isLabelHidden, children: label, isRequired },
             slotProps?.label
@@ -153,6 +154,9 @@ export const InputNumber = forwardRef<InputNumberRef, InputNumberProps>(
               startAddon,
               isDisabled,
               isReadOnly,
+              showPlaceholder,
+              isNativeDisabled: slotProps?.input?.disabled,
+              isNativeReadOnly: slotProps?.input?.readOnly,
             },
             slotProps?.group
           );

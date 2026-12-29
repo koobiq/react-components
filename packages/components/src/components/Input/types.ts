@@ -92,6 +92,12 @@ export type InputProps = ExtendableProps<
      * @default 'start'
      */
     labelAlign?: InputPropLabelAlign;
+    /**
+     * Whether the placeholder stays visible when the field is disabled or
+     * read-only. Overrides the Form value.
+     * @default false
+     */
+    showPlaceholder?: boolean;
     /** Whether the field can be emptied. */
     isClearable?: boolean;
     /** Handler that is called when the clear button is clicked. */

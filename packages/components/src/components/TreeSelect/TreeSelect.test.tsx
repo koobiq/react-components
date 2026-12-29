@@ -319,6 +319,20 @@ describe('TreeSelect', () => {
       expect(getRoot()).toHaveAttribute('data-label-placement', 'side');
       expect(getRoot()).toHaveAttribute('data-label-align', 'end');
     });
+
+    it('should hide the placeholder in disabled and read-only states unless showPlaceholder is set', () => {
+      const group = () =>
+        getRoot().querySelector('[data-slot="form-field-control-group"]');
+
+      const { rerender } = renderTreeSelect({ isDisabled: true });
+      expect(group()).toHaveAttribute('data-placeholder-hidden', 'true');
+
+      rerender(<TreeSelectFixture isDisabled showPlaceholder />);
+      expect(group()).not.toHaveAttribute('data-placeholder-hidden');
+
+      rerender(<TreeSelectFixture isReadOnly />);
+      expect(group()).toHaveAttribute('data-placeholder-hidden', 'true');
+    });
   });
 
   describe('selection', () => {

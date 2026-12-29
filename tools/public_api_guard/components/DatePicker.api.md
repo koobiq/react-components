@@ -56,6 +56,7 @@ export type DatePickerProps<T extends DateValue> = {
     'data-testid'?: string | number;
     labelPlacement?: DateInputPropLabelPlacement;
     labelAlign?: DateInputPropLabelAlign;
+    showPlaceholder?: boolean;
     ref?: Ref<DateInputRef>;
     slotProps?: {
         root?: DateInputProps<T>;
@@ -76,12 +77,12 @@ export function DatePickerRender<T extends DateValue>(props: DatePickerProps<T>,
 //
 // packages/components/dist/components/DatePicker/types.d.ts:29:5 - (ae-forgotten-export) The symbol "DateInputPropLabelPlacement" needs to be exported by the entry point index.d.ts
 // packages/components/dist/components/DatePicker/types.d.ts:34:5 - (ae-forgotten-export) The symbol "DateInputPropLabelAlign" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/DatePicker/types.d.ts:36:5 - (ae-forgotten-export) The symbol "DateInputRef" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/DatePicker/types.d.ts:39:9 - (ae-forgotten-export) The symbol "DateInputProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/DatePicker/types.d.ts:41:9 - (ae-forgotten-export) The symbol "FormFieldLabelProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/DatePicker/types.d.ts:42:9 - (ae-forgotten-export) The symbol "PopoverProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/DatePicker/types.d.ts:43:9 - (ae-forgotten-export) The symbol "CalendarProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/DatePicker/types.d.ts:44:9 - (ae-forgotten-export) The symbol "IconButtonProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/DatePicker/types.d.ts:42:5 - (ae-forgotten-export) The symbol "DateInputRef" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/DatePicker/types.d.ts:45:9 - (ae-forgotten-export) The symbol "DateInputProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/DatePicker/types.d.ts:47:9 - (ae-forgotten-export) The symbol "FormFieldLabelProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/DatePicker/types.d.ts:48:9 - (ae-forgotten-export) The symbol "PopoverProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/DatePicker/types.d.ts:49:9 - (ae-forgotten-export) The symbol "CalendarProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/DatePicker/types.d.ts:50:9 - (ae-forgotten-export) The symbol "IconButtonProps" needs to be exported by the entry point index.d.ts
 
 // (No @packageDocumentation comment for this package)
 

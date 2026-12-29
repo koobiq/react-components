@@ -28,12 +28,13 @@ import { TextProps } from '@koobiq/react-primitives';
 import { ValidationResult } from '@koobiq/react-core';
 
 // @public
-export const SearchInput: ForwardRefExoticComponent<Omit<Omit<AriaSearchFieldProps, "description" | "validationState">, "caption" | "className" | "endAddon" | "fullWidth" | "isLabelHidden" | "labelAlign" | "labelPlacement" | "slotProps" | "startAddon" | "style" | "variant" | `data-${string}`> & {
+export const SearchInput: ForwardRefExoticComponent<Omit<Omit<AriaSearchFieldProps, "description" | "validationState">, "caption" | "className" | "endAddon" | "fullWidth" | "isLabelHidden" | "labelAlign" | "labelPlacement" | "showPlaceholder" | "slotProps" | "startAddon" | "style" | "variant" | `data-${string}`> & {
 className?: string;
 style?: CSSProperties;
 isLabelHidden?: boolean;
 labelPlacement?: SearchInputPropLabelPlacement;
 labelAlign?: SearchInputPropLabelAlign;
+showPlaceholder?: boolean;
 startAddon?: ReactNode;
 endAddon?: ReactNode;
 slotProps?: {
@@ -73,6 +74,7 @@ export type SearchInputProps = ExtendableProps<{
     isLabelHidden?: boolean;
     labelPlacement?: SearchInputPropLabelPlacement;
     labelAlign?: SearchInputPropLabelAlign;
+    showPlaceholder?: boolean;
     startAddon?: ReactNode;
     endAddon?: ReactNode;
     slotProps?: {
@@ -102,13 +104,13 @@ export type SearchInputRef = ComponentRef<'input'>;
 
 // Warnings were encountered during analysis:
 //
-// packages/components/dist/components/SearchInput/SearchInput.d.ts:12:9 - (ae-forgotten-export) The symbol "FormFieldProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/SearchInput/SearchInput.d.ts:13:9 - (ae-forgotten-export) The symbol "FormFieldLabelProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/SearchInput/SearchInput.d.ts:14:9 - (ae-forgotten-export) The symbol "FormFieldControlGroupProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/SearchInput/SearchInput.d.ts:15:9 - (ae-forgotten-export) The symbol "FormFieldInputProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/SearchInput/SearchInput.d.ts:16:9 - (ae-forgotten-export) The symbol "FormFieldCaptionProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/SearchInput/SearchInput.d.ts:17:9 - (ae-forgotten-export) The symbol "FormFieldErrorProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/SearchInput/SearchInput.d.ts:18:9 - (ae-forgotten-export) The symbol "FormFieldClearButtonProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/SearchInput/SearchInput.d.ts:13:9 - (ae-forgotten-export) The symbol "FormFieldProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/SearchInput/SearchInput.d.ts:14:9 - (ae-forgotten-export) The symbol "FormFieldLabelProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/SearchInput/SearchInput.d.ts:15:9 - (ae-forgotten-export) The symbol "FormFieldControlGroupProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/SearchInput/SearchInput.d.ts:16:9 - (ae-forgotten-export) The symbol "FormFieldInputProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/SearchInput/SearchInput.d.ts:17:9 - (ae-forgotten-export) The symbol "FormFieldCaptionProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/SearchInput/SearchInput.d.ts:18:9 - (ae-forgotten-export) The symbol "FormFieldErrorProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/SearchInput/SearchInput.d.ts:19:9 - (ae-forgotten-export) The symbol "FormFieldClearButtonProps" needs to be exported by the entry point index.d.ts
 
 // (No @packageDocumentation comment for this package)
 

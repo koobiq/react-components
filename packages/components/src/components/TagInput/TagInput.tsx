@@ -73,6 +73,7 @@ export function TagInputInner<T extends object>(
     'data-testid': dataTestId,
     slotProps,
     placeholder,
+    showPlaceholder,
   } = props;
 
   const {
@@ -168,6 +169,9 @@ export function TagInputInner<T extends object>(
       variant,
       isDisabled,
       isReadOnly,
+      showPlaceholder,
+      isNativeDisabled: slotProps?.input?.disabled,
+      isNativeReadOnly: slotProps?.input?.readOnly,
       startAddon,
       onMouseDown: (event) => {
         if (event.target !== event.currentTarget) return;

@@ -39,6 +39,7 @@ export const Input = forwardRef<InputRef, InputProps>((props, ref) => {
     isReadOnly: isReadOnlyProp,
     labelPlacement,
     labelAlign,
+    showPlaceholder,
     label,
     startAddon,
     endAddon,
@@ -111,7 +112,7 @@ export const Input = forwardRef<InputRef, InputProps>((props, ref) => {
 
   return (
     <FormField as={TextField} {...rootProps}>
-      {({ isInvalid, isRequired, isDisabled, state }) => {
+      {({ isInvalid, isRequired, isDisabled, isReadOnly, state }) => {
         const hasValue = state.value !== '';
         const clearButtonIsHidden = !hasValue;
 
@@ -153,6 +154,9 @@ export const Input = forwardRef<InputRef, InputProps>((props, ref) => {
             isInvalid,
             isDisabled,
             isReadOnly,
+            showPlaceholder,
+            isNativeDisabled: slotProps?.input?.disabled,
+            isNativeReadOnly: slotProps?.input?.readOnly,
             startAddon,
           },
           slotProps?.group

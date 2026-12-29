@@ -58,6 +58,7 @@ export function DateInputRender<T extends DateValue>(
     isLabelHidden,
     labelPlacement,
     labelAlign,
+    showPlaceholder,
     label,
     className,
     style,
@@ -136,6 +137,7 @@ export function DateInputRender<T extends DateValue>(
       isReadOnly,
       startAddon,
       variant,
+      showPlaceholder,
       onMouseDown: (e) => {
         if (e.currentTarget !== e.target) return;
         e.preventDefault();

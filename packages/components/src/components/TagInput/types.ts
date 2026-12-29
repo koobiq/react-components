@@ -86,6 +86,12 @@ export type TagInputProps<T extends object = object> = TagInputBaseProps<T> & {
    * @default 'start'
    */
   labelAlign?: TagInputPropLabelAlign;
+  /**
+   * Whether the placeholder stays visible when the field is disabled or
+   * read-only. Overrides the Form value.
+   * @default false
+   */
+  showPlaceholder?: boolean;
   /** Additional CSS-classes. */
   className?: string;
   /** Inline styles. */

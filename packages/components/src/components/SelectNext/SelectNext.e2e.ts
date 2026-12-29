@@ -14,7 +14,7 @@ import {
 // opaque. A color can be invisible with nonzero channels — like
 // `rgba(255, 0, 0, 0)` — so the alpha is parsed instead of comparing
 // the string against `transparent`.
-function getOutlineAlpha(color: string) {
+function getColorAlpha(color: string) {
   const rgba = /rgba\(.*,\s*([\d.]+)\s*\)$/.exec(color)?.[1];
 
   if (rgba !== undefined) return Number(rgba);
@@ -32,6 +32,122 @@ test.describe('SelectNext', () => {
   test('state and style', async ({ page }) => {
     await e2eGotoStory(page, 'e2e-selectnext--state-and-style');
     await e2eScreenshotThemes(page, '01');
+  });
+
+  test('placeholder hidden state', async ({ page }) => {
+    await e2eGotoStory(page, 'e2e-selectnext--state-and-style');
+
+    const row = (label: string) =>
+      page.getByLabel(label, { exact: true }).first();
+
+    const placeholder = (label: string) =>
+      row(label).locator('span:not([aria-hidden])');
+
+    const placeholderAlpha = async (label: string) => {
+      await expect(placeholder(label)).toHaveText('Placeholder');
+
+      const color = await placeholder(label).evaluate(
+        (element) => getComputedStyle(element).color
+      );
+
+      return getColorAlpha(color);
+    };
+
+    for (const label of ['disabled', 'readonly']) {
+      await expect(row(label).locator('..')).toHaveAttribute(
+        'data-placeholder-hidden',
+        'true'
+      );
+
+      expect(await placeholderAlpha(label)).toBe(0);
+    }
+
+    for (const label of [
+      'disabled showPlaceholder',
+      'readonly showPlaceholder',
+    ]) {
+      await expect(row(label).locator('..')).not.toHaveAttribute(
+        'data-placeholder-hidden'
+      );
+
+      expect(await placeholderAlpha(label)).toBeGreaterThan(0);
+    }
+  });
+
+  test('placeholder hidden state in forced colors', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await e2eGotoStory(page, 'e2e-selectnext--state-and-style');
+
+    const row = (label: string) =>
+      page.getByLabel(label, { exact: true }).first();
+
+    for (const label of ['disabled', 'readonly']) {
+      await expect(row(label)).toHaveCSS('opacity', '0');
+    }
+
+    for (const label of [
+      'disabled showPlaceholder',
+      'readonly showPlaceholder',
+    ]) {
+      await expect(row(label)).toHaveCSS('opacity', '1');
+    }
+  });
+
+  test('nested field placeholders follow their own group', async ({ page }) => {
+    await e2eGotoStory(page, 'e2e-selectnext--nested-placeholders');
+
+    const field = (label: string) =>
+      page.getByLabel(label, { exact: true }).first();
+
+    const nestedSelect = page.locator('[data-slot="select-value"]');
+
+    const nestedDateGroup = page
+      .locator('[data-slot="form-field-control-group"]')
+      .last();
+
+    await expect(field('Outer').locator('..')).toHaveAttribute(
+      'data-placeholder-hidden',
+      'true'
+    );
+
+    for (const group of [
+      field('Nested input').locator('..'),
+      nestedSelect.locator('..'),
+      nestedDateGroup,
+    ]) {
+      await expect(group).not.toHaveAttribute('data-placeholder-hidden');
+    }
+
+    const placeholderOpacity = (label: string) =>
+      field(label).evaluate(
+        (element) => getComputedStyle(element, '::placeholder').opacity
+      );
+
+    expect(await placeholderOpacity('Outer')).toBe('0');
+    expect(await placeholderOpacity('Nested input')).toBe('1');
+
+    const nestedSelectPlaceholder = nestedSelect.locator(
+      'span:not([aria-hidden])'
+    );
+
+    await expect(nestedSelectPlaceholder).toHaveText(
+      'Nested select placeholder'
+    );
+
+    const selectColor = await nestedSelectPlaceholder.evaluate(
+      (element) => getComputedStyle(element).color
+    );
+
+    expect(getColorAlpha(selectColor)).toBeGreaterThan(0);
+
+    const segmentOpacities = await nestedDateGroup
+      .locator('[data-placeholder]')
+      .evaluateAll((elements) =>
+        elements.map((element) => getComputedStyle(element).opacity)
+      );
+
+    expect(segmentOpacities.length).toBeGreaterThan(0);
+    expect(segmentOpacities.every((opacity) => opacity === '1')).toBe(true);
   });
 
   test('open', async ({ page }) => {
@@ -192,7 +308,7 @@ test.describe('SelectNext', () => {
     // The outline has to be visible: the focused color's alpha is parsed —
     // a computed color can be invisible with nonzero channels, like
     // `rgba(255, 0, 0, 0)` — and the style and width have to draw it.
-    expect(getOutlineAlpha(outline.outlineColor)).toBeGreaterThan(0);
+    expect(getColorAlpha(outline.outlineColor)).toBeGreaterThan(0);
     expect(outline.outlineStyle).not.toBe('none');
     expect(parseFloat(outline.outlineWidth)).toBeGreaterThan(0);
   });

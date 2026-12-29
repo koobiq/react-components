@@ -24,7 +24,11 @@ export function DateSegment({ segment, state }: DateSegmentProps) {
 
   const { text, type, isPlaceholder } = segment;
 
-  const hasValue = state.value !== null;
+  const hasValue =
+    state.value !== null ||
+    state.segments.some(
+      (segment) => segment.isEditable && !segment.isPlaceholder
+    );
 
   const content =
     isTime(type) && isPlaceholder && locale in intlMessages

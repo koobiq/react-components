@@ -105,6 +105,12 @@ export type TimeRangeFieldBaseProps = {
    * @selector [data-readonly]
    */
   isReadOnly?: boolean;
+  /**
+   * Whether the placeholder stays visible when the field is disabled or
+   * read-only. Overrides the Form value.
+   * @default false
+   */
+  showPlaceholder?: boolean;
   errorMessage?: ReactNode;
   caption?: ReactNode;
   fullWidth?: boolean;

@@ -21,6 +21,7 @@ const FormComponent = forwardRef<FormRef, FormProps>((props, ref) => {
     labelInlineSize: labelInlineSizeProp,
     isReadOnly,
     isDisabled,
+    showPlaceholder,
     className,
     style,
     ...other
@@ -42,7 +43,13 @@ const FormComponent = forwardRef<FormRef, FormProps>((props, ref) => {
 
   return (
     <FormContext.Provider
-      value={{ labelPlacement, labelAlign, isDisabled, isReadOnly }}
+      value={{
+        labelPlacement,
+        labelAlign,
+        isDisabled,
+        isReadOnly,
+        showPlaceholder,
+      }}
     >
       <FormPrimitive
         data-label-align={labelAlign}

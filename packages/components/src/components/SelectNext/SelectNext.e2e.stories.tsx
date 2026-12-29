@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
 
 import { E2eGrid } from '../../../e2e/E2eGrid';
+import { DateInput } from '../DateInput';
 import controlGroup from '../FormField/FormFieldControlGroup/FormFieldControlGroup.module.css';
+import { Input } from '../Input';
 
 import { SelectNext } from './index.js';
 
@@ -23,6 +25,7 @@ type State = {
   isReadOnly?: boolean;
   isInvalid?: boolean;
   errorMessage?: string;
+  showPlaceholder?: boolean;
   slotProps?: { group?: { className?: string } };
 };
 
@@ -31,7 +34,17 @@ const states: State[] = [
   { title: 'normal' },
   { title: 'focus', slotProps: { group: { className: controlGroup.focused } } },
   { title: 'disabled', isDisabled: true },
+  {
+    title: 'disabled showPlaceholder',
+    isDisabled: true,
+    showPlaceholder: true,
+  },
   { title: 'readonly', isReadOnly: true },
+  {
+    title: 'readonly showPlaceholder',
+    isReadOnly: true,
+    showPlaceholder: true,
+  },
   { title: 'invalid', isInvalid: true, errorMessage: 'Error message' },
 ];
 
@@ -82,6 +95,35 @@ export const StateAndStyle: Story = {
         </SelectNext>
       ))}
     </E2eGrid>
+  ),
+};
+
+export const NestedPlaceholders: Story = {
+  render: () => (
+    <Input
+      label="Outer"
+      isReadOnly
+      placeholder="Outer placeholder"
+      endAddon={
+        <>
+          <Input
+            label="Nested input"
+            isReadOnly
+            showPlaceholder
+            placeholder="Nested input placeholder"
+          />
+          <SelectNext
+            label="Nested select"
+            isReadOnly
+            showPlaceholder
+            placeholder="Nested select placeholder"
+          >
+            {null}
+          </SelectNext>
+          <DateInput label="Nested date" isReadOnly showPlaceholder />
+        </>
+      }
+    />
   ),
 };
 

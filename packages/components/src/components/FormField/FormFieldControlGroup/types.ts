@@ -44,6 +44,26 @@ export type FormFieldControlGroupProps = ExtendableComponentPropsWithRef<
      * @selector [data-readonly]
      */
     isReadOnly?: boolean;
+    /**
+     * Whether the placeholder stays visible when the field is disabled or
+     * read-only. Overrides the Form value.
+     * @default false
+     */
+    showPlaceholder?: boolean;
+    /**
+     * Whether the control element inside the group is disabled through its
+     * own props (`slotProps.input`). Overrides `isDisabled` and the Form value
+     * when hiding the placeholder, without changing the group's disabled
+     * state.
+     */
+    isNativeDisabled?: boolean;
+    /**
+     * Whether the control element inside the group is read-only through its
+     * own props (`slotProps.input`). Overrides `isReadOnly` and the Form value
+     * when hiding the placeholder, without changing the group's read-only
+     * state.
+     */
+    isNativeReadOnly?: boolean;
     /** Additional CSS-classes. */
     className?: string;
     /** Whether the input value is invalid. */

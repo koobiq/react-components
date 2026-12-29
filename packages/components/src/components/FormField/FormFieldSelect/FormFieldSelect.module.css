@@ -38,7 +38,12 @@
 }
 
 .hasPlaceholder {
-  --form-field-control-color: var(--form-field-control-placeholder-color);
+  --form-field-control-color: var(
+    --form-field-placeholder-color,
+    var(--form-field-control-placeholder-color)
+  );
+
+  opacity: var(--form-field-placeholder-opacity, 1);
 }
 
 .hiddenPlaceholder {

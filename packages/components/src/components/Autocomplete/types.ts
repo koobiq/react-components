@@ -71,6 +71,12 @@ export type AutocompleteProps<T extends object = object> = {
    */
   labelAlign?: AutocompletePropLabelAlign;
   /**
+   * Whether the placeholder stays visible when the field is disabled or
+   * read-only. Overrides the Form value.
+   * @default false
+   */
+  showPlaceholder?: boolean;
+  /**
    * The variant to use.
    * @default 'filled'
    */

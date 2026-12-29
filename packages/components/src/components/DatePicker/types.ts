@@ -40,6 +40,12 @@ export type DatePickerProps<T extends DateValue> = {
    * @default 'start'
    */
   labelAlign?: DateInputPropLabelAlign;
+  /**
+   * Whether the placeholder stays visible when the field is disabled or
+   * read-only. Overrides the Form value.
+   * @default false
+   */
+  showPlaceholder?: boolean;
   /** Ref to the DateInput. */
   ref?: Ref<DateInputRef>;
   /** The props used for each slot inside. */

@@ -10,6 +10,7 @@ export type FormContextProps = {
   labelAlign?: FormFieldPropLabelAlign;
   isDisabled?: boolean;
   isReadOnly?: boolean;
+  showPlaceholder?: boolean;
 };
 
 export const FormContext = createContext<FormContextProps>({});

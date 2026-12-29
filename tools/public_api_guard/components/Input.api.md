@@ -28,7 +28,7 @@ import { TextProps } from '@koobiq/react-primitives';
 import { ValidationResult } from '@koobiq/react-core';
 
 // @public
-export const Input: ForwardRefExoticComponent<Omit<Omit<TextFieldProps<HTMLInputElement>, "children" | "description" | "inputElementType" | "validationState">, "caption" | "className" | "data-testid" | "endAddon" | "fullWidth" | "isClearable" | "isLabelHidden" | "labelAlign" | "labelPlacement" | "onClear" | "slotProps" | "startAddon" | "style" | "variant" | keyof {
+export const Input: ForwardRefExoticComponent<Omit<Omit<TextFieldProps<HTMLInputElement>, "children" | "description" | "inputElementType" | "validationState">, "caption" | "className" | "data-testid" | "endAddon" | "fullWidth" | "isClearable" | "isLabelHidden" | "labelAlign" | "labelPlacement" | "onClear" | "showPlaceholder" | "slotProps" | "startAddon" | "style" | "variant" | keyof {
 disabled?: boolean;
 error?: boolean;
 required?: boolean;
@@ -43,6 +43,7 @@ fullWidth?: boolean;
 isLabelHidden?: boolean;
 labelPlacement?: InputPropLabelPlacement;
 labelAlign?: InputPropLabelAlign;
+showPlaceholder?: boolean;
 isClearable?: boolean;
 onClear?: () => void;
 caption?: ReactNode;
@@ -93,6 +94,7 @@ export type InputProps = ExtendableProps<{
     isLabelHidden?: boolean;
     labelPlacement?: InputPropLabelPlacement;
     labelAlign?: InputPropLabelAlign;
+    showPlaceholder?: boolean;
     isClearable?: boolean;
     onClear?: () => void;
     caption?: ReactNode;
@@ -122,13 +124,13 @@ export type InputRef = ComponentRef<'input'>;
 
 // Warnings were encountered during analysis:
 //
-// packages/components/dist/components/Input/Input.d.ts:25:9 - (ae-forgotten-export) The symbol "FormFieldProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/Input/Input.d.ts:26:9 - (ae-forgotten-export) The symbol "FormFieldLabelProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/Input/Input.d.ts:27:9 - (ae-forgotten-export) The symbol "FormFieldCaptionProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/Input/Input.d.ts:28:9 - (ae-forgotten-export) The symbol "FormFieldControlGroupProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/Input/Input.d.ts:29:9 - (ae-forgotten-export) The symbol "FormFieldErrorProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/Input/Input.d.ts:30:9 - (ae-forgotten-export) The symbol "IconButtonProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/Input/Input.d.ts:31:9 - (ae-forgotten-export) The symbol "FormFieldInputProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/Input/Input.d.ts:26:9 - (ae-forgotten-export) The symbol "FormFieldProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/Input/Input.d.ts:27:9 - (ae-forgotten-export) The symbol "FormFieldLabelProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/Input/Input.d.ts:28:9 - (ae-forgotten-export) The symbol "FormFieldCaptionProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/Input/Input.d.ts:29:9 - (ae-forgotten-export) The symbol "FormFieldControlGroupProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/Input/Input.d.ts:30:9 - (ae-forgotten-export) The symbol "FormFieldErrorProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/Input/Input.d.ts:31:9 - (ae-forgotten-export) The symbol "IconButtonProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/Input/Input.d.ts:32:9 - (ae-forgotten-export) The symbol "FormFieldInputProps" needs to be exported by the entry point index.d.ts
 
 // (No @packageDocumentation comment for this package)
 

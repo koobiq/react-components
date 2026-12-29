@@ -86,6 +86,7 @@ function SelectInner<T extends object, M extends SelectionMode = 'single'>({
     disableHighlight,
     errorMessage,
     placeholder,
+    showPlaceholder,
     loadingText,
     isClearable,
     clearPredicate,
@@ -315,6 +316,7 @@ function SelectInner<T extends object, M extends SelectionMode = 'single'>({
       isInvalid,
       isDisabled,
       isReadOnly,
+      showPlaceholder,
       ref: containerRef,
     },
     otherGroup

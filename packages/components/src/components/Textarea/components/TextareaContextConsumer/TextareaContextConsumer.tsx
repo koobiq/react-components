@@ -30,6 +30,7 @@ type TextareaContextConsumerProps = {
   | 'variant'
   | 'expand'
   | 'isLabelHidden'
+  | 'showPlaceholder'
   | 'errorMessage'
   | 'labelPlacement'
 >;
@@ -51,6 +52,7 @@ export const TextareaContextConsumer = forwardRef<
     isRequired,
     slotProps,
     isLabelHidden,
+    showPlaceholder,
     errorMessage,
   } = props;
 
@@ -94,6 +96,9 @@ export const TextareaContextConsumer = forwardRef<
     },
     isDisabled,
     isReadOnly,
+    showPlaceholder,
+    isNativeDisabled: slotProps?.textarea?.disabled,
+    isNativeReadOnly: slotProps?.textarea?.readOnly,
   };
 
   const labelProps = mergeProps<(FormFieldLabelProps | undefined)[]>(

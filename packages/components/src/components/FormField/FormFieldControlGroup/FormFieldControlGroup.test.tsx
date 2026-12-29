@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
+import { Form } from '../../Form';
 import addonStyles from '../FormFieldAddon/FormFieldAddon.module.css';
 
 import s from './FormFieldControlGroup.module.css';
@@ -71,5 +72,119 @@ describe('FormFieldControlGroup', () => {
     expect(screen.getByTestId('field-addon-end')).not.toHaveAttribute(
       'data-readonly'
     );
+  });
+
+  it('should mark the group when the placeholder is hidden in disabled and read-only states', () => {
+    const { rerender } = render(
+      <FormFieldControlGroup data-testid="root" isDisabled />
+    );
+
+    expect(getRoot()).toHaveAttribute('data-placeholder-hidden', 'true');
+
+    rerender(<FormFieldControlGroup data-testid="root" isReadOnly />);
+    expect(getRoot()).toHaveAttribute('data-placeholder-hidden', 'true');
+
+    rerender(<FormFieldControlGroup data-testid="root" />);
+    expect(getRoot()).not.toHaveAttribute('data-placeholder-hidden');
+  });
+
+  it('should keep the placeholder when showPlaceholder is set', () => {
+    render(
+      <FormFieldControlGroup data-testid="root" isDisabled showPlaceholder />
+    );
+
+    expect(getRoot()).not.toHaveAttribute('data-placeholder-hidden');
+  });
+
+  it('should follow the Form showPlaceholder value and let the prop override it', () => {
+    const { rerender } = render(
+      <Form isDisabled showPlaceholder>
+        <FormFieldControlGroup data-testid="root" />
+      </Form>
+    );
+
+    expect(getRoot()).not.toHaveAttribute('data-placeholder-hidden');
+
+    rerender(
+      <Form isDisabled showPlaceholder>
+        <FormFieldControlGroup data-testid="root" showPlaceholder={false} />
+      </Form>
+    );
+
+    expect(getRoot()).toHaveAttribute('data-placeholder-hidden', 'true');
+
+    rerender(
+      <Form isDisabled>
+        <FormFieldControlGroup data-testid="root" showPlaceholder />
+      </Form>
+    );
+
+    expect(getRoot()).not.toHaveAttribute('data-placeholder-hidden');
+  });
+
+  it('should let an explicit disabled or read-only false override the Form state', () => {
+    const { rerender } = render(
+      <Form isDisabled>
+        <FormFieldControlGroup data-testid="root" isDisabled={false} />
+      </Form>
+    );
+
+    expect(getRoot()).not.toHaveAttribute('data-placeholder-hidden');
+
+    rerender(
+      <Form isReadOnly>
+        <FormFieldControlGroup data-testid="root" isReadOnly={false} />
+      </Form>
+    );
+
+    expect(getRoot()).not.toHaveAttribute('data-placeholder-hidden');
+  });
+
+  it('should hide the placeholder from the native control state without styling the group', () => {
+    const { rerender } = render(
+      <FormFieldControlGroup data-testid="root" isNativeDisabled />
+    );
+
+    expect(getRoot()).toHaveAttribute('data-placeholder-hidden', 'true');
+    expect(getRoot()).not.toHaveClass(s.disabled);
+    expect(getRoot()).not.toHaveAttribute('data-readonly');
+
+    rerender(<FormFieldControlGroup data-testid="root" isNativeReadOnly />);
+
+    expect(getRoot()).toHaveAttribute('data-placeholder-hidden', 'true');
+    expect(getRoot()).not.toHaveClass(s.disabled);
+    expect(getRoot()).not.toHaveAttribute('data-readonly');
+
+    rerender(
+      <FormFieldControlGroup
+        data-testid="root"
+        isNativeReadOnly
+        showPlaceholder
+      />
+    );
+
+    expect(getRoot()).not.toHaveAttribute('data-placeholder-hidden');
+  });
+
+  it('should let explicit native disabled or read-only false override the group state', () => {
+    const { rerender } = render(
+      <FormFieldControlGroup
+        data-testid="root"
+        isDisabled
+        isNativeDisabled={false}
+      />
+    );
+
+    expect(getRoot()).not.toHaveAttribute('data-placeholder-hidden');
+
+    rerender(
+      <FormFieldControlGroup
+        data-testid="root"
+        isReadOnly
+        isNativeReadOnly={false}
+      />
+    );
+
+    expect(getRoot()).not.toHaveAttribute('data-placeholder-hidden');
   });
 });

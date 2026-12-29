@@ -72,6 +72,7 @@ export function AutocompleteRender<T extends object = object>(
     fullWidth,
     isRequired,
     labelAlign,
+    showPlaceholder,
     startAddon,
     onLoadMore,
     noItemsText,
@@ -311,6 +312,9 @@ export function AutocompleteRender<T extends object = object>(
       isInvalid,
       isDisabled,
       isReadOnly,
+      showPlaceholder,
+      isNativeDisabled: slotProps?.input?.disabled,
+      isNativeReadOnly: slotProps?.input?.readOnly,
       ref: containerRef,
     },
     slotProps?.group

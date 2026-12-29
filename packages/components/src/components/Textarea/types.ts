@@ -93,6 +93,12 @@ export type TextareaProps = ExtendableProps<
      * @default 'start'
      */
     labelAlign?: TextareaPropLabelAlign;
+    /**
+     * Whether the placeholder stays visible when the field is disabled or
+     * read-only. Overrides the Form value.
+     * @default false
+     */
+    showPlaceholder?: boolean;
     /** The helper text content. */
     caption?: ReactNode;
     /** The rows property specifies the visible height of a text area, in lines. */

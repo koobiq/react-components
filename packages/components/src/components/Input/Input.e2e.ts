@@ -12,6 +12,27 @@ test.describe('Input', () => {
     await e2eScreenshotThemes(page, '01');
   });
 
+  test('placeholder hidden state', async ({ page }) => {
+    await e2eGotoStory(page, 'e2e-input--state-and-style');
+
+    const group = (label: string) =>
+      page.getByLabel(label, { exact: true }).first().locator('..');
+
+    for (const label of ['disabled', 'readonly']) {
+      await expect(group(label)).toHaveAttribute(
+        'data-placeholder-hidden',
+        'true'
+      );
+    }
+
+    for (const label of [
+      'disabled showPlaceholder',
+      'readonly showPlaceholder',
+    ]) {
+      await expect(group(label)).not.toHaveAttribute('data-placeholder-hidden');
+    }
+  });
+
   test('surface parity', async ({ page }) => {
     await e2eGotoStory(page, 'e2e-input--state-and-style');
 

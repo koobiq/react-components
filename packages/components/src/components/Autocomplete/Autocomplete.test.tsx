@@ -464,6 +464,31 @@ describe('Autocomplete', () => {
       expect(onClear).not.toHaveBeenCalled();
     });
 
+    it('should keep the clear button disabled when the native input overrides readOnly to false', () => {
+      const onClear = vi.fn();
+
+      render(
+        <Autocomplete
+          {...baseProps}
+          slotProps={{
+            ...baseProps.slotProps,
+            input: { 'data-testid': 'control', readOnly: false },
+          }}
+          selectedKey="1"
+          onClear={onClear}
+          isReadOnly
+          isClearable
+        >
+          <Autocomplete.Item key="1">1</Autocomplete.Item>
+        </Autocomplete>
+      );
+
+      const clearButton = getClearButton();
+
+      expect(clearButton).not.toHaveAttribute('aria-hidden', 'true');
+      expect(clearButton).toBeDisabled();
+    });
+
     it('should show clear button when any value is entered with allowsCustomValue', async () => {
       const onClear = vi.fn();
 

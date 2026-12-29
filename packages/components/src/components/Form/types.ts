@@ -55,5 +55,11 @@ export type FormProps = {
    */
   labelInlineSize?:
     FormPropLabelInlineSize | ResponsiveValue<FormPropLabelInlineSize>;
+  /**
+   * Whether the placeholder stays visible when the field is disabled or
+   * read-only.
+   * @default false
+   */
+  showPlaceholder?: boolean;
 } & FormPropsPrimitive;
 export type FormRef = ComponentRef<'form'>;

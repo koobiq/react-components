@@ -23,6 +23,7 @@
 
   &::placeholder {
     color: var(--form-field-control-placeholder-color);
+    opacity: var(--form-field-placeholder-opacity, 1);
   }
 
   @mixin typography text-normal;

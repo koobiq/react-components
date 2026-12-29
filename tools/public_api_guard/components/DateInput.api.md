@@ -69,6 +69,7 @@ export type DateInputProps<T extends DateValue> = {
     isLabelHidden?: boolean;
     labelPlacement?: DateInputPropLabelPlacement;
     labelAlign?: DateInputPropLabelAlign;
+    showPlaceholder?: boolean;
     startAddon?: ReactNode;
     endAddon?: ReactNode;
 } & Omit<AriaDateFieldProps<T>, 'description' | 'validationState'>;
