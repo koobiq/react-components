@@ -1082,6 +1082,118 @@ describe('Popover', () => {
       }
     );
 
+    it('should delegate the virtual anchor bounds to the fallback anchor until the next render re-targets', () => {
+      const anchorRef = createRef<HTMLSpanElement>();
+      const anchorRect = new DOMRect(40, 60, 80, 24);
+      const initialRect = new DOMRect(100, 200, 0, 0);
+      let currentRect: DOMRect | null = initialRect;
+
+      vi.spyOn(
+        HTMLElement.prototype,
+        'getBoundingClientRect'
+      ).mockImplementation(function (this: HTMLElement) {
+        if (this.dataset.testid === 'anchor') {
+          return anchorRect;
+        }
+
+        return createDOMRect(200, 64);
+      });
+
+      render(
+        <>
+          <span data-testid="anchor" ref={anchorRef} />
+          <Popover
+            {...baseProps}
+            isOpen
+            anchorRef={anchorRef}
+            getTargetRect={() => currentRect}
+          >
+            Popover
+          </Popover>
+        </>
+      );
+
+      const target = getLastPopoverOptions().triggerRef.current as Element;
+
+      expect(target).toHaveAttribute('data-slot', 'virtual-anchor');
+      expect(target.getBoundingClientRect()).toBe(initialRect);
+
+      // The callback flips to `null` without a render: the target is still
+      // the virtual node, so its delegate must serve the fallback anchor.
+      currentRect = null;
+
+      expect(target.getBoundingClientRect()).toBe(anchorRect);
+    });
+
+    it('should switch the target between the anchor and the virtual rect on rerender', () => {
+      const anchorRef = createRef<HTMLSpanElement>();
+      const rect = new DOMRect(100, 200, 0, 0);
+      let currentRect: DOMRect | null = null;
+
+      const renderPopover = () => (
+        <>
+          <span data-testid="anchor" ref={anchorRef} />
+          <Popover
+            {...baseProps}
+            isOpen
+            anchorRef={anchorRef}
+            getTargetRect={() => currentRect}
+          >
+            Popover
+          </Popover>
+        </>
+      );
+
+      const { rerender } = render(renderPopover());
+
+      expect(getLastPopoverOptions().triggerRef.current).toBe(
+        anchorRef.current
+      );
+
+      currentRect = rect;
+      rerender(renderPopover());
+
+      const virtualTarget = getLastPopoverOptions().triggerRef
+        .current as Element;
+
+      expect(virtualTarget).toHaveAttribute('data-slot', 'virtual-anchor');
+      expect(virtualTarget.getBoundingClientRect()).toBe(rect);
+
+      currentRect = null;
+      rerender(renderPopover());
+
+      expect(getLastPopoverOptions().triggerRef.current).toBe(
+        anchorRef.current
+      );
+    });
+
+    it('should fall back to a zero rectangle when getTargetRect returns non-finite values', () => {
+      mockViewport(1024, 768);
+      mockRootSize(200, 64);
+
+      const consoleErrorSpy = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+
+      render(
+        <Popover
+          {...baseProps}
+          isOpen
+          getTargetRect={() => new DOMRect(NaN, NaN, NaN, NaN)}
+        >
+          Popover
+        </Popover>
+      );
+
+      const target = getLastPopoverOptions().triggerRef.current as Element;
+      const rect = target.getBoundingClientRect();
+
+      expect([rect.x, rect.y, rect.width, rect.height]).toEqual([0, 0, 0, 0]);
+      expect(getRoot().style.left).not.toBe('');
+      expect(getRoot().style.top).not.toBe('');
+      expect(consoleErrorSpy).not.toHaveBeenCalled();
+    });
+
     it('should use a zero rectangle when getTargetRect returns null and no anchor exists', () => {
       render(
         <Popover {...baseProps} isOpen getTargetRect={() => null}>
@@ -1282,6 +1394,8 @@ describe('Popover', () => {
       expect(getLastPopoverOptions().triggerRef.current).toBe(
         anchorRef.current
       );
+
+      expect(document.querySelector('[data-slot="virtual-anchor"]')).toBeNull();
     });
   });
 });

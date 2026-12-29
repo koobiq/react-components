@@ -415,6 +415,33 @@ describe('useSmallTriggerOverlayOffset', () => {
     mockRO.restore();
   });
 
+  it('should settle when the target node reports NaN dimensions', () => {
+    const mockRO = installResizeObserverMock();
+
+    const target = createMockElement({
+      width: Number.NaN,
+      height: Number.NaN,
+    });
+
+    const targetRef = { current: target.element };
+
+    const { result } = renderHook(() =>
+      useSmallTriggerOverlayOffset({
+        direction: 'ltr',
+        isEnabled: true,
+        isOpen: true,
+        placement: 'top start',
+        targetRef,
+      })
+    );
+
+    expect(result.current.isActive).toBe(false);
+    expect(result.current.smallTriggerOffset).toBe(0);
+    expect(target.getBoundingClientRect).toHaveBeenCalled();
+
+    mockRO.restore();
+  });
+
   it('should disconnect and reset when closing', () => {
     const mockRO = installResizeObserverMock();
     const target = createMockElement({ width: 8, height: 8 });

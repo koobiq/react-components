@@ -625,7 +625,7 @@ test.describe('Popover', () => {
       ).toBeLessThanOrEqual(1);
     });
 
-    test('keeps arrow alignment for a virtual point in RTL', async ({
+    test('aligns a virtual point to the physical right edge for "start" in RTL', async ({
       page,
     }) => {
       await gotoVirtualCase(page, {
@@ -639,7 +639,15 @@ test.describe('Popover', () => {
 
       const { metrics, arrowTipX } = await readVirtualGeometry(page);
 
+      expect(metrics.dir).toBe('rtl');
       expect(metrics.overlayPlacement).toBe('bottom');
+      expect(metrics.arrowRect).not.toBeNull();
+
+      // RTL maps "start" to the physical right edge, so the 17px small-trigger
+      // shift lands on the right and the arrow sits 17px from that edge.
+      expect(
+        Math.abs(metrics.overlayRect.right - (metrics.triggerRect.right + 17))
+      ).toBeLessThanOrEqual(1);
 
       expect(
         Math.abs(arrowTipX - metrics.triggerRect.left)

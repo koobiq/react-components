@@ -17,12 +17,18 @@ export type VirtualAnchorTarget = {
   targetRef: RefObject<Element | null>;
 };
 
+const isFiniteRect = (rect: DOMRectReadOnly) =>
+  Number.isFinite(rect.x) &&
+  Number.isFinite(rect.y) &&
+  Number.isFinite(rect.width) &&
+  Number.isFinite(rect.height);
+
 /**
  * Feeds a virtual rectangle to the positioning pipeline through a hidden
  * element whose `getBoundingClientRect` delegates to `getTargetRect`. React
  * Aria requires a real target element, so the rectangle travels as the
- * element's bounds; a falsy result falls back to the `anchorRef`/`control`
- * element, then to a zero rectangle.
+ * element's bounds; a falsy or non-finite result falls back to the
+ * `anchorRef`/`control` element, then to a zero rectangle.
  *
  * When a fallback element exists, a falsy result makes that real element the
  * target again so React Aria keeps its scroll-dismissal ancestry.
@@ -57,7 +63,7 @@ export const useVirtualAnchor = (
       node.getBoundingClientRect = () => {
         const rect = getTargetRectRef.current?.();
 
-        if (rect) {
+        if (rect && isFiniteRect(rect)) {
           return rect;
         }
 
@@ -77,10 +83,11 @@ export const useVirtualAnchor = (
       return;
     }
 
+    const rect = getTargetRectRef.current?.();
+    const hasTargetRect = Boolean(rect && isFiniteRect(rect));
+
     const nextKind: TargetKind =
-      getTargetRectRef.current?.() || !fallbackRef.current
-        ? 'virtual'
-        : 'fallback';
+      hasTargetRect || !fallbackRef.current ? 'virtual' : 'fallback';
 
     if (targetKindRef.current !== nextKind) {
       targetKindRef.current = nextKind;
