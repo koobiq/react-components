@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
 
 import { E2eGrid } from '../../../e2e/E2eGrid';
+import { DateInput } from '../DateInput';
 import controlGroup from '../FormField/FormFieldControlGroup/FormFieldControlGroup.module.css';
+import { Input } from '../Input';
 
 import { SelectNext } from './index.js';
 
@@ -93,6 +95,35 @@ export const StateAndStyle: Story = {
         </SelectNext>
       ))}
     </E2eGrid>
+  ),
+};
+
+export const NestedPlaceholders: Story = {
+  render: () => (
+    <Input
+      label="Outer"
+      isReadOnly
+      placeholder="Outer placeholder"
+      endAddon={
+        <>
+          <Input
+            label="Nested input"
+            isReadOnly
+            showPlaceholder
+            placeholder="Nested input placeholder"
+          />
+          <SelectNext
+            label="Nested select"
+            isReadOnly
+            showPlaceholder
+            placeholder="Nested select placeholder"
+          >
+            {null}
+          </SelectNext>
+          <DateInput label="Nested date" isReadOnly showPlaceholder />
+        </>
+      }
+    />
   ),
 };
 

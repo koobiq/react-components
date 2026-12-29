@@ -12,6 +12,7 @@
 
 .placeholder {
   color: var(--form-field-control-placeholder-color);
+  opacity: var(--form-field-placeholder-opacity, 1);
 }
 
 .literal {
@@ -20,9 +21,5 @@
 
 .literal:not(.hasValue) {
   color: var(--form-field-control-placeholder-color);
-}
-
-[data-placeholder-hidden] .placeholder,
-[data-placeholder-hidden] .literal:not(.hasValue) {
-  opacity: 0;
+  opacity: var(--form-field-placeholder-opacity, 1);
 }

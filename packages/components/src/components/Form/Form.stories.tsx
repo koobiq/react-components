@@ -440,20 +440,26 @@ export const FormFields: Story = {
       initialItems: [{ id: 'react', name: 'React' }],
     });
 
+    const emptyTags = useListData<{ id: string; name: string }>({
+      initialItems: [],
+    });
+
     const tagCounter = useRef(1);
 
-    const addTags = (values: string[]) => {
-      tags.append(
-        ...values.map((name) => {
-          tagCounter.current += 1;
+    const createTags = (values: string[]) =>
+      values.map((name) => {
+        tagCounter.current += 1;
 
-          return {
-            id: `tag-${tagCounter.current}-${name}`,
-            name,
-          };
-        })
-      );
-    };
+        return {
+          id: `tag-${tagCounter.current}-${name}`,
+          name,
+        };
+      });
+
+    const addTags = (values: string[]) => tags.append(...createTags(values));
+
+    const addEmptyTags = (values: string[]) =>
+      emptyTags.append(...createTags(values));
 
     return (
       <>
@@ -521,7 +527,9 @@ export const FormFields: Story = {
           <TagInput<{ id: string; name: string }>
             label="Tag input (empty)"
             placeholder="Type and press Enter"
-            items={[]}
+            items={emptyTags.items}
+            onAdd={addEmptyTags}
+            onRemove={(keys) => emptyTags.remove(...keys)}
           >
             {(item) => <TagInput.Tag key={item.id}>{item.name}</TagInput.Tag>}
           </TagInput>

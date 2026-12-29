@@ -38,11 +38,10 @@
 }
 
 .hasPlaceholder {
-  --form-field-control-color: var(--form-field-control-placeholder-color);
-}
-
-[data-placeholder-hidden] .hasPlaceholder {
-  color: transparent;
+  --form-field-control-color: var(
+    --form-field-placeholder-color,
+    var(--form-field-control-placeholder-color)
+  );
 }
 
 .hiddenPlaceholder {

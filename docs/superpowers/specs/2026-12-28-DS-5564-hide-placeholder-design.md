@@ -112,10 +112,13 @@ default is added there.
 
 1. **Shared state attribute on `FormField.ControlGroup` + rules in the
    placeholder-owning CSS modules (chosen).** `ControlGroup` decides once
-   whether the placeholder is hidden and exposes it as
-   `data-placeholder-hidden`; `FormFieldInput`, `FormFieldSelect` and
-   `DateSegment` each add one rule keyed by that attribute. Explicit, covers
-   native inputs, select-like controls and date segments, and keeps the DOM.
+   whether the placeholder is hidden, exposes it as `data-placeholder-hidden`,
+   and sets the placeholder custom properties (`--form-field-placeholder-opacity`
+   and `--form-field-placeholder-color`) on the group; `FormFieldInput`,
+   `FormFieldSelect` and `DateSegment` read those properties. Every nested
+   group re-declares them on its own element, so hiding stays scoped to the
+   nearest control group. Explicit, covers native inputs, select-like controls
+   and date segments, and keeps the DOM.
 2. **Only override `--form-field-control-placeholder-color: transparent` in
    `ControlGroup`.** One rule instead of three, but `DateSegment`'s `:focus`
    rule paints the segment with `HighlightText` over the variable, so a
@@ -183,22 +186,28 @@ convention) when `(isDisabled || isReadOnly)` and the resolved
 
 ### CSS
 
+- `FormFieldControlGroup.module.css`: `.base` declares
+  `--form-field-placeholder-opacity: 1` and
+  `--form-field-placeholder-color: var(--form-field-control-placeholder-color)`;
+  `.base[data-placeholder-hidden]` sets them to `0` and `transparent`. A
+  nested group re-declares both on its own element, so a hidden outer group
+  does not hide a nested field's placeholder.
 - `FormFieldInput.module.css`: hide the native placeholder with
-  `[data-placeholder-hidden] .base::placeholder { opacity: 0; }`. Applies to
-  `Input`, `Textarea`, `InputNumber`, `SearchInput`, `TagInput` /
+  `&::placeholder { opacity: var(--form-field-placeholder-opacity, 1); }`.
+  Applies to `Input`, `Textarea`, `InputNumber`, `SearchInput`, `TagInput` /
   `TagAutocomplete`, `Autocomplete`.
-- `FormFieldSelect.module.css`:
-  `[data-placeholder-hidden] .hasPlaceholder { color: transparent; }`. Applies
-  to `SelectNext`, `TreeSelect`, `TimeRange.Field` (and deprecated `Select`).
-  The placeholder text and the size-bearing `.hiddenPlaceholder` span stay in
-  place.
+- `FormFieldSelect.module.css`: `.hasPlaceholder` takes its colour from
+  `var(--form-field-placeholder-color, var(--form-field-control-placeholder-color))`.
+  Applies to `SelectNext`, `TreeSelect`, `TimeRange.Field` (and deprecated
+  `Select`). The placeholder text and the size-bearing `.hiddenPlaceholder`
+  span stay in place.
 - `DateSegment.module.css`: hide placeholder segments and literal separators
-  that are drawn with the placeholder colour:
-  `[data-placeholder-hidden] .placeholder, [data-placeholder-hidden] .literal:not(.hasValue) { opacity: 0; }`.
-  `opacity` also wins over `.base:focus`'s `HighlightText`, so a focused
-  read-only segment does not reveal the placeholder; the control group's own
-  focus ring is unaffected. Applies to `DateInput`, `DatePicker` and
-  `TimePicker`.
+  that are drawn with the placeholder colour via
+  `opacity: var(--form-field-placeholder-opacity, 1)` on `.placeholder` and
+  `.literal:not(.hasValue)`. `opacity` also wins over `.base:focus`'s
+  `HighlightText`, so a focused read-only segment does not reveal the
+  placeholder; the control group's own focus ring is unaffected. Applies to
+  `DateInput`, `DatePicker` and `TimePicker`.
 - No size, padding, margin or display properties are touched; the hidden
   elements keep their layout.
 

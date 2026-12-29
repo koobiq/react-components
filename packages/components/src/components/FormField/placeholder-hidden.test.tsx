@@ -72,6 +72,123 @@ const nativeFields: [string, (props: StateProps) => ReactElement][] = [
   ],
 ];
 
+type NativeReadOnlySlotProps = {
+  isReadOnly?: boolean;
+  readOnly?: boolean;
+  showPlaceholder?: boolean;
+};
+
+const nativeReadOnlySlots: [
+  string,
+  (props: NativeReadOnlySlotProps) => ReactElement,
+][] = [
+  [
+    'Input',
+    ({ isReadOnly, readOnly, showPlaceholder }) => (
+      <Input
+        label="Field"
+        placeholder="Placeholder"
+        isReadOnly={isReadOnly}
+        showPlaceholder={showPlaceholder}
+        slotProps={{ input: { readOnly } }}
+      />
+    ),
+  ],
+  [
+    'Textarea',
+    ({ isReadOnly, readOnly, showPlaceholder }) => (
+      <Textarea
+        label="Field"
+        placeholder="Placeholder"
+        isReadOnly={isReadOnly}
+        showPlaceholder={showPlaceholder}
+        slotProps={{ textarea: { readOnly } }}
+      />
+    ),
+  ],
+  [
+    'InputNumber',
+    ({ isReadOnly, readOnly, showPlaceholder }) => (
+      <InputNumber
+        label="Field"
+        placeholder="Placeholder"
+        isReadOnly={isReadOnly}
+        showPlaceholder={showPlaceholder}
+        slotProps={{ input: { readOnly } }}
+      />
+    ),
+  ],
+  [
+    'SearchInput',
+    ({ isReadOnly, readOnly, showPlaceholder }) => (
+      <SearchInput
+        label="Field"
+        placeholder="Placeholder"
+        isReadOnly={isReadOnly}
+        showPlaceholder={showPlaceholder}
+        slotProps={{ input: { readOnly } }}
+      />
+    ),
+  ],
+  [
+    'TagInput',
+    ({ isReadOnly, readOnly, showPlaceholder }) => (
+      <TagInput<{ id: string; name: string }>
+        label="Field"
+        placeholder="Placeholder"
+        isReadOnly={isReadOnly}
+        showPlaceholder={showPlaceholder}
+        slotProps={{ input: { readOnly } }}
+        items={[]}
+      >
+        {() => null}
+      </TagInput>
+    ),
+  ],
+  [
+    'Autocomplete',
+    ({ isReadOnly, readOnly, showPlaceholder }) => (
+      <Autocomplete
+        label="Field"
+        placeholder="Placeholder"
+        isReadOnly={isReadOnly}
+        showPlaceholder={showPlaceholder}
+        slotProps={{ input: { readOnly } }}
+      >
+        {null}
+      </Autocomplete>
+    ),
+  ],
+];
+
+const rootReadOnlySlots: [
+  string,
+  (props: { isReadOnly?: boolean; showPlaceholder?: boolean }) => ReactElement,
+][] = [
+  [
+    'Input',
+    ({ isReadOnly, showPlaceholder }) => (
+      <Input
+        label="Field"
+        placeholder="Placeholder"
+        showPlaceholder={showPlaceholder}
+        slotProps={{ root: { isReadOnly } }}
+      />
+    ),
+  ],
+  [
+    'InputNumber',
+    ({ isReadOnly, showPlaceholder }) => (
+      <InputNumber
+        label="Field"
+        placeholder="Placeholder"
+        showPlaceholder={showPlaceholder}
+        slotProps={{ root: { isReadOnly } }}
+      />
+    ),
+  ],
+];
+
 const selectField: [string, (props: StateProps) => ReactElement][] = [
   [
     'SelectNext',
@@ -233,3 +350,73 @@ it('lets slotProps.group.showPlaceholder override the field prop', () => {
 
   expect(getGroup(container)).not.toHaveAttribute('data-placeholder-hidden');
 });
+
+describe.each(nativeReadOnlySlots)(
+  '%s native read-only slot',
+  (_name, renderField) => {
+    it('hides the placeholder when the native slot sets readOnly', () => {
+      const { container } = render(inProvider(renderField({ readOnly: true })));
+
+      expect(getGroup(container)).toHaveAttribute(
+        'data-placeholder-hidden',
+        'true'
+      );
+    });
+
+    it('keeps the placeholder when showPlaceholder is set', () => {
+      const { container } = render(
+        inProvider(renderField({ readOnly: true, showPlaceholder: true }))
+      );
+
+      expect(getGroup(container)).not.toHaveAttribute(
+        'data-placeholder-hidden'
+      );
+    });
+
+    it('keeps the placeholder when the native slot sets readOnly to false', () => {
+      const { container } = render(
+        inProvider(renderField({ isReadOnly: true, readOnly: false }))
+      );
+
+      expect(getGroup(container)).not.toHaveAttribute(
+        'data-placeholder-hidden'
+      );
+    });
+  }
+);
+
+describe.each(rootReadOnlySlots)(
+  '%s root read-only slot',
+  (_name, renderField) => {
+    it('hides the placeholder when the root slot sets isReadOnly', () => {
+      const { container } = render(
+        inProvider(renderField({ isReadOnly: true }))
+      );
+
+      expect(getGroup(container)).toHaveAttribute(
+        'data-placeholder-hidden',
+        'true'
+      );
+    });
+
+    it('keeps the placeholder when the root slot overrides a read-only Form', () => {
+      const { container } = render(
+        inProvider(<Form isReadOnly>{renderField({ isReadOnly: false })}</Form>)
+      );
+
+      expect(getGroup(container)).not.toHaveAttribute(
+        'data-placeholder-hidden'
+      );
+    });
+
+    it('keeps the placeholder when showPlaceholder is set', () => {
+      const { container } = render(
+        inProvider(renderField({ isReadOnly: true, showPlaceholder: true }))
+      );
+
+      expect(getGroup(container)).not.toHaveAttribute(
+        'data-placeholder-hidden'
+      );
+    });
+  }
+);

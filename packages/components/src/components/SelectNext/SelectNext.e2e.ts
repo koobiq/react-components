@@ -74,6 +74,63 @@ test.describe('SelectNext', () => {
     }
   });
 
+  test('nested field placeholders follow their own group', async ({ page }) => {
+    await e2eGotoStory(page, 'e2e-selectnext--nested-placeholders');
+
+    const field = (label: string) =>
+      page.getByLabel(label, { exact: true }).first();
+
+    const nestedSelect = page.locator('[data-slot="select-value"]');
+
+    const nestedDateGroup = page
+      .locator('[data-slot="form-field-control-group"]')
+      .last();
+
+    await expect(field('Outer').locator('..')).toHaveAttribute(
+      'data-placeholder-hidden',
+      'true'
+    );
+
+    for (const group of [
+      field('Nested input').locator('..'),
+      nestedSelect.locator('..'),
+      nestedDateGroup,
+    ]) {
+      await expect(group).not.toHaveAttribute('data-placeholder-hidden');
+    }
+
+    const placeholderOpacity = (label: string) =>
+      field(label).evaluate(
+        (element) => getComputedStyle(element, '::placeholder').opacity
+      );
+
+    expect(await placeholderOpacity('Outer')).toBe('0');
+    expect(await placeholderOpacity('Nested input')).toBe('1');
+
+    const nestedSelectPlaceholder = nestedSelect.locator(
+      'span:not([aria-hidden])'
+    );
+
+    await expect(nestedSelectPlaceholder).toHaveText(
+      'Nested select placeholder'
+    );
+
+    const selectColor = await nestedSelectPlaceholder.evaluate(
+      (element) => getComputedStyle(element).color
+    );
+
+    expect(getColorAlpha(selectColor)).toBeGreaterThan(0);
+
+    const segmentOpacities = await nestedDateGroup
+      .locator('[data-placeholder]')
+      .evaluateAll((elements) =>
+        elements.map((element) => getComputedStyle(element).opacity)
+      );
+
+    expect(segmentOpacities.length).toBeGreaterThan(0);
+    expect(segmentOpacities.every((opacity) => opacity === '1')).toBe(true);
+  });
+
   test('open', async ({ page }) => {
     await e2eGotoStory(page, 'e2e-selectnext--open');
     await e2eScreenshotThemes(page, '02');

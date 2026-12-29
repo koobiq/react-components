@@ -95,7 +95,7 @@ export const TextareaContextConsumer = forwardRef<
       textareaRef.current?.focus();
     },
     isDisabled,
-    isReadOnly,
+    isReadOnly: slotProps?.textarea?.readOnly ?? isReadOnly,
     showPlaceholder,
   };
 

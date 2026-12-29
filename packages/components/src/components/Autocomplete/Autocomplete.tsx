@@ -311,7 +311,7 @@ export function AutocompleteRender<T extends object = object>(
       variant,
       isInvalid,
       isDisabled,
-      isReadOnly,
+      isReadOnly: slotProps?.input?.readOnly ?? isReadOnly,
       showPlaceholder,
       ref: containerRef,
     },

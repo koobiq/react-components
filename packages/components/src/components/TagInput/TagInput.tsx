@@ -168,7 +168,7 @@ export function TagInputInner<T extends object>(
       ),
       variant,
       isDisabled,
-      isReadOnly,
+      isReadOnly: slotProps?.input?.readOnly ?? isReadOnly,
       showPlaceholder,
       startAddon,
       onMouseDown: (event) => {
