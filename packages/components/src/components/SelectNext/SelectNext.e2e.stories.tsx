@@ -23,6 +23,7 @@ type State = {
   isReadOnly?: boolean;
   isInvalid?: boolean;
   errorMessage?: string;
+  showPlaceholder?: boolean;
   slotProps?: { group?: { className?: string } };
 };
 
@@ -31,7 +32,17 @@ const states: State[] = [
   { title: 'normal' },
   { title: 'focus', slotProps: { group: { className: controlGroup.focused } } },
   { title: 'disabled', isDisabled: true },
+  {
+    title: 'disabled showPlaceholder',
+    isDisabled: true,
+    showPlaceholder: true,
+  },
   { title: 'readonly', isReadOnly: true },
+  {
+    title: 'readonly showPlaceholder',
+    isReadOnly: true,
+    showPlaceholder: true,
+  },
   { title: 'invalid', isInvalid: true, errorMessage: 'Error message' },
 ];
 
