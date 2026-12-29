@@ -183,8 +183,10 @@ export const SearchInput = forwardRef<SearchInputRef, SearchInputProps>(
         variant,
         isInvalid,
         isDisabled,
-        isReadOnly: slotProps?.input?.readOnly ?? isReadOnly,
+        isReadOnly,
         showPlaceholder,
+        isNativeDisabled: slotProps?.input?.disabled,
+        isNativeReadOnly: slotProps?.input?.readOnly,
       },
       slotProps?.group
     );

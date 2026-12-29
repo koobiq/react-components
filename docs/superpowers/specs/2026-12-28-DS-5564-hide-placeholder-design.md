@@ -164,22 +164,30 @@ convention) when `(isDisabled || isReadOnly)` and the resolved
   `tagFieldProps` pass the prop through to `TagInputInner`),
   `SelectNext`, `TreeSelect`, `Autocomplete`, `DatePicker`, `DateInput`,
   `TimePicker`, `TimeRangeField` (`TimeRange.Field`).
-- `FormFieldControlGroup`: new `showPlaceholder?: boolean` in
-  `FormFieldControlGroupProps`; it is the prop fields forward into
-  `groupProps`, and is also reachable through `slotProps.group.showPlaceholder`
-  on every field (including deprecated `Select`).
+- `FormFieldControlGroup`: new `showPlaceholder?: boolean`,
+  `isNativeDisabled?: boolean` and `isNativeReadOnly?: boolean` in
+  `FormFieldControlGroupProps`. Fields forward `showPlaceholder` into
+  `groupProps`; it is also reachable through `slotProps.group.showPlaceholder`
+  on every field (including deprecated `Select`). The native flags carry a
+  `slotProps.input` / `slotProps.textarea` `disabled` / `readOnly` override
+  for placeholder visibility only: they do not change the group's disabled or
+  read-only styling, `data-readonly` or the clear button state, which keep
+  following the field state used by the clear handlers.
 - Resolution in `FormFieldControlGroup`:
 
   ```tsx
   const { showPlaceholder: formShowPlaceholder } = useForm();
   const isPlaceholderHidden =
-    Boolean(isDisabled || isReadOnly) &&
-    !(showPlaceholder ?? formShowPlaceholder ?? false);
+    Boolean(
+      (isNativeDisabled ?? isDisabled ?? formIsDisabled) ||
+      (isNativeReadOnly ?? isReadOnly ?? formIsReadOnly)
+    ) && !(showPlaceholder ?? formShowPlaceholder ?? false);
   ```
 
-  Precedence: field prop (or `slotProps.group`) -> `Form` value -> `false`.
-  A field can therefore hide the placeholder inside a form that sets
-  `showPlaceholder`, and can show it inside a form that does not.
+  Precedence for availability: native slot override -> field/group prop ->
+  `Form` value. `showPlaceholder` precedence stays field/group prop -> `Form`
+  value -> `false`. A field can therefore hide the placeholder inside a form
+  that sets `showPlaceholder`, and can show it inside a form that does not.
 
 - `FormField.Select`, `FormField.Input`, `FormField.InputDate` need no
   changes beyond `ControlGroup`'s attribute.
@@ -216,7 +224,10 @@ convention) when `(isDisabled || isReadOnly)` and the resolved
 - Every listed field adds `showPlaceholder` to its own props type, resolves it
   only where it builds `groupProps`, and merges `showPlaceholder` into the
   existing `mergeProps(..., slotProps?.group)` so `slotProps.group` can still
-  override it.
+  override it. Fields with a native input slot (`Input`, `Textarea`,
+  `InputNumber`, `SearchInput`, `TagInput`, `Autocomplete`) also pass
+  `slotProps.input` / `slotProps.textarea` `disabled` and `readOnly` as
+  `isNativeDisabled` and `isNativeReadOnly` to `ControlGroup`.
 - `DatePicker` forwards its `showPlaceholder` to `DateInput` (its props type
   gains the prop too).
 - `TimeRange` root is unchanged; the prop lives on `TimeRange.Field`, next to

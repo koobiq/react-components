@@ -153,8 +153,10 @@ export const Input = forwardRef<InputRef, InputProps>((props, ref) => {
             },
             isInvalid,
             isDisabled,
-            isReadOnly: slotProps?.input?.readOnly ?? isReadOnly,
+            isReadOnly,
             showPlaceholder,
+            isNativeDisabled: slotProps?.input?.disabled,
+            isNativeReadOnly: slotProps?.input?.readOnly,
             startAddon,
           },
           slotProps?.group

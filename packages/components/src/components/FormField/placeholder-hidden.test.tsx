@@ -72,73 +72,80 @@ const nativeFields: [string, (props: StateProps) => ReactElement][] = [
   ],
 ];
 
-type NativeReadOnlySlotProps = {
+type NativeStateSlotProps = {
+  disabled?: boolean;
+  isDisabled?: boolean;
   isReadOnly?: boolean;
   readOnly?: boolean;
   showPlaceholder?: boolean;
 };
 
-const nativeReadOnlySlots: [
+const nativeStateSlots: [
   string,
-  (props: NativeReadOnlySlotProps) => ReactElement,
+  (props: NativeStateSlotProps) => ReactElement,
 ][] = [
   [
     'Input',
-    ({ isReadOnly, readOnly, showPlaceholder }) => (
+    ({ disabled, isDisabled, isReadOnly, readOnly, showPlaceholder }) => (
       <Input
         label="Field"
         placeholder="Placeholder"
+        isDisabled={isDisabled}
         isReadOnly={isReadOnly}
         showPlaceholder={showPlaceholder}
-        slotProps={{ input: { readOnly } }}
+        slotProps={{ input: { disabled, readOnly } }}
       />
     ),
   ],
   [
     'Textarea',
-    ({ isReadOnly, readOnly, showPlaceholder }) => (
+    ({ disabled, isDisabled, isReadOnly, readOnly, showPlaceholder }) => (
       <Textarea
         label="Field"
         placeholder="Placeholder"
+        isDisabled={isDisabled}
         isReadOnly={isReadOnly}
         showPlaceholder={showPlaceholder}
-        slotProps={{ textarea: { readOnly } }}
+        slotProps={{ textarea: { disabled, readOnly } }}
       />
     ),
   ],
   [
     'InputNumber',
-    ({ isReadOnly, readOnly, showPlaceholder }) => (
+    ({ disabled, isDisabled, isReadOnly, readOnly, showPlaceholder }) => (
       <InputNumber
         label="Field"
         placeholder="Placeholder"
+        isDisabled={isDisabled}
         isReadOnly={isReadOnly}
         showPlaceholder={showPlaceholder}
-        slotProps={{ input: { readOnly } }}
+        slotProps={{ input: { disabled, readOnly } }}
       />
     ),
   ],
   [
     'SearchInput',
-    ({ isReadOnly, readOnly, showPlaceholder }) => (
+    ({ disabled, isDisabled, isReadOnly, readOnly, showPlaceholder }) => (
       <SearchInput
         label="Field"
         placeholder="Placeholder"
+        isDisabled={isDisabled}
         isReadOnly={isReadOnly}
         showPlaceholder={showPlaceholder}
-        slotProps={{ input: { readOnly } }}
+        slotProps={{ input: { disabled, readOnly } }}
       />
     ),
   ],
   [
     'TagInput',
-    ({ isReadOnly, readOnly, showPlaceholder }) => (
+    ({ disabled, isDisabled, isReadOnly, readOnly, showPlaceholder }) => (
       <TagInput<{ id: string; name: string }>
         label="Field"
         placeholder="Placeholder"
+        isDisabled={isDisabled}
         isReadOnly={isReadOnly}
         showPlaceholder={showPlaceholder}
-        slotProps={{ input: { readOnly } }}
+        slotProps={{ input: { disabled, readOnly } }}
         items={[]}
       >
         {() => null}
@@ -147,13 +154,14 @@ const nativeReadOnlySlots: [
   ],
   [
     'Autocomplete',
-    ({ isReadOnly, readOnly, showPlaceholder }) => (
+    ({ disabled, isDisabled, isReadOnly, readOnly, showPlaceholder }) => (
       <Autocomplete
         label="Field"
         placeholder="Placeholder"
+        isDisabled={isDisabled}
         isReadOnly={isReadOnly}
         showPlaceholder={showPlaceholder}
-        slotProps={{ input: { readOnly } }}
+        slotProps={{ input: { disabled, readOnly } }}
       >
         {null}
       </Autocomplete>
@@ -351,8 +359,8 @@ it('lets slotProps.group.showPlaceholder override the field prop', () => {
   expect(getGroup(container)).not.toHaveAttribute('data-placeholder-hidden');
 });
 
-describe.each(nativeReadOnlySlots)(
-  '%s native read-only slot',
+describe.each(nativeStateSlots)(
+  '%s native state slots',
   (_name, renderField) => {
     it('hides the placeholder when the native slot sets readOnly', () => {
       const { container } = render(inProvider(renderField({ readOnly: true })));
@@ -376,6 +384,35 @@ describe.each(nativeReadOnlySlots)(
     it('keeps the placeholder when the native slot sets readOnly to false', () => {
       const { container } = render(
         inProvider(renderField({ isReadOnly: true, readOnly: false }))
+      );
+
+      expect(getGroup(container)).not.toHaveAttribute(
+        'data-placeholder-hidden'
+      );
+    });
+
+    it('hides the placeholder when the native slot sets disabled', () => {
+      const { container } = render(inProvider(renderField({ disabled: true })));
+
+      expect(getGroup(container)).toHaveAttribute(
+        'data-placeholder-hidden',
+        'true'
+      );
+    });
+
+    it('keeps the placeholder when showPlaceholder is set for native disabled', () => {
+      const { container } = render(
+        inProvider(renderField({ disabled: true, showPlaceholder: true }))
+      );
+
+      expect(getGroup(container)).not.toHaveAttribute(
+        'data-placeholder-hidden'
+      );
+    });
+
+    it('keeps the placeholder when the native slot sets disabled to false', () => {
+      const { container } = render(
+        inProvider(renderField({ isDisabled: true, disabled: false }))
       );
 
       expect(getGroup(container)).not.toHaveAttribute(

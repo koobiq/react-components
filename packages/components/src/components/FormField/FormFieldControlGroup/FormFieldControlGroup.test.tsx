@@ -139,4 +139,52 @@ describe('FormFieldControlGroup', () => {
 
     expect(getRoot()).not.toHaveAttribute('data-placeholder-hidden');
   });
+
+  it('should hide the placeholder from the native control state without styling the group', () => {
+    const { rerender } = render(
+      <FormFieldControlGroup data-testid="root" isNativeDisabled />
+    );
+
+    expect(getRoot()).toHaveAttribute('data-placeholder-hidden', 'true');
+    expect(getRoot()).not.toHaveClass(s.disabled);
+    expect(getRoot()).not.toHaveAttribute('data-readonly');
+
+    rerender(<FormFieldControlGroup data-testid="root" isNativeReadOnly />);
+
+    expect(getRoot()).toHaveAttribute('data-placeholder-hidden', 'true');
+    expect(getRoot()).not.toHaveClass(s.disabled);
+    expect(getRoot()).not.toHaveAttribute('data-readonly');
+
+    rerender(
+      <FormFieldControlGroup
+        data-testid="root"
+        isNativeReadOnly
+        showPlaceholder
+      />
+    );
+
+    expect(getRoot()).not.toHaveAttribute('data-placeholder-hidden');
+  });
+
+  it('should let explicit native disabled or read-only false override the group state', () => {
+    const { rerender } = render(
+      <FormFieldControlGroup
+        data-testid="root"
+        isDisabled
+        isNativeDisabled={false}
+      />
+    );
+
+    expect(getRoot()).not.toHaveAttribute('data-placeholder-hidden');
+
+    rerender(
+      <FormFieldControlGroup
+        data-testid="root"
+        isReadOnly
+        isNativeReadOnly={false}
+      />
+    );
+
+    expect(getRoot()).not.toHaveAttribute('data-placeholder-hidden');
+  });
 });

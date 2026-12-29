@@ -95,8 +95,10 @@ export const TextareaContextConsumer = forwardRef<
       textareaRef.current?.focus();
     },
     isDisabled,
-    isReadOnly: slotProps?.textarea?.readOnly ?? isReadOnly,
+    isReadOnly,
     showPlaceholder,
+    isNativeDisabled: slotProps?.textarea?.disabled,
+    isNativeReadOnly: slotProps?.textarea?.readOnly,
   };
 
   const labelProps = mergeProps<(FormFieldLabelProps | undefined)[]>(
