@@ -1,6 +1,10 @@
 import { createRef } from 'react';
 
-import { type CalendarDate, parseDate } from '@internationalized/date';
+import {
+  type CalendarDate,
+  parseDate,
+  parseZonedDateTime,
+} from '@internationalized/date';
 import { screen, render } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, it, expect } from 'vitest';
@@ -259,6 +263,28 @@ describe('DateInput', () => {
 
     separators.forEach((separator) => {
       expect(separator.className).toMatch(/hasValue/);
+    });
+  });
+
+  it('keeps separators hidden for an empty read-only zoned date', () => {
+    const { container } = render(
+      <DateInput
+        aria-label="date"
+        data-testid="root"
+        isReadOnly
+        granularity="minute"
+        placeholderValue={parseZonedDateTime('2025-02-03T10:00[UTC]')}
+      />
+    );
+
+    const separators = container.querySelectorAll(
+      '[data-slot="form-field-control-group"] [aria-hidden="true"]'
+    );
+
+    expect(separators.length).toBeGreaterThan(0);
+
+    separators.forEach((separator) => {
+      expect(separator.className).not.toMatch(/hasValue/);
     });
   });
 });

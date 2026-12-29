@@ -27,7 +27,7 @@ export function DateSegment({ segment, state }: DateSegmentProps) {
   const hasValue =
     state.value !== null ||
     state.segments.some(
-      (segment) => segment.type !== 'literal' && !segment.isPlaceholder
+      (segment) => segment.isEditable && !segment.isPlaceholder
     );
 
   const content =
