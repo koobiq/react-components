@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import {
   e2eExpectSurface,
+  e2eExpectTokenColor,
   e2eGotoStory,
   e2eScreenshotThemes,
 } from '../../../e2e/utils';
@@ -26,20 +27,10 @@ test.describe('ActionsPanel', () => {
     await trigger.click();
     await expect(trigger).toHaveAttribute('aria-expanded', 'true');
 
-    const activeBackground = await trigger.evaluate((el) => {
-      const probe = document.createElement('div');
-
-      probe.style.backgroundColor = getComputedStyle(el).getPropertyValue(
-        '--button-bg-color-active'
-      );
-
-      document.body.appendChild(probe);
-      const color = getComputedStyle(probe).backgroundColor;
-      probe.remove();
-
-      return color;
-    });
-
-    await expect(trigger).toHaveCSS('background-color', activeBackground);
+    await e2eExpectTokenColor(
+      trigger,
+      'background-color',
+      '--kbq-states-background-contrast-active'
+    );
   });
 });

@@ -3,7 +3,11 @@ import { createRequire } from 'node:module';
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 
-import { e2eGotoStory, e2eScreenshotThemes } from '../../../e2e/utils';
+import {
+  e2eExpectTokenColor,
+  e2eGotoStory,
+  e2eScreenshotThemes,
+} from '../../../e2e/utils';
 
 const STORY = {
   states: 'e2e-filterbar--states',
@@ -173,21 +177,11 @@ test.describe('FilterBar', () => {
     await expect(page.getByRole('textbox', { name: 'Text' })).toBeVisible();
     await expect(trigger).toHaveAttribute('aria-expanded', 'true');
 
-    const activeBackground = await trigger.evaluate((el) => {
-      const probe = document.createElement('div');
-
-      probe.style.backgroundColor = getComputedStyle(el).getPropertyValue(
-        '--button-bg-color-active'
-      );
-
-      document.body.appendChild(probe);
-      const color = getComputedStyle(probe).backgroundColor;
-      probe.remove();
-
-      return color;
-    });
-
-    await expect(trigger).toHaveCSS('background-color', activeBackground);
+    await e2eExpectTokenColor(
+      trigger,
+      'background-color',
+      '--kbq-states-background-contrast-fade-active'
+    );
   });
 
   test.describe('PipeTruncation', () => {

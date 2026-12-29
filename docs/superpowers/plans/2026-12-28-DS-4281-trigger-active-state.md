@@ -1,4 +1,4 @@
-# Expanded Trigger Active State — Implementation Plan (React)
+# Expanded Trigger Active State â€” Implementation Plan (React)
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -20,15 +20,15 @@
 - Do not change the unstyled primitive `Button`, `Tooltip`, `Menu`, `Popover`, `DropdownMenu` JS, or any public API (`check-api` not needed).
 - Keep `SplitButton`'s expanded rule (same tokens, no churn) and the `data-open` / `aria-expanded` control props of `AppSwitcher` / `NotificationCenter`.
 - Screenshot baselines are generated only in Docker: `node tools/e2e/run.mjs ...`; never update them natively.
-- ESLint/Stylelint run with `--max-warnings=0` in CI; Stylelint script uses single quotes and breaks in cmd — run `npx stylelint "**/*.css" "packages/components/src/**/*.css" --max-warnings=0` if `pnpm lint:css` fails on Windows.
+- ESLint/Stylelint run with `--max-warnings=0` in CI; Stylelint script uses single quotes and breaks in cmd â€” run `npx stylelint "**/*.css" "packages/components/src/**/*.css" --max-warnings=0` if `pnpm lint:css` fails on Windows.
 
 ## Review Focus
 
-1. **Expanded enabled button uses the active palette, winning over forced hover / pressed states** — pinned by the computed-style `expanded state uses the active palette` / `... active color` e2e tests in Tasks 1 and 2.
-2. **Expanded disabled and loading buttons keep disabled / loading-resting colors** — pinned by the same tests (`expanded-disabled` vs `disabled`, `expanded-loading` vs `normal-loading`).
-3. **`ActionsPanelMoreAction` hover while its Menu is open does not override the active background after the local hack is removed** — the hover rule has the same specificity as the Button rule and loads later; pins: CSS exclusion in Task 3 and the `More` e2e story check.
-4. **`FilterBar` pipe / action triggers keep the active look from the Button rule after removing the local selectors** — pinned by the `keeps a pipe trigger active while its popover is open` e2e test in Task 3.
-5. **`aria-expanded` is really present on Menu / Popover / DropdownMenu / ActionsPanel triggers when open** (otherwise the attribute selector never matches) — pinned by the RTL contract tests in Task 3.
+1. **Expanded enabled button uses the active palette, winning over forced hover / pressed states** â€” pinned by the computed-style `expanded state uses the active palette` / `... active color` e2e tests in Tasks 1 and 2.
+2. **Expanded disabled and loading buttons keep disabled / loading-resting colors** â€” pinned by the same tests (`expanded-disabled` vs `disabled`, `expanded-loading` vs `normal-loading`).
+3. **`ActionsPanelMoreAction` hover while its Menu is open does not override the active background after the local hack is removed** â€” the hover rule has higher specificity (0,4,0) than the Button rule (0,3,0) and loads later; pins: CSS exclusion in Task 3 and the `More` e2e story check.
+4. **`FilterBar` pipe / action triggers keep the active look from the Button rule after removing the local selectors** â€” pinned by the `keeps a pipe trigger active while its popover is open` e2e test in Task 3.
+5. **`aria-expanded` is really present on Menu / Popover / DropdownMenu / ActionsPanel triggers when open** (otherwise the attribute selector never matches) â€” pinned by the RTL contract tests in Task 3.
 
 ---
 
@@ -43,7 +43,7 @@
 **Interfaces:**
 
 - Consumes: `aria-expanded="true"` set by the trigger components; `className` render prop classes `s.hovered` / `s.pressed` for forced states.
-- Produces: `.base[aria-expanded='true']:not(.loading):not(.disabled)` rule; e2e story `e2e-button--expanded-states`; `expanded` column in the `StateAndStyle` grids.
+- Produces: `.base[aria-expanded='true']:not(.loading, .disabled)` rule; e2e story `e2e-button--expanded-states`; `expanded` column in the `StateAndStyle` grids.
 
 - [ ] **Step 1: Add the e2e story, grid state and failing computed-style test**
 
@@ -112,14 +112,14 @@ test('expanded state uses the active palette', async ({ page }) => {
 - [ ] **Step 2: Run the test, verify it fails**
 
 Run: `node tools/e2e/run.mjs -g "expanded state uses the active palette"`
-Expected: FAIL — `expanded` background equals `normal`, not `pressed`.
+Expected: FAIL â€” `expanded` background equals `normal`, not `pressed`.
 
 - [ ] **Step 3: Add the CSS rule**
 
 In `Button.module.css`, right after `.pressed:not(.loading) { ... }`:
 
 ```css
-.base[aria-expanded='true']:not(.loading):not(.disabled) {
+.base[aria-expanded='true']:not(.loading, .disabled) {
   --button-border-color: var(--button-border-color-active);
 
   background-color: var(--button-bg-color-active);
@@ -129,7 +129,7 @@ In `Button.module.css`, right after `.pressed:not(.loading) { ... }`:
 - [ ] **Step 4: Run the test, verify it passes**
 
 Run: `node tools/e2e/run.mjs -g "expanded state uses the active palette"`
-Expected: PASS. (Screenshot tests for `StateAndStyle*` will fail their baselines until Task 4 — not part of this filtered run.)
+Expected: PASS. (Screenshot tests for `StateAndStyle*` will fail their baselines until Task 4 â€” not part of this filtered run.)
 
 - [ ] **Step 5: Commit**
 
@@ -213,7 +213,7 @@ test('expanded state uses the active color', async ({ page }) => {
 - [ ] **Step 2: Run the test, verify it fails**
 
 Run: `node tools/e2e/run.mjs -g "expanded state uses the active color"`
-Expected: FAIL — `expanded` color equals `normal`, not `pressed`.
+Expected: FAIL â€” `expanded` color equals `normal`, not `pressed`.
 
 - [ ] **Step 3: Add the CSS rule**
 
@@ -244,7 +244,9 @@ git commit -m "fix(IconButton): use active color when aria-expanded (DS-4281)"
 **Files:**
 
 - Modify: `packages/components/src/components/ActionsPanel/components/ActionsPanelMoreAction/ActionsPanelMoreAction.module.css`
-- Modify: `packages/components/src/components/FilterBar/FilterBar.module.css` (remove the 123–130 block)
+- Modify: `packages/components/src/components/FilterBar/FilterBar.module.css` (remove the 123â€“130 block)
+- Modify: `packages/components/src/components/FilterBar/FilterBarAdd.tsx` (remove the orphaned `className={s.addButton}`)
+- Delete: `packages/components/src/components/Calendar/components/CalendarMonthDropdown/CalendarMonthDropdown.module.css` and `.../CalendarYearDropdown/CalendarYearDropdown.module.css`; drop their imports and `className={s.trigger}`
 - Modify: `packages/components/src/components/ActionsPanel/ActionsPanel.e2e.stories.tsx` (add an overflow story)
 - Test: `packages/components/src/components/ActionsPanel/ActionsPanel.e2e.ts`
 - Test: `packages/components/src/components/Menu/Menu.test.tsx`
@@ -255,7 +257,7 @@ git commit -m "fix(IconButton): use active color when aria-expanded (DS-4281)"
 **Interfaces:**
 
 - Consumes: `aria-expanded` contract from React Aria / `useOverlayTrigger` / `useMenuTrigger` and the `Menu`/`Popover` control render props; the Button rule from Task 1.
-- Produces: `.pipe`, `.addButton`, `.filtersTrigger`, `.action` rely on the Button rule; `ActionsPanelMoreAction` hover/pressed rules exclude `[aria-expanded='true']`; e2e story `e2e-actionspanel--more`.
+- Produces: `.pipe`, `.filtersTrigger`, `.action` rely on the Button rule; `ActionsPanelMoreAction` hover/pressed rules exclude `[aria-expanded='true']`; the Calendar month/year dropdown triggers rely on the Button rule; e2e story `e2e-actionspanel--more`.
 
 - [ ] **Step 1: Add the RTL contract tests**
 
@@ -323,7 +325,7 @@ it('marks the trigger with aria-expanded while open', async () => {
 - [ ] **Step 2: Run the tests**
 
 Run: `pnpm vitest run Menu.test.tsx Popover.test.tsx DropdownMenu.test.tsx ActionsPanel.test.tsx`
-Expected: PASS (contract tests; if any fails, the overlay does not expose `aria-expanded` — fix that before continuing).
+Expected: PASS (contract tests; if any fails, the overlay does not expose `aria-expanded` â€” fix that before continuing).
 
 - [ ] **Step 3: Remove the local hacks**
 
@@ -335,7 +337,9 @@ Expected: PASS (contract tests; if any fails, the overlay does not expose `aria-
   &[data-pressed='true']:not([data-loading='true'], [aria-expanded='true']) { ... }
 ```
 
-- `FilterBar.module.css`: delete the `:not([data-disabled])` expanded block (`.pipe`, `.addButton`, `.filtersTrigger`, `.action` selectors).
+- `FilterBar.module.css`: delete the `:not([data-disabled])` expanded block (`.pipe`, `.addButton`, `.filtersTrigger`, `.action` selectors), and delete the orphaned `className={s.addButton}` in `FilterBarAdd.tsx`.
+
+- `CalendarMonthDropdown` / `CalendarYearDropdown`: delete the local `.trigger[aria-expanded='true']` CSS modules, their imports and `className={s.trigger}`.
 
 - [ ] **Step 4: Add the ActionsPanel More e2e check and run it**
 
@@ -354,7 +358,7 @@ test('keeps the More trigger active while its menu is open', async ({
 });
 ```
 
-Run: `node tools/e2e/run.mjs -g "keeps the More trigger active"` → PASS. (Import `expect` from `@playwright/test` if the file does not already.)
+Run: `node tools/e2e/run.mjs -g "keeps the More trigger active"` â†’ PASS. (Import `expect` from `@playwright/test` if the file does not already.)
 
 - [ ] **Step 5: Add the FilterBar active-trigger e2e check and run it**
 
@@ -370,21 +374,15 @@ test('keeps a pipe trigger active while its popover is open', async ({
   await expect(page.getByRole('textbox', { name: 'Text' })).toBeVisible();
   await expect(trigger).toHaveAttribute('aria-expanded', 'true');
 
-  const activeBackground = await trigger.evaluate((el) => {
-    const probe = document.createElement('div');
-    probe.style.backgroundColor = getComputedStyle(el).getPropertyValue(
-      '--button-bg-color-active'
-    );
-    document.body.appendChild(probe);
-    const color = getComputedStyle(probe).backgroundColor;
-    probe.remove();
-    return color;
-  });
-  await expect(trigger).toHaveCSS('background-color', activeBackground);
+  await e2eExpectTokenColor(
+    trigger,
+    'background-color',
+    '--kbq-states-background-contrast-fade-active'
+  );
 });
 ```
 
-Run: `node tools/e2e/run.mjs -g "FilterBar"` → PASS except screenshot baselines that legitimately changed (handled in Task 4). Any functional failure means a FilterBar trigger lost its active look — inspect before proceeding.
+Run: `node tools/e2e/run.mjs -g "FilterBar"` â†’ PASS except screenshot baselines that legitimately changed (handled in Task 4). Any functional failure means a FilterBar trigger lost its active look â€” inspect before proceeding.
 
 - [ ] **Step 6: Commit**
 
@@ -397,7 +395,7 @@ git commit -m "refactor(Button): rely on shared aria-expanded styles for trigger
 
 ### Task 4: Refresh baselines and run gates
 
-**Files:** `**/__screenshots__/*.png` that changed for `Button`, `IconButton`, `Menu`, `Popover`, `DropdownMenu`, `ActionsPanel`, `FilterBar`, `AppSwitcher`, `NotificationCenter`, `SplitButton`.
+**Files:** `**/__screenshots__/*.png` that changed for `Button` / `IconButton` state grids; unit tests `Button.test.tsx` / `IconButton.test.tsx` (`aria-expanded` forwarding).
 
 - [ ] **Step 1: Update the affected baselines in Docker**
 
@@ -409,7 +407,9 @@ Run:
 Run `git status --short` and inspect the changed baselines (`git diff --stat` plus the images in the diff). Expected changes only:
 
 - new `expanded` column in the `Button` / `IconButton` state grids;
-- active-coloured triggers in the `Open` stories of `Menu`, `Popover`, `DropdownMenu`, `AppSwitcher`, `NotificationCenter`;
+- no other PNG changes: the `Open` stories of `Menu`, `Popover`, `DropdownMenu` (and the `AppSwitcher` /
+  `NotificationCenter` / `ActionsPanel` overlays) screenshot only the overlay, with the trigger a sibling
+  outside the screenshot target;
 - no change in `SplitButton` (same tokens).
   If a component outside that list changed, inspect why before continuing.
 

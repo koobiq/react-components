@@ -13,10 +13,13 @@ trigger for `Menu` (`useMenuTrigger` via the `control` render prop), `Popover` (
   loading/disabled. This covers `Menu`, `Popover`, `DropdownMenu`, `AppSwitcher`, `NotificationCenter`.
 - Remove the local `[aria-expanded='true']` hacks in `ActionsPanelMoreAction.module.css` and
   `FilterBar.module.css` (the latter added after the issue analysis on `main`).
-- Visual coverage: add an `expanded` state to the `Button` / `IconButton` e2e state grids (all variants),
-  and refresh the `Menu` / `Popover` / `DropdownMenu` `Open` e2e baselines where the trigger is now active.
+- Visual coverage: add an `expanded` state to the `Button` / `IconButton` e2e state grids (all variants).
+  The `Menu` / `Popover` / `DropdownMenu` `Open` stories screenshot only the overlay (the trigger is a
+  sibling outside the screenshot target), so their baselines do not change; the active trigger look is
+  pinned by the computed-style e2e assertions and the `expanded` grid columns.
 - Unit coverage that the trigger actually carries `aria-expanded` in the open state for `Menu`/`Popover`
-  and for `ActionsPanelMoreAction`.
+  and for `ActionsPanelMoreAction`, and that `Button` / `IconButton` forward `aria-expanded` to the host
+  element (`Button.test.tsx`, `IconButton.test.tsx`).
 
 ## Non-goals
 
@@ -52,16 +55,15 @@ trigger for `Menu` (`useMenuTrigger` via the `control` render prop), `Popover` (
 - `packages/components/src/components/Button/Button.module.css`, right after `.pressed:not(.loading)`:
 
   ```css
-  .base[aria-expanded='true']:not(.loading):not(.disabled) {
+  .base[aria-expanded='true']:not(.loading, .disabled) {
     --button-border-color: var(--button-border-color-active);
 
     background-color: var(--button-bg-color-active);
   }
   ```
 
-  Specificity (0,4,0) beats `.hovered` / `.pressed` (0,2,0) and `ActionsPanelMoreAction`'s
-  `.base[data-slot='more-action']` (0,2,0) and `[data-hovered]` / `[data-pressed]` (0,3,0), so the active
-  look also wins inside `more-action`. Disabled / loading are excluded. The declaration mirrors `.pressed`.
+  Specificity (0,3,0) — `.base`, `[aria-expanded='true']` and the single-class `:not(.loading, .disabled)` —
+  beats `.hovered` / `.pressed` (0,2,0). Disabled / loading are excluded. The declaration mirrors `.pressed`.
 
 - `packages/components/src/components/IconButton/IconButton.module.css`, right after `.pressed`:
 
@@ -74,14 +76,21 @@ trigger for `Menu` (`useMenuTrigger` via the `control` render prop), `Popover` (
 - `packages/components/src/components/ActionsPanel/components/ActionsPanelMoreAction/ActionsPanelMoreAction.module.css`:
   remove the `&[aria-expanded='true']` block together with its `/* depends on Button's internal ... */`
   comment, and add `[aria-expanded='true']` to the `:not(...)` lists of the `[data-hovered='true']` and
-  `[data-pressed='true']` rules. Those nested rules have the same (0,4,0) specificity as the new
-  `Button.module.css` rule and live in a later-loaded module, so while the menu is open and the pointer is
-  over the trigger the hover rule would otherwise win; excluding expanded keeps Button's active look.
+  `[data-pressed='true']` rules. Those nested rules are `.base[data-slot='more-action']` (0,2,0) plus
+  `[data-hovered='true']:not([data-loading='true'], [aria-expanded='true'])`, i.e. (0,4,0) — higher than the
+  new `Button.module.css` rule (0,3,0) — and live in a later-loaded module, so the exclusion is load-bearing:
+  without it the hover / pressed rule would win while the menu is open and the pointer is over the trigger.
 
 - `packages/components/src/components/FilterBar/FilterBar.module.css`: remove the combined rule at
   `.pipe > [data-slot='button'][aria-expanded='true']:not([data-disabled])` and its three sibling
-  selectors (`.addButton`, `.filtersTrigger`, `.action`), which duplicate the Button active look. Keep the
-  `:has(... [aria-expanded='true'] ...)` divider rules and the readonly disabled rules.
+  selectors (`.addButton`, `.filtersTrigger`, `.action`), which duplicate the Button active look; delete the
+  now-orphaned `className={s.addButton}` in `FilterBarAdd.tsx`. Keep the `:has(... [aria-expanded='true'] ...)`
+  divider rules and the readonly disabled rules.
+
+- `packages/components/src/components/Calendar/components/CalendarMonthDropdown/CalendarMonthDropdown.module.css`
+  and `CalendarYearDropdown.module.css`: remove both modules and their `className={s.trigger}` from the two
+  components. Their local `.trigger[aria-expanded='true']` background rule duplicates the shared Button
+  expanded rule (same `--button-bg-color-active` token, lower specificity).
 
 - `packages/components/src/components/Button/Button.e2e.stories.tsx` and
   `.../IconButton/IconButton.e2e.stories.tsx`: add `{ title: 'expanded', 'aria-expanded': true }` to the
@@ -98,7 +107,8 @@ trigger for `Menu` (`useMenuTrigger` via the `control` render prop), `Popover` (
 - `ActionsPanel.test.tsx`: the `more-action` trigger has `aria-expanded="true"` while its menu is open.
 - Targeted Vitest run on the above files; `pnpm type-check`; ESLint / Stylelint with `--max-warnings=0`;
   Prettier `format:check`. No API change, so `check-api` is not required.
-- Playwright: `pnpm e2e:docker:update-snapshots` (Docker, Linux baselines) for the affected e2e stories
-  (`Button`, `IconButton` state grids, `Menu`, `Popover`, `DropdownMenu` `Open`, plus `AppSwitcher` /
-  `NotificationCenter` / `ActionsPanel` open overlays if their screenshots change); review every changed
-  baseline to confirm only the trigger gained the active look or the new `expanded` column appeared.
+- Playwright: the `Menu` / `Popover` / `DropdownMenu` `Open` stories capture the overlay only (the trigger is
+  a sibling outside the screenshot target), so their baselines do not change. Docker baselines are updated
+  only for the `Button` / `IconButton` state grids (the new `expanded` column); review the diff to confirm no
+  other PNG changed. The active trigger look is pinned by computed-style assertions (`Button.e2e.ts`,
+  `IconButton.e2e.ts`, `ActionsPanel.e2e.ts`, `FilterBar.e2e.ts`).

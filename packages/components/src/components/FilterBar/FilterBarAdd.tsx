@@ -169,7 +169,6 @@ export const FilterBarAdd = ({
               <Button
                 {...mergeProps(menuControlProps, tooltipProps)}
                 ref={mergeRefs(menuControlProps.ref, tooltipRef)}
-                className={s.addButton}
                 variant="fade-contrast-outline"
                 onlyIcon
                 startIcon={<IconPlus16 />}

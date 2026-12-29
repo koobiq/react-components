@@ -55,6 +55,12 @@ describe('Button', () => {
     expect(getButton()).toHaveAttribute('name', 'foo');
   });
 
+  it('should forward aria-expanded to the host element', () => {
+    render(<Button {...baseProps} aria-expanded="true" />);
+
+    expect(getButton()).toHaveAttribute('aria-expanded', 'true');
+  });
+
   it('should call the onClick handler when clicked', async () => {
     const props = {
       ...baseProps,
