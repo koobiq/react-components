@@ -1,6 +1,6 @@
 {
   "name": "@koobiq/react-core",
-  "version": "0.39.0",
+  "version": "0.40.0",
   "license": "MIT",
   "scripts": {
     "clean": "rimraf dist && rimraf node_modules && rimraf .turbo",

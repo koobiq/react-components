@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.40.0](https://github.com/koobiq/react-components/compare/0.39.0...0.40.0) (2026-12-30)
+
+
+### 🚀 Features
+
+* **Breadcrumbs:** add dropdownContent for collapsed items (DS-3913) ([#552](https://github.com/koobiq/react-components/issues/552)) ([e754dbf](https://github.com/koobiq/react-components/commit/e754dbf87475cf5e0e329476238d5a6e03a4481c))
+* **ClampedList:** overflow-based collapse (DS-5637) ([#553](https://github.com/koobiq/react-components/issues/553)) ([67ab14e](https://github.com/koobiq/react-components/commit/67ab14e376b508972f6f10f960af780b75cb1f79))
+* **components:** add AppSwitcher component (DS-5243) ([#562](https://github.com/koobiq/react-components/issues/562)) ([2dc96e0](https://github.com/koobiq/react-components/commit/2dc96e0494de71b667b4673035f832f8d56598de))
+* **components:** add FilterBar component ([#570](https://github.com/koobiq/react-components/issues/570)) ([6e61efa](https://github.com/koobiq/react-components/commit/6e61efa7699c7e7925b05498d806293e6104ad97))
+* **components:** add NotificationCenter component (DS-5252) ([#567](https://github.com/koobiq/react-components/issues/567)) ([ae189de](https://github.com/koobiq/react-components/commit/ae189de4467ac939192da3153b90607c73ae8dd4))
+* **components:** highlight search matches by default in search dropdowns (DS-5590) ([#576](https://github.com/koobiq/react-components/issues/576)) ([4494048](https://github.com/koobiq/react-components/commit/44940482ff72753d1bd1bf0821d4c0948df826ac))
+* **ContentPanel:** add `isDocked` prop (DS-5684) ([#571](https://github.com/koobiq/react-components/issues/571)) ([28831da](https://github.com/koobiq/react-components/commit/28831daadb5092cdea92be48509904738cf0125c))
+* **form-field:** hide placeholder in disabled and read-only fields (DS-5564) ([#581](https://github.com/koobiq/react-components/issues/581)) ([b90b7b6](https://github.com/koobiq/react-components/commit/b90b7b6628b86bbd616d20d015f4907f4deca336))
+* **Popover:** add virtual anchor positioning via getTargetRect (DS-5426) ([#579](https://github.com/koobiq/react-components/issues/579)) ([fbdbace](https://github.com/koobiq/react-components/commit/fbdbace3828ce040bb670d89ca10f1b8888a5005))
+* **SidePanel:** resize from the inner edge (DS-2758) ([#555](https://github.com/koobiq/react-components/issues/555)) ([5325883](https://github.com/koobiq/react-components/commit/532588303830a800294625f605b3146bb6daba50))
+* **Toggle:** add isIndeterminate mixed state (#DS-5425) ([#549](https://github.com/koobiq/react-components/issues/549)) ([82a2ae9](https://github.com/koobiq/react-components/commit/82a2ae9121cb280494c375e2b605eed25f246f73)), closes [#DS-5425](https://github.com/koobiq/react-components/issues/DS-5425) [#DS-5425](https://github.com/koobiq/react-components/issues/DS-5425) [#DS-5425](https://github.com/koobiq/react-components/issues/DS-5425) [#DS-5425](https://github.com/koobiq/react-components/issues/DS-5425) [#DS-5425](https://github.com/koobiq/react-components/issues/DS-5425) [#DS-5425](https://github.com/koobiq/react-components/issues/DS-5425)
+* **Visual:** add Visual for library pictures (DS-2750) ([#557](https://github.com/koobiq/react-components/issues/557)) ([1fef2a3](https://github.com/koobiq/react-components/commit/1fef2a34ebf6820a0b7d0ddac7a8ea64fc0bcb5f))
+
+
+### 🐞 Bug Fixes
+
+* **Button, IconButton:** keep triggers active while overlay is open (DS-4281) ([#580](https://github.com/koobiq/react-components/issues/580)) ([41d7266](https://github.com/koobiq/react-components/commit/41d726608f92c90ccd9d5ecdf34bbc50d0662345))
+* **components:** align geometry and colors with Angular (#DS-5846) ([#545](https://github.com/koobiq/react-components/issues/545)) ([b519fb3](https://github.com/koobiq/react-components/commit/b519fb30a02c2d233c20beccba937f5bc165ce78)), closes [#DS-5846](https://github.com/koobiq/react-components/issues/DS-5846)
+* **FileUpload:** add remove button tooltip (DS-5826) ([#566](https://github.com/koobiq/react-components/issues/566)) ([8d617ca](https://github.com/koobiq/react-components/commit/8d617ca78e04ea85fefcf8ca51b7380ff4e21b12))
+* **InlineEdit:** prevent focus loss between editors ([#568](https://github.com/koobiq/react-components/issues/568)) ([383d82a](https://github.com/koobiq/react-components/commit/383d82ab366b3dba26d38849e33f54b19a8994f3))
+* **SelectNext, TreeSelect, DropdownMenu:** reset controlled inputValue on close (DS-5576) ([#575](https://github.com/koobiq/react-components/issues/575)) ([2ea2fd8](https://github.com/koobiq/react-components/commit/2ea2fd87da9e3422b78f85506c382613ab5d0df1))
+* **Tooltip, Popover:** align arrows for small triggers (DS-5401) ([#558](https://github.com/koobiq/react-components/issues/558)) ([5445110](https://github.com/koobiq/react-components/commit/5445110ad9b739859913f62eeed4ca11ad10a54b))
+* **Tooltip, Popover:** use physical side offsets and arrow positioning in RTL (DS-5557) ([#578](https://github.com/koobiq/react-components/issues/578)) ([fdfcd77](https://github.com/koobiq/react-components/commit/fdfcd77f669c07dc685ab52e76af951a70ba0592))
+* **Tooltip:** preserve offset={0} when arrow is hidden (DS-5558) ([#577](https://github.com/koobiq/react-components/issues/577)) ([68ca45f](https://github.com/koobiq/react-components/commit/68ca45ff61b144f7a25cb8a993c2b6a01ff1e336))
+
 ## [0.39.0](https://github.com/koobiq/react-components/compare/0.38.0...0.39.0) (2026-12-03)
 
 
