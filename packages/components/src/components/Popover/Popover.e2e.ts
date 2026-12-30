@@ -37,7 +37,10 @@ const gotoGeometryCase = async (
   await expect(page.getByTestId('overlay')).toBeVisible();
 };
 
-const readGeometry = async (page: Page): Promise<GeometryMetrics> => {
+const readGeometry = async (
+  page: Page,
+  targetTestId = 'trigger'
+): Promise<GeometryMetrics> => {
   await expect
     .poll(() =>
       page.evaluate(() => {
@@ -48,8 +51,8 @@ const readGeometry = async (page: Page): Promise<GeometryMetrics> => {
     )
     .not.toBeNull();
 
-  return page.evaluate(() => {
-    const trigger = document.querySelector('[data-testid="trigger"]')!;
+  return page.evaluate((testId) => {
+    const target = document.querySelector(`[data-testid="${testId}"]`)!;
     const overlay = document.querySelector('[data-testid="overlay"]')!;
     const arrow = overlay.querySelector('[role="presentation"]');
 
@@ -75,11 +78,11 @@ const readGeometry = async (page: Page): Promise<GeometryMetrics> => {
       dir: document.documentElement.dir,
       overlayPlacement: overlay.getAttribute('data-placement'),
       overlayRect: toBox(overlay),
-      triggerRect: toBox(trigger),
+      triggerRect: toBox(target),
       viewportHeight: window.innerHeight,
       viewportWidth: window.innerWidth,
     };
-  });
+  }, targetTestId);
 };
 
 const getHorizontalEdgeDiff = (m: GeometryMetrics, edge: 'left' | 'right') => {
@@ -466,6 +469,273 @@ test.describe('Popover', () => {
             (explicitBoundary.overlayRect.left + 20)
         )
       ).toBeLessThanOrEqual(1);
+    });
+  });
+
+  test.describe('virtual anchor geometry', () => {
+    const gotoVirtualCase = async (
+      page: Page,
+      params: Record<string, string | number | boolean>
+    ) => {
+      const query = new URLSearchParams(
+        Object.entries(params).map(([key, value]) => [key, String(value)])
+      ).toString();
+
+      await e2eGotoStory(page, `e2e-popover--virtual-anchor-geometry&${query}`);
+
+      await expect(page.getByTestId('overlay')).toBeVisible();
+    };
+
+    const readVirtualGeometry = async (page: Page) => {
+      const metrics = await readGeometry(page, 'virtual-anchor');
+
+      return {
+        metrics,
+        arrowTipX:
+          (metrics.arrowRect?.left ?? 0) + (metrics.arrowRect?.width ?? 0) / 2,
+        arrowTipY:
+          (metrics.arrowRect?.top ?? 0) + (metrics.arrowRect?.height ?? 0) / 2,
+      };
+    };
+
+    test('positions a virtual point without a trigger element', async ({
+      page,
+    }) => {
+      await gotoVirtualCase(page, {
+        placement: 'bottom',
+        x: 560,
+        y: 340,
+        width: 0,
+        height: 0,
+      });
+
+      const { metrics, arrowTipX } = await readVirtualGeometry(page);
+
+      expect(metrics.overlayPlacement).toBe('bottom');
+      expect(metrics.triggerRect.width).toBe(0);
+      expect(metrics.triggerRect.height).toBe(0);
+
+      expect(
+        Math.abs(
+          metrics.overlayRect.left +
+            metrics.overlayRect.width / 2 -
+            metrics.triggerRect.left
+        )
+      ).toBeLessThanOrEqual(1);
+
+      expect(
+        Math.abs(arrowTipX - metrics.triggerRect.left)
+      ).toBeLessThanOrEqual(1);
+    });
+
+    test('positions a virtual rectangle for compound placement', async ({
+      page,
+    }) => {
+      await gotoVirtualCase(page, {
+        placement: 'top start',
+        x: 500,
+        y: 340,
+        width: 100,
+        height: 32,
+      });
+
+      const { metrics, arrowTipX } = await readVirtualGeometry(page);
+
+      expect(metrics.overlayPlacement).toBe('top');
+
+      expect(
+        Math.abs(metrics.overlayRect.left - metrics.triggerRect.left)
+      ).toBeLessThanOrEqual(1);
+
+      expect(
+        Math.abs(arrowTipX - (metrics.overlayRect.left + 20))
+      ).toBeLessThanOrEqual(1);
+    });
+
+    test('flips a virtual point away from the viewport edges', async ({
+      page,
+    }) => {
+      await gotoVirtualCase(page, {
+        placement: 'top start',
+        x: 560,
+        y: 12,
+        width: 0,
+        height: 0,
+      });
+
+      const vertical = await readVirtualGeometry(page);
+
+      expect(vertical.metrics.overlayPlacement).toBe('bottom');
+
+      expect(
+        Math.abs(vertical.arrowTipX - vertical.metrics.triggerRect.left)
+      ).toBeLessThanOrEqual(1);
+
+      await gotoVirtualCase(page, {
+        placement: 'start top',
+        x: 12,
+        y: 340,
+        width: 0,
+        height: 0,
+      });
+
+      const horizontal = await readVirtualGeometry(page);
+
+      expect(horizontal.metrics.overlayPlacement).toBe('right');
+
+      expect(
+        Math.abs(horizontal.arrowTipY - horizontal.metrics.triggerRect.top)
+      ).toBeLessThanOrEqual(1);
+    });
+
+    test('applies offset and crossOffset to a virtual rect', async ({
+      page,
+    }) => {
+      const params = {
+        placement: 'bottom',
+        x: 560,
+        y: 340,
+        width: 0,
+        height: 0,
+      };
+
+      await gotoVirtualCase(page, params);
+
+      const base = (await readVirtualGeometry(page)).metrics;
+
+      await gotoVirtualCase(page, {
+        ...params,
+        offset: 8,
+        crossOffset: 16,
+      });
+
+      const shifted = (await readVirtualGeometry(page)).metrics;
+
+      expect(
+        Math.abs(shifted.overlayRect.top - base.overlayRect.top - 8)
+      ).toBeLessThanOrEqual(1);
+
+      expect(
+        Math.abs(
+          shifted.overlayRect.left +
+            shifted.overlayRect.width / 2 -
+            (base.overlayRect.left + base.overlayRect.width / 2) -
+            16
+        )
+      ).toBeLessThanOrEqual(1);
+    });
+
+    test('aligns a virtual point to the physical right edge for "start" in RTL', async ({
+      page,
+    }) => {
+      await gotoVirtualCase(page, {
+        placement: 'bottom start',
+        x: 560,
+        y: 340,
+        width: 0,
+        height: 0,
+        dir: 'rtl',
+      });
+
+      const { metrics, arrowTipX } = await readVirtualGeometry(page);
+
+      expect(metrics.dir).toBe('rtl');
+      expect(metrics.overlayPlacement).toBe('bottom');
+      expect(metrics.arrowRect).not.toBeNull();
+
+      // RTL maps "start" to the physical right edge, so the 17px small-trigger
+      // shift lands on the right and the arrow sits 17px from that edge.
+      expect(
+        Math.abs(metrics.overlayRect.right - (metrics.triggerRect.right + 17))
+      ).toBeLessThanOrEqual(1);
+
+      expect(
+        Math.abs(arrowTipX - metrics.triggerRect.left)
+      ).toBeLessThanOrEqual(1);
+    });
+
+    test('aligns to the virtual rect inside a positioned portal container', async ({
+      page,
+    }) => {
+      const params = {
+        placement: 'bottom',
+        x: 560,
+        y: 340,
+        width: 0,
+        height: 0,
+      };
+
+      // Baseline with the default body portal.
+      await gotoVirtualCase(page, params);
+      const base = (await readVirtualGeometry(page)).metrics;
+
+      // The portal container is `position: fixed` at (80, 60), so the
+      // overlay's containing block is not the documentElement. Without
+      // converting the virtual rect into container coordinates, the overlay
+      // would be displaced by the container's viewport offset.
+      await gotoVirtualCase(page, {
+        ...params,
+        portalLeft: 80,
+        portalTop: 60,
+      });
+
+      const { metrics, arrowTipX } = await readVirtualGeometry(page);
+
+      const isPortaled = await page.evaluate(() =>
+        Boolean(
+          document
+            .querySelector('[data-testid="overlay"]')
+            ?.closest('[data-testid="portal-container"]')
+        )
+      );
+
+      expect(isPortaled).toBe(true);
+      expect(metrics.overlayPlacement).toBe('bottom');
+      expect(metrics.triggerRect.width).toBe(0);
+
+      expect(
+        Math.abs(metrics.overlayRect.top - base.overlayRect.top)
+      ).toBeLessThanOrEqual(1);
+
+      expect(
+        Math.abs(metrics.overlayRect.left - base.overlayRect.left)
+      ).toBeLessThanOrEqual(1);
+
+      expect(
+        Math.abs(arrowTipX - metrics.triggerRect.left)
+      ).toBeLessThanOrEqual(1);
+    });
+
+    test('renders the virtual anchor hidden from pointer and assistive tech', async ({
+      page,
+    }) => {
+      await gotoVirtualCase(page, {
+        placement: 'bottom',
+        x: 560,
+        y: 340,
+      });
+
+      const style = await page.evaluate(() => {
+        const anchor = document.querySelector('[data-slot="virtual-anchor"]');
+
+        if (!anchor) {
+          return null;
+        }
+
+        const computed = getComputedStyle(anchor);
+
+        return {
+          ariaHidden: anchor.getAttribute('aria-hidden'),
+          pointerEvents: computed.pointerEvents,
+          visibility: computed.visibility,
+        };
+      });
+
+      expect(style).toEqual({
+        ariaHidden: 'true',
+        pointerEvents: 'none',
+        visibility: 'hidden',
+      });
     });
   });
 

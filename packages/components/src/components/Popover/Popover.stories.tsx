@@ -289,6 +289,44 @@ export const ControlledOpen: Story = {
   },
 };
 
+export const VirtualAnchor: Story = {
+  name: 'Virtual anchor',
+  render: function Render(args) {
+    const [point, setPoint] = useState<DOMRectReadOnly | null>(null);
+
+    return (
+      <>
+        <textarea
+          aria-label="Click to open the popover at the cursor"
+          placeholder="Click anywhere in this field"
+          style={{ inlineSize: 320, blockSize: 120, padding: 12 }}
+          onClick={(event) => {
+            setPoint(new DOMRect(event.clientX, event.clientY, 0, 0));
+          }}
+        />
+        <Popover
+          size="auto"
+          placement="bottom"
+          hideCloseButton
+          isOpen={point !== null}
+          onOpenChange={(open) => {
+            if (!open) {
+              setPoint(null);
+            }
+          }}
+          getTargetRect={() => point}
+          {...args}
+        >
+          <Popover.Header>Cursor position</Popover.Header>
+          <Popover.Body>
+            This popover is anchored to the click point.
+          </Popover.Body>
+        </Popover>
+      </>
+    );
+  },
+};
+
 export const Hover: Story = {
   name: 'Mouse hover interaction',
   render: function Render(args) {

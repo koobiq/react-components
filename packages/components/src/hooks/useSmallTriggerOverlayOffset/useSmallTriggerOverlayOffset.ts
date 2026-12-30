@@ -70,8 +70,11 @@ const getCrossAxisEdge = (
   return undefined;
 };
 
+// `Object.is` treats two NaN measurements as equal, so a non-finite size
+// settles the state instead of re-rendering on every effect pass.
 const isSameSize = (current?: RectSize, next?: RectSize) =>
-  current?.width === next?.width && current?.height === next?.height;
+  Object.is(current?.width, next?.width) &&
+  Object.is(current?.height, next?.height);
 
 const measureBorderBox = (node: Element): RectSize => {
   const { height, width } = node.getBoundingClientRect();
@@ -164,6 +167,12 @@ export const useSmallTriggerOverlayOffset = ({
     const previousNode = observedNodeRef.current;
 
     if (nextNode === previousNode) {
+      if (nextNode) {
+        // Virtual anchors report new bounds through getBoundingClientRect
+        // without changing CSS size, so ResizeObserver may stay silent.
+        updateMeasuredSize(measureBorderBox(nextNode));
+      }
+
       return;
     }
 

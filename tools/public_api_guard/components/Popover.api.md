@@ -41,6 +41,7 @@ disableFocusManagement?: boolean;
 placement?: PopoverPropPlacement;
 shouldFlip?: boolean;
 anchorRef?: RefObject<HTMLElement | null>;
+getTargetRect?: () => DOMRectReadOnly | null | undefined;
 hideArrow?: boolean;
 isNonModal?: boolean;
 arrowBoundaryOffset?: number;
@@ -127,6 +128,7 @@ export type PopoverProps = {
     placement?: PopoverPropPlacement;
     shouldFlip?: boolean;
     anchorRef?: RefObject<HTMLElement | null>;
+    getTargetRect?: () => DOMRectReadOnly | null | undefined;
     hideArrow?: boolean;
     isNonModal?: boolean;
     arrowBoundaryOffset?: number;
@@ -159,10 +161,10 @@ export const popoverPropType: readonly ["dialog", "menu", "listbox", "tree", "gr
 
 // Warnings were encountered during analysis:
 //
-// packages/components/dist/components/Popover/Popover.d.ts:32:9 - (ae-forgotten-export) The symbol "DialogProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/Popover/Popover.d.ts:41:5 - (ae-forgotten-export) The symbol "DialogHeaderProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/Popover/Popover.d.ts:42:5 - (ae-forgotten-export) The symbol "DialogBodyProps" needs to be exported by the entry point index.d.ts
-// packages/components/dist/components/Popover/Popover.d.ts:43:5 - (ae-forgotten-export) The symbol "DialogFooterProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/Popover/Popover.d.ts:33:9 - (ae-forgotten-export) The symbol "DialogProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/Popover/Popover.d.ts:42:5 - (ae-forgotten-export) The symbol "DialogHeaderProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/Popover/Popover.d.ts:43:5 - (ae-forgotten-export) The symbol "DialogBodyProps" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/Popover/Popover.d.ts:44:5 - (ae-forgotten-export) The symbol "DialogFooterProps" needs to be exported by the entry point index.d.ts
 
 // (No @packageDocumentation comment for this package)
 

@@ -216,3 +216,99 @@ const SmallTriggerGeometryFixture = () => {
 export const SmallTriggerGeometry: Story = {
   render: () => <SmallTriggerGeometryFixture />,
 };
+
+const VirtualAnchorGeometryFixture = () => {
+  const params = new URLSearchParams(window.location.search);
+
+  const placement = (params.get('placement') ||
+    'top start') as PopoverPropPlacement;
+
+  const x = parseNumberParam(params.get('x')) ?? 560;
+  const y = parseNumberParam(params.get('y')) ?? 340;
+  const width = parseNumberParam(params.get('width')) ?? 0;
+  const height = parseNumberParam(params.get('height')) ?? 0;
+  const offset = parseNumberParam(params.get('offset'));
+  const crossOffset = parseNumberParam(params.get('crossOffset'));
+  const dir = params.get('dir') === 'rtl' ? 'rtl' : 'ltr';
+
+  // When either is set, the popover portals into a `fixed` container offset
+  // from the viewport origin, so the overlay's containing block is not the
+  // documentElement.
+  const portalLeft = parseNumberParam(params.get('portalLeft'));
+  const portalTop = parseNumberParam(params.get('portalTop'));
+
+  const [ready, setReady] = useState(false);
+
+  const [portalContainer, setPortalContainer] = useState<HTMLDivElement | null>(
+    null
+  );
+
+  useLayoutEffect(() => {
+    const previousDir = document.documentElement.dir;
+    document.documentElement.dir = dir;
+    setReady(true);
+
+    return () => {
+      document.documentElement.dir = previousDir;
+    };
+  }, [dir]);
+
+  const rect = new DOMRect(x, y, width, height);
+
+  const withPositionedPortal =
+    portalLeft !== undefined || portalTop !== undefined;
+
+  return (
+    <Provider locale={dir === 'rtl' ? 'ar-AE' : 'en-US'}>
+      <div
+        data-testid="virtual-anchor"
+        style={{
+          position: 'fixed',
+          left: x,
+          top: y,
+          width,
+          height,
+          pointerEvents: 'none',
+        }}
+      />
+      {ready && withPositionedPortal && (
+        <div
+          ref={setPortalContainer}
+          data-testid="portal-container"
+          style={{
+            position: 'fixed',
+            left: portalLeft ?? 0,
+            top: portalTop ?? 0,
+            // Large enough not to constrain the overlay's max-height math;
+            // only the offset from the viewport origin matters here.
+            inlineSize: 800,
+            blockSize: 600,
+          }}
+        />
+      )}
+      {ready && (!withPositionedPortal || portalContainer) && (
+        <Popover
+          isOpen
+          size="auto"
+          hideCloseButton
+          placement={placement}
+          offset={offset}
+          crossOffset={crossOffset}
+          getTargetRect={() => rect}
+          portalContainer={portalContainer ?? undefined}
+          data-testid="overlay"
+        >
+          <Popover.Body>
+            Virtual anchor popover
+            <br />
+            Second line for height
+          </Popover.Body>
+        </Popover>
+      )}
+    </Provider>
+  );
+};
+
+export const VirtualAnchorGeometry: Story = {
+  render: () => <VirtualAnchorGeometryFixture />,
+};
