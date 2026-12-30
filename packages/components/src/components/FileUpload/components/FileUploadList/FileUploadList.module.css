@@ -45,3 +45,8 @@
   padding-block: var(--kbq-size-xxs) var(--kbq-size-xxl);
   min-block-size: var(--file-upload-list-min-block-size);
 }
+
+.list[data-multiple][data-size='compact'] {
+  min-block-size: 0;
+  padding-block-end: var(--kbq-size-xxs);
+}

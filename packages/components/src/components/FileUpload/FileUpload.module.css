@@ -70,7 +70,8 @@
   padding-inline: var(--file-upload-single-padding-inline);
 }
 
-.base[data-multiple]:not([data-list-empty]) [data-slot='file-upload-control'] {
+.base[data-multiple][data-size='default']:not([data-list-empty])
+  [data-slot='file-upload-control'] {
   min-block-size: var(--file-upload-multiple-min-block-size);
 }
 
