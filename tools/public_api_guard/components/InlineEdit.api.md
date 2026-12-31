@@ -4,21 +4,76 @@
 
 ```ts
 
-import type { ComponentPropsWithRef } from 'react';
+import type { AriaCalendarGridProps } from '@koobiq/react-primitives';
+import type { AriaCalendarProps } from '@koobiq/react-primitives';
+import type { AriaDateFieldProps } from '@koobiq/react-primitives';
+import type { AriaDatePickerProps } from '@koobiq/react-primitives';
+import type { AriaDialogProps } from '@koobiq/react-primitives';
+import type { AriaListBoxProps } from '@koobiq/react-primitives';
+import type { AriaSearchFieldProps } from '@koobiq/react-primitives';
+import type { AriaSelectProps } from '@koobiq/react-primitives';
+import type { ButtonBaseProps as ButtonBaseProps_2 } from '@koobiq/react-primitives';
+import type { ButtonOptions } from '@koobiq/react-primitives';
+import type { CalendarAria } from '@koobiq/react-primitives';
+import type { CalendarDate } from '@internationalized/date';
+import { CalendarState } from '@koobiq/react-primitives';
+import type { ClearPredicate } from '@koobiq/react-primitives';
+import { ComponentPropsWithRef } from 'react';
+import type { ComponentRef } from 'react';
 import { Context } from 'react';
+import type { CSSProperties } from 'react';
+import { DataAttributeProps } from '@koobiq/react-core';
+import type { DateValue } from '@koobiq/react-primitives';
 import { DetailedHTMLProps } from 'react';
+import type { DOMAttributes } from '@koobiq/react-core';
+import type { ElementType } from 'react';
+import { ExtendableComponentPropsWithRef } from '@koobiq/react-core';
+import type { ExtendableProps } from '@koobiq/react-core';
 import { ForwardRefExoticComponent } from 'react';
 import { HTMLAttributes } from 'react';
+import type { ItemProps as ItemProps_2 } from '@koobiq/react-core';
+import { Merge } from '@koobiq/react-core';
+import type { Node as Node_2 } from '@koobiq/react-core';
+import { PolyForwardComponent } from '@koobiq/react-core';
+import { PolymorphicWithRef } from '@koobiq/react-core';
 import { Provider } from 'react';
 import type { ReactElement } from 'react';
-import type { ReactNode } from 'react';
+import { ReactNode } from 'react';
+import { Ref } from 'react';
 import { RefAttributes } from 'react';
+import type { RefObject } from 'react';
+import type { SelectionMode as SelectionMode_2 } from '@react-types/select';
+import type { SelectState } from '@koobiq/react-primitives';
+import type { SeparatorProps } from '@koobiq/react-primitives';
+import type { TextField } from '@koobiq/react-primitives';
+import type { TextFieldProps } from '@koobiq/react-primitives';
+import { TextProps } from '@koobiq/react-primitives';
+import type { TransitionProps } from 'react-transition-group/Transition';
+import { ValidationResult } from '@koobiq/react-core';
 
 // Warning: (ae-forgotten-export) The symbol "InlineEditComponent" needs to be exported by the entry point index.d.ts
 //
 // @public (undocumented)
 export const InlineEdit: InlineEditComponent & {
     Placeholder: ForwardRefExoticComponent<Omit<DetailedHTMLProps<HTMLAttributes<HTMLSpanElement>, HTMLSpanElement>, "ref"> & RefAttributes<HTMLSpanElement>>;
+    Text: typeof InlineEditText;
+    Textarea: typeof InlineEditTextarea;
+    Select: typeof InlineEditSelect;
+    Date: typeof InlineEditDate;
+    DateTime: typeof InlineEditDateTime;
+};
+
+// Warning: (ae-forgotten-export) The symbol "DatePickerProps" needs to be exported by the entry point index.d.ts
+//
+// @public (undocumented)
+export type InlineEditDateProps<T extends DateValue = CalendarDate> = DatePickerProps<T> & {
+    placeholder?: string;
+};
+
+// @public (undocumented)
+export type InlineEditDateTimeProps = {
+    children: React.ReactNode;
+    placeholder?: string;
 };
 
 // @public (undocumented)
@@ -35,8 +90,6 @@ export const inlineEditPropMode: readonly ["view", "edit"];
 
 // @public (undocumented)
 export type InlineEditProps<T> = Omit<ComponentPropsWithRef<'div'>, 'children' | 'defaultValue' | 'onChange'> & {
-    value?: T;
-    defaultValue?: T;
     onChange?: (value: T) => void;
     mode?: InlineEditPropMode;
     defaultMode?: InlineEditPropMode;
@@ -45,8 +98,8 @@ export type InlineEditProps<T> = Omit<ComponentPropsWithRef<'div'>, 'children' |
     menu?: ReactNode;
     menuAriaLabel?: string;
     interactiveSelectors?: string[];
-    renderView: (value: T) => ReactNode;
-    renderEdit: (props: InlineEditRenderEditProps<T>) => ReactNode;
+    renderView?: (value: T) => ReactNode;
+    renderEdit?: (props: InlineEditRenderEditProps<T>) => ReactNode;
     isDisabled?: boolean;
     editModeWidth?: number;
     showActions?: boolean;
@@ -60,7 +113,19 @@ export type InlineEditProps<T> = Omit<ComponentPropsWithRef<'div'>, 'children' |
     onSaved?: (value: T) => void;
     onCanceled?: () => void;
     'data-testid'?: string | number;
-};
+} & ({
+    value: T;
+    defaultValue?: T;
+    children?: never;
+} | {
+    value?: T;
+    defaultValue: T;
+    children?: never;
+} | {
+    value?: never;
+    defaultValue?: never;
+    children: ReactNode;
+});
 
 // @public (undocumented)
 export type InlineEditPropSaveStatus = 'idle' | 'pending' | 'progress' | 'error';
@@ -92,9 +157,31 @@ export const InlineEditSaveErrorHandlerContext: Context<InlineEditSaveErrorHandl
 // @public (undocumented)
 export const InlineEditSaveErrorHandlerProvider: Provider<InlineEditSaveErrorHandler | null>;
 
+// Warning: (ae-forgotten-export) The symbol "SelectNextProps" needs to be exported by the entry point index.d.ts
+//
+// @public (undocumented)
+export type InlineEditSelectProps<T extends object = object, M extends SelectionMode_2 = 'single'> = Omit<SelectNextProps<T, M>, 'renderValue' | 'children'> & {
+    children?: SelectNextProps<T, M>['children'];
+};
+
+// Warning: (ae-forgotten-export) The symbol "TextareaProps" needs to be exported by the entry point index.d.ts
+//
+// @public (undocumented)
+export type InlineEditTextareaProps = TextareaProps;
+
+// Warning: (ae-forgotten-export) The symbol "InputProps" needs to be exported by the entry point index.d.ts
+//
+// @public (undocumented)
+export type InlineEditTextProps = InputProps;
+
 // Warnings were encountered during analysis:
 //
-// packages/components/dist/components/InlineEdit/types.d.ts:69:5 - (ae-forgotten-export) The symbol "TooltipPropPlacement" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/InlineEdit/InlineEdit.d.ts:11:5 - (ae-forgotten-export) The symbol "InlineEditText" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/InlineEdit/InlineEdit.d.ts:12:5 - (ae-forgotten-export) The symbol "InlineEditTextarea" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/InlineEdit/InlineEdit.d.ts:13:5 - (ae-forgotten-export) The symbol "InlineEditSelect" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/InlineEdit/InlineEdit.d.ts:14:5 - (ae-forgotten-export) The symbol "InlineEditDate" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/InlineEdit/InlineEdit.d.ts:15:5 - (ae-forgotten-export) The symbol "InlineEditDateTime" needs to be exported by the entry point index.d.ts
+// packages/components/dist/components/InlineEdit/types.d.ts:65:5 - (ae-forgotten-export) The symbol "TooltipPropPlacement" needs to be exported by the entry point index.d.ts
 
 // (No @packageDocumentation comment for this package)
 

@@ -13,7 +13,7 @@ import { SelectNext } from '../SelectNext';
 import { Tag } from '../Tag';
 import { Textarea } from '../Textarea';
 
-import { InlineEdit, type InlineEditProps } from './index';
+import { InlineEdit } from './index';
 import {
   Controlled as ControlledStory,
   InteractiveView as InteractiveViewStory,
@@ -31,7 +31,6 @@ const meta = {
 export default meta;
 
 type Story = StoryObj<typeof InlineEdit>;
-type StringStory = StoryObj<InlineEditProps<string>>;
 
 const renderView = (value: string) => value || 'Not filled';
 
@@ -90,24 +89,24 @@ export const ViewOverflow: Story = {
   ),
 };
 
-export const ControlledViewInteraction: StringStory = {
-  render: ControlledStory.render,
+export const ControlledViewInteraction: Story = {
+  render: ControlledStory.render as Story['render'],
 };
 
-export const TextareaExampleInteraction: StringStory = {
-  render: TextareaStory.render,
+export const TextareaExampleInteraction: Story = {
+  render: TextareaStory.render as Story['render'],
 };
 
-export const InteractiveViewExampleInteraction: StringStory = {
-  render: InteractiveViewStory.render,
+export const InteractiveViewExampleInteraction: Story = {
+  render: InteractiveViewStory.render as Story['render'],
 };
 
-export const SaveProgressExampleInteraction: StringStory = {
-  render: SaveProgressStory.render,
+export const SaveProgressExampleInteraction: Story = {
+  render: SaveProgressStory.render as Story['render'],
 };
 
-export const SaveErrorExampleInteraction: StringStory = {
-  render: SaveErrorStory.render,
+export const SaveErrorExampleInteraction: Story = {
+  render: SaveErrorStory.render as Story['render'],
 };
 
 export const EditState: Story = {

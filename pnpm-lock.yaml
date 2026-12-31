@@ -297,9 +297,15 @@ importers:
       '@internationalized/date':
         specifier: ^3.12.0
         version: 3.12.1
+      '@koobiq/date-formatter':
+        specifier: ^3.5.1
+        version: 3.5.1(@koobiq/date-adapter@3.5.1)(@messageformat/core@3.4.0)
       '@koobiq/design-tokens':
         specifier: ^4.1.0
         version: 4.1.0
+      '@koobiq/internationalized-date-adapter':
+        specifier: ^3.5.1
+        version: 3.5.1(@internationalized/date@3.12.1)(@koobiq/date-adapter@3.5.1)
       '@koobiq/logger':
         specifier: workspace:*
         version: link:../logger
